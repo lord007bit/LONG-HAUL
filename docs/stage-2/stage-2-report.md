@@ -29,7 +29,7 @@ sandbox has no GPU, so rendering, frame rate and look are unverified (§10).
 | **GUT** | **24 scripts, 183 tests: 183 passed, 0 failed; 9,310 asserts.** Stage 1 had 126 tests; new Stage 2 suites cover world, streaming, traffic, the asset kit, map/HUD and the OpenWorld integration test |
 | Smoke: main scene, 300 frames | no script or engine errors |
 
-**CI (D-3):** the push run for `659065e` passed on a cold checkout with the official 4.7.2 binary (run 46256091035).
+**CI (D-3):** green on a cold checkout with the official 4.7.2 binary: `659065e` (run 46256091035) and `0757237` (run 46261264834).
 CI results for the later commits come from the PR checks (§9).
 
 ## 2. Deliverables (stage-0-report §10, Stage 2)
@@ -182,6 +182,7 @@ Data and world deviations:
 ## 9. CI status (D-3)
 
 - `659065e` (Stage 2 open world): push run **46256091035 passed** on a cold checkout.
+- `0757237` (traffic physics proxies, probe, occluders, report): push run **46261264834 passed** (183 tests on the official 4.7.2 binary, cold checkout).
 - Later commits are checked in PR #3; their results are in the PR checks and are not re-recorded here.
 
 ## 10. Not verified in the sandbox (needs your hardware)
