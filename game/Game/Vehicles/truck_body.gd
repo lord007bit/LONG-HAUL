@@ -43,7 +43,7 @@ func _ready() -> void:
 	can_sleep = false
 	# All resistance is modelled explicitly (tyres, rolling, aero). Godot's
 	# default damping (physics/3d/default_linear_damp = 0.1/s, COMBINE) would
-	# add ~6.7 kN at 30 km/h on 7.6 t — spike finding, Stage 1.
+	# add ~6.3 kN (m·c·v) at 30 km/h on 7.6 t — spike finding, Stage 1.
 	linear_damp_mode = RigidBody3D.DAMP_MODE_REPLACE
 	linear_damp = 0.0
 	angular_damp_mode = RigidBody3D.DAMP_MODE_REPLACE

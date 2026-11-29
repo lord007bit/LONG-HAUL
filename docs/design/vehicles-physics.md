@@ -209,7 +209,7 @@ Expected values are first-principles estimates that the simulation must land *ne
 | Test | Setup | Expected (derivation) |
 |---|---|---|
 | **Gradeability, loaded vs. empty** | 28.5 t vs. 10 t truck, 130 kW, drivetrain η 0.85, Crr 0.007, steady 6% grade, aero ignored | Wheel power 110.5 kW = m·g·v·(sin θ + Crr·cos θ). Loaded: 28,500 × 9.81 × 0.0669 ≈ 18,700 N → **v ≈ 5.9 m/s ≈ 21 km/h**. Empty: ≈ 6,560 N → v ≈ 16.8 m/s, so the empty truck is **limited by gearing and aero, not power**. The test passes if the loaded truck sustains 18–24 km/h and the empty truck is at least 2.5× faster. |
-| **Braking distance from 60 km/h, dry** | Loaded, healthy brakes, target mean deceleration 5 m/s² *(cal; verify vs. Indian/ECE references)*, lag 0.4 s | d = v·t_lag + v²/(2a) = 16.7×0.4 + 278/10 ≈ **6.7 + 27.8 ≈ 35 m**. Wet (μ × 0.65): ≈ 50 m. |
+| **Braking distance from 60 km/h, dry** | Loaded, healthy brakes, target mean deceleration 5 m/s² *(cal; verify vs. Indian/ECE references)*, lag 0.4 s | d = v·t_lag + v²/(2a) = 16.7×0.4 + 278/10 ≈ **6.7 + 27.8 ≈ 35 m**. Wet: ≈ **50 m**, for a non-ABS truck on wet asphalt, grip-limited with wheel lockup. The Stage 0 shorthand was "μ × 0.65"; see the D-16 note below the table for how 50 m is reached. |
 | **Brake fade on descent** | Loaded, 7% grade, 5 km, service brakes only | Drum temperature exceeds the fade threshold, and achievable deceleration drops by ≥ 30%. With exhaust brake + a low gear, the temperature stays below the threshold. |
 | **Quasi-static rollover** | Track width 2.0 m, CoG height 2.0 m (high load) vs. 1.3 m (low load), steady circle with increasing speed | SSF = T/2h → 0.50 g vs. 0.77 g static thresholds. Dynamic rollover must occur *below* the static values, with the high-CoG truck rolling at a markedly lower lateral g. |
 | **Liquid slosh** | Tanker 50% vs. 95% fill, step steer | 50% fill shows larger lateral-load oscillation and a lower rollover margin. |
@@ -217,3 +217,30 @@ Expected values are first-principles estimates that the simulation must land *ne
 | **Fuel sanity** | ICV loaded on flat NH at 60 km/h | Economic consumption within a calibrated band *(cal; research log §7.3)* |
 | **Determinism** | Fixed input script, 60 s | `Sim/VehicleModel` telemetry is bitwise identical across runs (pure GDScript, headless). The full Jolt rigid-body run is checked for repeatability on the same machine and build; cross-machine determinism is **not** claimed. |
 | **Performance** | 1 player truck + trailer, sub-steps included | ≤ 1.0 ms of script time per 120 Hz physics tick (headless Godot on the sandbox CPU; final confirmation on user hardware) *(budget)* |
+
+**Player truck model (D-17, decided by the user on 2026-11-29).** The player truck uses the custom `RigidBody3D` model: `game/Game/Vehicles/truck_body.gd` on top of `game/Sim/VehicleModel/`. `VehicleBody3D` (`vehicle_body_truck.gd`) stays as the benchmark reference and as a candidate for physical AI traffic, to be decided with the Stage 2 traffic benchmark. Evidence: `docs/stage-1/vehicle-physics-spike.md`.
+
+**Wet braking model (D-16, implemented in Stage 1; the target was not loosened).** The Stage 0 shorthand "μ × 0.65" cannot give 50 m on its own. The loaded truck is *brake-limited* at about 0.50 g, below 0.65 × dry grip, so it stopped in about 36 m on wet. The model now includes the three effects below, each from a source. All factors are in `tyre_model.gd`, `truck_spec.gd` and `longitudinal_sim.gd`.
+
+| Effect | Value | Source |
+|---|---|---|
+| Wet asphalt peak friction, passenger reference tyre | 0.65 × dry (`SURFACE_MU`) | Wong, *Theory of Ground Vehicles* Table 1.3 (as reproduced by hpwizard.com): dry 0.8–0.9 peak, wet 0.5–0.7 |
+| Heavy-truck tyre on wet pavement | × **0.70** (`TRUCK_WET_GRIP_FACTOR`, applied to `WET_SURFACES` only) | Harwood 1993, as cited in heavy-vehicle geometric-design studies: truck-tyre friction ≈ 70 % of passenger-car tyres. UNECE WT-35-02 (wet grip of worn tyres) reports truck-tyre wet braking coefficients of "about half". TTI 1985/86 found lower truck-tyre friction, especially wet at speed. 0.70 is the *less* severe end |
+| Locked-wheel (sliding) friction | Dry 0.885 × peak, wet **0.77** × peak (`SURFACE_SLIDE_RATIO`) | Sustainability 2023, 15(8), 6945: ABS raised measured braking friction by 13 % (dry) and 30 % (wet) over locked wheels (1/1.13, 1/1.30). Consistent with Smith 2016 (*Adv. Tribology*): locked-wheel f on wet asphalt 0.31–0.45 |
+| Wheel lockup without ABS | A wheel locks when its brake demand exceeds peak grip and releases when the demand falls below sliding grip. Locked drums absorb no heat | Physics of the non-ABS Stage 1 trucks (`TruckSpec.has_abs = false`) |
+| Dynamic load transfer | ΔW = m·a·h / L to the front axle, solved by a 4-step fixed-point iteration per tick | Standard longitudinal load transfer |
+| ABS (per-truck option) | Holds 0.95 × peak (`ABS_EFFICIENCY`, *(cal)*) | Controller cycles just below peak slip |
+
+**Result (28.5 t validation truck, 60→0 km/h):**
+
+| Scenario | Pure `LongitudinalSim` (GUT) | Custom `RigidBody3D` (bench) |
+|---|---|---|
+| Dry | 34.8 m | 35.1 m |
+| Wet | 51.6 m (all 6 wheels lock) | 50.5 m |
+| Wet, ABS option | 43.3 m | 44.0 m |
+
+- Dry is unchanged, because the truck stays brake-limited there.
+- Wet with ABS must land between dry and wet-locked; the bench checks this (`abs_wet_shorter_than_locked_longer_than_dry`).
+- The `VehicleBody3D` baseline has no lockup or ABS hook, so it now stops in 41.9 m on wet and **fails** the wet target. This is accepted, because that model was not chosen (D-17).
+- Tests: `test_tyre_sliding_friction_and_truck_wet_grip`, `test_braking_distance_dry_and_wet`, `test_braking_with_abs`, `test_wet_lockup_and_load_transfer`, `test_duplicate_spec_keeps_abs_and_wet_grip` (`game/Tests/Unit/Vehicle/test_vehicle_models.gd`).
+

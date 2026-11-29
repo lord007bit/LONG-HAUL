@@ -5,7 +5,7 @@
 | API | Fact | Tag | Evidence |
 |---|---|---|---|
 | `physics/3d/physics_engine` | `Jolt Physics` is active in this project | [RUN] | `game/Tests/Integration/test_engine_probes.gd` |
-| `physics/3d/default_linear_damp` / `physics/3d/default_angular_damp` | Default **0.1** each; bodies COMBINE it unless overridden. On a 7.6 t truck at 30 km/h that is about 6.7 kN of phantom drag | [SRC] | `servers/physics_3d/physics_server_3d.cpp` (GLOBAL_DEF, line 1144) |
+| `physics/3d/default_linear_damp` / `physics/3d/default_angular_damp` | Default **0.1** each; bodies COMBINE it unless overridden. Jolt applies it as `v *= max(1 − c·dt, 0)` each step, i.e. a drag of about m·c·v: on a 7.6 t truck at 30 km/h that is about 6.3 kN of phantom drag | [SRC] | `servers/physics_3d/physics_server_3d.cpp` (GLOBAL_DEF, line 1144); `modules/jolt_physics/objects/jolt_body_3d.cpp` (line 157) |
 | `RigidBody3D.linear_damp_mode` / `RigidBody3D.DAMP_MODE_REPLACE` | Set REPLACE + `RigidBody3D.linear_damp` = 0 (and the angular pair) when all resistance is modelled explicitly. Without it the truck topped out at 31.8 km/h | [RUN] | `game/Tests/Bench/vehicle_bench.gd` |
 | `Engine.physics_ticks_per_second` / `Engine.max_physics_steps_per_frame` | Settable at runtime; the bench uses 120 Hz and 1 step per frame with `--fixed-fps 120` | [RUN] | `game/Tests/Bench/vehicle_bench.gd` |
 | Determinism | Same scene + same inputs → bitwise-identical speed traces and final transforms across separate processes (16/16 runs) and within one process when every run starts from the same callback context | [RUN] | `tools/bench.sh` |
