@@ -14,6 +14,11 @@ extends Node3D
 const STEP_HZ: float = 20.0
 const MAX_PHYSICAL: int = 24
 const PHYSICAL_RADIUS: float = 140.0
+## A free physics body is only bound to an agent at least this far from the
+## player, and a bound body that would move further than TELEPORT_DIST in
+## one frame is re-inserted instead of swept.
+const NEW_BODY_MIN_DIST: float = 14.0
+const TELEPORT_DIST: float = 6.0
 const VIS_RANGE: float = 1100.0
 const CLASS_MESH: Array[StringName] = [&"two_wheeler", &"car", &"auto", &"bus", &"truck", &"tractor", &"two_wheeler"]
 ## Cycles reuse the two-wheeler mesh, scaled down (no dedicated kit yet).
@@ -28,6 +33,8 @@ var _prev: Dictionary = {}  # agent id -> Transform3D (game space)
 var _curr: Dictionary = {}
 var _mmis: Array[MultiMeshInstance3D] = []
 var _bodies: Array[AnimatableBody3D] = []
+var _body_agent: PackedInt32Array = []
+var _body_cls: PackedInt32Array = []
 
 
 func setup(p_sim: TrafficSim, p_streamer: WorldStreamer, p_kit: WorldKit) -> void:
@@ -59,6 +66,8 @@ func setup(p_sim: TrafficSim, p_streamer: WorldStreamer, p_kit: WorldKit) -> voi
 		b.visible = false
 		add_child(b)
 		_bodies.append(b)
+		_body_agent.append(-1)
+		_body_cls.append(-1)
 
 
 ## The kit meshes' body paint takes the MultiMesh instance colour.
@@ -123,19 +132,67 @@ func _draw(alpha: float, player_game_pos: Vector3) -> void:
 	for c: int in _mmis.size():
 		_mmis[c].multimesh.visible_instance_count = counts[c]
 	near.sort_custom(func(m: Array, n: Array) -> bool: return float(m[0]) < float(n[0]))
+	var by_id: Dictionary = {}
+	var cands: Array = []
+	for e: Array in near:
+		var ag: TrafficAgent = e[1]
+		by_id[ag.id] = e
+		cands.append([ag.id, float(e[0])])
+	_body_agent = plan_assignment(_body_agent, cands, NEW_BODY_MIN_DIST)
 	for i: int in _bodies.size():
 		var b: AnimatableBody3D = _bodies[i]
-		if i < near.size():
-			var a2: TrafficAgent = near[i][1]
-			var xf2: Transform3D = near[i][2]
-			var box: BoxShape3D = (b.get_child(0) as CollisionShape3D).shape as BoxShape3D
-			var hgt: float = 1.4 if a2.width() < 1.0 else (3.0 if a2.length() > 7.0 else 1.6)
-			box.size = Vector3(a2.width(), hgt, a2.length())
-			(b.get_child(0) as CollisionShape3D).position = Vector3(0, hgt * 0.5 + 0.1, 0)
-			b.global_transform = xf2
-			b.process_mode = Node.PROCESS_MODE_INHERIT
-		else:
+		var id: int = _body_agent[i]
+		if id < 0:
 			b.process_mode = Node.PROCESS_MODE_DISABLED
+			continue
+		var e2: Array = by_id[id]
+		var a2: TrafficAgent = e2[1]
+		var xf2: Transform3D = e2[2]
+		var enabled: bool = b.process_mode != Node.PROCESS_MODE_DISABLED
+		if enabled and b.global_position.distance_to(xf2.origin) < TELEPORT_DIST and _body_cls[i] == a2.cls:
+			b.global_transform = xf2  # same agent: a short kinematic move
+			continue
+		# New binding (or a jump): move it while it is out of the physics
+		# space, so Jolt never sees a kinematic body cross the map in one
+		# step (that launched the player's truck at 888 km/h in the probe).
+		b.process_mode = Node.PROCESS_MODE_DISABLED
+		var box: BoxShape3D = (b.get_child(0) as CollisionShape3D).shape as BoxShape3D
+		var hgt: float = 1.4 if a2.width() < 1.0 else (3.0 if a2.length() > 7.0 else 1.6)
+		box.size = Vector3(a2.width(), hgt, a2.length())
+		(b.get_child(0) as CollisionShape3D).position = Vector3(0, hgt * 0.5 + 0.1, 0)
+		b.global_transform = xf2
+		_body_cls[i] = a2.cls
+		b.process_mode = Node.PROCESS_MODE_INHERIT
+
+
+## Stable agent -> physics-body binding. `prev` holds the agent id per body
+## (-1 = free); `cands` is [[agent id, distance to player]] sorted by
+## distance. A body keeps its agent while that agent is still a candidate;
+## free bodies take the nearest unbound candidates, but never one closer than
+## `min_new_dist` to the player (a box must not appear inside the truck).
+static func plan_assignment(prev: PackedInt32Array, cands: Array, min_new_dist: float) -> PackedInt32Array:
+	var out: PackedInt32Array = prev.duplicate()
+	var live: Dictionary = {}
+	for c: Array in cands:
+		live[int(c[0])] = true
+	var bound: Dictionary = {}
+	for i: int in out.size():
+		if out[i] >= 0 and live.has(out[i]):
+			bound[out[i]] = true
+		else:
+			out[i] = -1
+	var slot: int = 0
+	for c2: Array in cands:
+		var id: int = int(c2[0])
+		if bound.has(id) or float(c2[1]) < min_new_dist:
+			continue
+		while slot < out.size() and out[slot] >= 0:
+			slot += 1
+		if slot >= out.size():
+			break
+		out[slot] = id
+		bound[id] = true
+	return out
 
 
 func agent_count() -> int:

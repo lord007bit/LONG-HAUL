@@ -70,6 +70,17 @@ func test_town_tile_has_building_occluders() -> void:
 	assert_true(absf(local.x) < half.x and absf(local.y) < half.y and absf(local.z) < half.z)
 
 
+func test_every_poi_kind_has_a_blockout() -> void:
+	var kinds: Dictionary = {}
+	for poi: RoadPoi in _net.pois:
+		kinds[poi.kind] = true
+	assert_gt(kinds.size(), 8)
+	for k: StringName in kinds:
+		assert_true(WorldTile.POI_BLOCKOUT.has(k), "POI kind %s has a Tier-A blockout" % k)
+		if WorldTile.POI_BLOCKOUT.has(k):
+			assert_true(WorldKit.PATHS.has(WorldTile.POI_BLOCKOUT[k]), "blockout %s is a kit asset" % WorldTile.POI_BLOCKOUT[k])
+
+
 func test_terrain_never_covers_the_road() -> void:
 	var tb: TileBuilder = TileBuilder.new(_net, _rel, _data, _home)
 	var checked: int = 0

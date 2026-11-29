@@ -80,6 +80,7 @@ These are design targets for *on-road presence*, which differs from registration
 | Expressway | 0% (not permitted on many) | 45% | 0% | 10% | 45% | 0% | 0% |
 | NH 4-lane rural | 20% | 30% | 3% | 7% | 35% | 3% | 2% |
 | Town crossing / market | 45% | 20% | 15% | 5% | 8% | 2% | 5% |
+| State highway, rural *(added in Stage 2, pending your confirmation)* | 30% | 18% | 5% | 8% (ST bus) | 17% | 14% | 8% |
 | Village road | 40% | 10% | 5% | 3% (ST bus) | 5% | 20% | 17% |
 | Port / industrial | 10% | 10% | 2% | 3% | 75% | 0% | 0% |
 

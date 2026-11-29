@@ -19,6 +19,16 @@ const WET_SURFACE: Dictionary = {
 	&"asphalt_dry": &"asphalt_wet", &"asphalt_worn": &"asphalt_wet", &"concrete_dry": &"asphalt_wet", &"earth_dry": &"mud",
 }
 
+## Kit blockout per roadside POI kind (toll and weighbridge are laid out
+## across / beside the carriageway in _build_pois). Every RoadPoi kind must
+## appear here (test_world_streaming checks it).
+const POI_BLOCKOUT: Dictionary = {
+	&"toll": &"toll_booth", &"weighbridge": &"toll_booth", &"fuel": &"fuel_canopy",
+	&"dhaba": &"dhaba", &"vishram_ghar": &"dhaba",
+	&"workshop": &"shop", &"dealership": &"shop", &"transport_nagar": &"shop",
+	&"depot_plot": &"shop", &"freight_site": &"shop",
+}
+
 var tile: Vector2i
 var data: Dictionary
 var region: StringName = &""
@@ -299,14 +309,13 @@ func _build_pois() -> void:
 					for lane: int in lanes + 1:
 						var off: float = dir * (half + lane * lane_w)
 						_place(&"toll_booth", Transform3D(booth_basis, pos + side_axis * off), VIS_BUILDING)
-			&"fuel":
-				_place(&"fuel_canopy", Transform3D(basis_face, pos + back), VIS_BUILDING)
-			&"dhaba", &"vishram_ghar":
-				_place(&"dhaba", Transform3D(basis_face, pos + back), VIS_BUILDING)
-			&"workshop", &"dealership", &"transport_nagar", &"depot", &"freight_site":
-				_place(&"shop", Transform3D(basis_face, pos + back * 1.2), VIS_BUILDING)
 			&"weighbridge":
 				_place(&"toll_booth", Transform3D(Basis.looking_at(fwd, Vector3.UP), pos + Vector3(fwd.z, 0, -fwd.x) * (float(p["half_width"]) + 3.0)), VIS_BUILDING)
+			_:
+				var kit_id: StringName = POI_BLOCKOUT.get(kind, &"")
+				if kit_id != &"":
+					var setback: float = 1.2 if kit_id == &"shop" else 1.0
+					_place(kit_id, Transform3D(basis_face, pos + back * setback), VIS_BUILDING)
 		# Name board at the roadside.
 		var key: StringName = p.get("name_key", &"")
 		if key != &"" and kind != &"toll":

@@ -18,6 +18,14 @@ const LOAD_RADIUS: int = 2
 const UNLOAD_RADIUS: int = 3
 const REBASE_DISTANCE: float = 2000.0
 const MAX_JOBS: int = 2
+## Lifetime counters (hitch attribution in the probe / perf HUD).
+var unloaded_total: int = 0
+var added_total: int = 0
+var built_total: int = 0
+var jobs_total: int = 0
+## Concurrent tile jobs: leave one core to the main thread (on a 2-core
+## machine two jobs starved it and produced ~38 ms frames in the probe).
+var max_jobs: int = clampi(OS.get_processor_count() - 1, 1, MAX_JOBS)
 ## Main-thread budget per frame for node construction.
 const FRAME_BUDGET_USEC: int = 4000
 
@@ -144,6 +152,7 @@ func _refresh_wanted() -> void:
 			_building.erase(wt)
 			wt.queue_free()
 			tiles.erase(k)
+			unloaded_total += 1
 	_box.mutex.lock()
 	for k: Vector2i in _box.results.keys():
 		var d2: Vector2i = (k - focus_tile).abs()
@@ -155,7 +164,7 @@ func _refresh_wanted() -> void:
 
 func _schedule() -> void:
 	for t: Vector2i in wanted_tiles(focus_tile, LOAD_RADIUS):
-		if _jobs.size() >= MAX_JOBS:
+		if _jobs.size() >= max_jobs:
 			return
 		if tiles.has(t) or _jobs.has(t):
 			continue
@@ -164,6 +173,7 @@ func _schedule() -> void:
 		_box.mutex.unlock()
 		if done:
 			continue
+		jobs_total += 1
 		_jobs[t] = WorkerThreadPool.add_task(_run_job.bind(_box, network, relief, world_data, t), false, "world tile")
 
 
@@ -193,6 +203,7 @@ func _collect_results() -> void:
 		add_child(wt)
 		tiles[t] = wt
 		_building.append(wt)
+		added_total += 1
 	_schedule()
 
 
@@ -204,6 +215,7 @@ func _build_some() -> void:
 		var wt: WorldTile = _building[0]
 		if wt.step_build():
 			_building.pop_front()
+			built_total += 1
 			wt.apply_wetness(wet)
 			tile_ready.emit(wt.tile)
 	last_frame_build_usec = Time.get_ticks_usec() - start

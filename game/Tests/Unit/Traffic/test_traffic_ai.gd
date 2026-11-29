@@ -171,3 +171,20 @@ func test_two_wheelers_ride_the_kerb_side() -> void:
 			kerb += 1
 	assert_gt(checked, 0)
 	assert_gt(float(kerb) / float(maxi(checked, 1)), 0.7, "two-wheelers keep left of the lane centre (%d of %d)" % [kerb, checked])
+
+
+func test_physics_bodies_keep_their_agent_and_never_spawn_inside_the_truck() -> void:
+	var prev: PackedInt32Array = [-1, -1, -1]
+	# Agents 7 (5 m away: too close for a new body), 3 (20 m), 9 (30 m), 4 (40 m).
+	var out: PackedInt32Array = TrafficSystem.plan_assignment(prev, [[7, 5.0], [3, 20.0], [9, 30.0], [4, 40.0]], 14.0)
+	assert_eq(out, PackedInt32Array([3, 9, 4]), "nearest eligible agents, none within 14 m")
+	# Next frame agent 7 moved away, agent 9 left the radius: 3 and 4 keep
+	# their slots, 9's slot goes to 7.
+	var out2: PackedInt32Array = TrafficSystem.plan_assignment(out, [[3, 15.0], [7, 18.0], [4, 41.0]], 14.0)
+	assert_eq(out2[0], 3, "agent 3 keeps body 0")
+	assert_eq(out2[2], 4, "agent 4 keeps body 2")
+	assert_eq(out2[1], 7, "freed body 1 takes agent 7")
+	# A bound agent that comes close to the truck keeps its body (a real
+	# contact), it is only *new* bindings that need clearance.
+	var out3: PackedInt32Array = TrafficSystem.plan_assignment(out2, [[3, 2.0], [7, 18.0], [4, 41.0]], 14.0)
+	assert_eq(out3, out2)

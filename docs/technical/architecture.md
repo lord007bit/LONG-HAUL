@@ -190,7 +190,25 @@ These modules implement the designs in `design/rpg-progression.md`, `design/cont
 | Truck model | Sub-stepped to 240 Hz inside `_integrate_forces` (2 sub-steps). The Stage 1 spike benchmarks 60/120/240 |
 | Sim gameplay | 10 Hz fixed accumulator |
 | Fleet / macro | Per game-minute (event-driven segment boundaries) |
+| Traffic AI v1 (Stage 2) | 20 Hz kinematic step (`TrafficSim`), interpolated per frame; 24 nearest agents mirrored as kinematic physics boxes |
+| World streaming (Stage 2) | Tile geometry on `WorkerThreadPool` (≤ 2 jobs); node construction sliced at ≤ 4 ms per frame; environment refresh every 0.5 s |
 | Rendering | Physics interpolation enabled |
+
+### 6.4a Open-world runtime (Stage 2)
+
+| Piece | Where | Role |
+|---|---|---|
+| World data | `Data/World/*.json`, `Sim/World` | Places, corridors, ghats, sites, road classes, traffic mix; authored macro relief (`macro_relief.bin`, rebuilt and checked by `tools/world/build_relief.gd`) |
+| Road graph | `Sim/Roads` | Deterministic network compiler, validator, router, tolls, roadside POIs, route quote (pure Sim) |
+| Traffic macro state | `Sim/Traffic/traffic_macro.gd` | Class mix per context, diurnal / night / rain / cane-season factors, regional congestion (pure Sim) |
+| Tile geometry | `Game/World/Open/tile_builder.gd` | Worker-thread arrays for one 1 km tile (terrain, roads, markings, buildings, vegetation, signs, POIs, occluder) |
+| Tile nodes | `Game/World/Open/world_tile.gd` | Main-thread build in steps; height-field terrain collider; surface tags (wet switching); visibility ranges; MultiMesh; occluders |
+| Streaming | `Game/World/Open/world_streamer.gd` | Load ring 2 / unload ring 3; floating origin re-base by whole tiles at 2 km |
+| Sky / weather | `Game/World/Open/sky_controller.gd` | Sun, moon, sky, fog, rain from `SimClock` + `WeatherState` |
+| Traffic | `Game/Traffic/*` | IDM / MOBIL / overtaking / sub-lane agents; MultiMesh rendering; physics proxies |
+| Scene | `Game/World/Open/open_world.gd` | Phases LOADING_DATA → LOADING_TILES → PLAYING; truck, camera, HUDs, map, route |
+
+Boundary: streaming, geometry and traffic never call business code; the route quote is a Sim view model that the map only displays.
 
 ### 6.5 Save system
 

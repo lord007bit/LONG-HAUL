@@ -42,6 +42,7 @@ var start_place: StringName = START_PLACE
 var ui_theme: Theme = null
 ## Longest main-thread streaming slice seen while playing (hitch probe).
 var worst_stream_usec: int = 0
+var frame_parts: Dictionary = {}
 var _data_task: int = -1
 var _env_timer: float = 0.0
 var _headlights: Array[SpotLight3D] = []
@@ -208,18 +209,25 @@ func player_game_position() -> Vector3:
 
 
 func _play(delta: float) -> void:
+	var t0: int = Time.get_ticks_usec()
 	kit.poll()
 	streamer.update_focus(truck.global_position)
 	worst_stream_usec = maxi(worst_stream_usec, streamer.last_frame_build_usec)
+	var t1: int = Time.get_ticks_usec()
 	var gp: Vector3 = player_game_position()
 	var fwd: Vector3 = truck.global_transform.basis.z
 	traffic.advance(delta, gp, fwd, truck.linear_velocity.dot(fwd))
+	var t2: int = Time.get_ticks_usec()
 	var t: Dictionary = truck.telemetry()
 	hud.show_telemetry(t, &"HUD_MODEL_CUSTOM_RIGID")
 	_env_timer += delta
-	if _env_timer >= ENV_REFRESH:
+	var env: bool = _env_timer >= ENV_REFRESH
+	if env:
 		_env_timer = 0.0
 		_refresh_environment()
+	var t3: int = Time.get_ticks_usec()
+	# Per-frame cost breakdown (perf HUD, hitch probe attribution).
+	frame_parts = {"stream_us": t1 - t0, "traffic_us": t2 - t1, "hud_env_us": t3 - t2, "env_refresh": env}
 
 
 func _refresh_environment() -> void:
@@ -382,7 +390,9 @@ func _on_rebased(delta: Vector3) -> void:
 
 
 ## Puts the truck back on the nearest lane, facing along the road.
-func reset_to_road() -> void:
+## Puts the truck back on the nearest road lane. `force_dir` (+1/-1) picks
+## the travel direction along the segment; 0 keeps the current heading.
+func reset_to_road(force_dir: int = 0) -> void:
 	var gp: Vector3 = player_game_position()
 	var near: Dictionary = network.nearest(Vector2(gp.x, gp.z), 2000.0)
 	if near.is_empty():
@@ -392,6 +402,8 @@ func reset_to_road() -> void:
 	var t: Vector2 = s.tangent_at(float(near["s"]))
 	var fwd: Vector3 = truck.global_transform.basis.z
 	var dir: int = 1 if Vector2(fwd.x, fwd.z).dot(t) >= 0.0 else -1
+	if force_dir != 0:
+		dir = signi(force_dir)
 	var p: Vector3 = s.world_at(float(near["s"]), s.lane_offset(dir, 0))
 	p.y += 1.2
 	var f2: Vector2 = t * float(dir)
