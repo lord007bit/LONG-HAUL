@@ -66,4 +66,5 @@ jobs:
         with:
           name: test-out
           path: .test-out/
+          include-hidden-files: true   # .test-out is a dot-directory
           if-no-files-found: warn

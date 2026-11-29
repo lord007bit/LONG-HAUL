@@ -40,6 +40,18 @@ python3 "$ROOT/tools/blender/validate_asset.py" --all "$GAME/Assets" --json "$OU
 python3 "$ROOT/tools/blender/test_validate_asset.py" || fail=1
 
 step "import"
+# On a cold cache (fresh clone / CI) the editor loads project.godot, the theme
+# and the translation list before their resources have been imported, and logs
+# "Cannot open file ... .translation / .fontdata" errors. Pass 1 is scanned
+# with ONLY those exact cold-cache signatures removed (a broken asset reports
+# its error in this pass and is not re-reported later, so pass 1 must be
+# scanned). Pass 2 runs warm and is scanned with no exceptions; anything the
+# filter hid that is really broken (fonts, theme, translations load at every
+# start) fails there.
+COLD_START_RE="Cannot open file 'res://(Data/Localization/[A-Za-z]+\.en\.translation|\.godot/imported/[^']+\.fontdata)'|Failed loading resource: res://(Data/Localization/[A-Za-z]+\.en\.translation|\.godot/imported/[^ ]+\.fontdata|Assets/Fonts/[A-Za-z-]+\.ttf|UI/Theme/long_haul_theme\.tres)\.?\s*$|long_haul_theme\.tres:[0-9]+ - Parse Error: \[ext_resource\] referenced non-existent resource at: res://Assets/Fonts/|Error loading custom project theme 'res://UI/Theme/long_haul_theme\.tres'"
+"$GODOT" --headless --path "$GAME" --import >"$OUT/import-bootstrap.log" 2>&1
+grep -vE "$COLD_START_RE" "$OUT/import-bootstrap.log" >"$OUT/import-bootstrap.filtered.log"
+scan "$OUT/import-bootstrap.filtered.log" || fail=1
 "$GODOT" --headless --path "$GAME" --import >"$OUT/import.log" 2>&1
 scan "$OUT/import.log" || fail=1
 

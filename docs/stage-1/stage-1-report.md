@@ -142,7 +142,8 @@ events) that is serialised with the world. No separate class was added.
 12. **Unverified licence:** GUT bundles Courier Prime and Lobster Two fonts without licence
     text. This only affects tooling, since GUT is excluded from release exports. Flagged in `THIRD_PARTY.md`.
 13. **`diag_accel.gd` deleted.** It was temporary scaffolding; its finding (default damping) is in the notes and in the bench.
-14. **Calibration values are estimates** (LP1109 4.6 t, 390 N·m, etc.), not manufacturer data.
+14. **CI found a real gap in the gate** (cold import cache). It is fixed and proven both ways; see §9.
+15. **Calibration values are estimates** (LP1109 4.6 t, 390 N·m, etc.), not manufacturer data.
 
 ## 7. Updated requirements matrix (rows that changed in Stage 1)
 
@@ -176,8 +177,26 @@ events) that is serialised with the world. No separate class was added.
 
 ## 9. CI status (D-3)
 
-The workflow is in this commit and is triggered by the push and the pull request. Result of the first run: see the
-addendum below (filled in after the run).
+- **Workflow push permitted.** The token was allowed to push `.github/workflows/tests.yml`; Actions ran on push and on PR #3.
+- **First run (`08992e2`): FAILED, and correctly so.** These steps passed:
+  - download and SHA-512 verification of the official binary;
+  - the exact-version check (`4.7.2.stable`);
+  - the pin and provenance check.
+
+  The test step failed. I reproduced it locally on a fresh clone. On a **cold import cache**, the
+  editor loads `project.godot`, the theme and the translation list before their resources have been imported, and logs
+  `Cannot open file … .translation / .fontdata` errors. `tools/test.sh` treats every `ERROR:` as a failure. The
+  sandbox never saw this because its `.godot` cache was always warm. Every other step passed on the cold
+  clone (compile 103/0, GUT 115/1).
+- **Fix.** The import now runs in two passes:
+  - **Pass 1 (cold):** scanned, with only those exact cold-cache signatures removed.
+  - **Pass 2 (warm):** scanned with no exceptions.
+
+  A first attempt that scanned only pass 2 was **too lenient**: a truncated GLB errors only in pass 1, and
+  that attempt let it through. The final version was proven both ways on a cold clone: clean assets pass (rc = 0),
+  and a truncated GLB fails at import (rc = 1).
+- **Artifact upload.** `upload-artifact@v4` skips dot-directories, so `include-hidden-files: true` was added for `.test-out/`.
+- **Second run:** see the PR checks for the commit after `08992e2`. Its result is stated in the PR conversation.
 
 ## 10. Not verified in the sandbox (needs your hardware)
 
