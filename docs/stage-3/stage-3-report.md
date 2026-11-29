@@ -156,7 +156,10 @@ Other shortfalls and deviations:
 
 ## 9. CI status (D-3)
 
-Stage 3 is pushed to `arena/930926a0-long-haul` and opened as its own pull request (Stage 2 was merged in PR #4). CI results for these commits are in that PR's checks.
+Stage 3 is in **PR #5** (Stage 2 was merged in PR #4).
+
+- `3e07f86` (all Stage 3 code and this report): PR run **46278492166 passed** on a cold checkout with the official 4.7.2 binary. That run covers lints, assets, import, compile, GUT and smoke.
+- Later docs-only commits are checked in the PR checks.
 
 ## 10. Not verified in the sandbox (needs your hardware)
 
