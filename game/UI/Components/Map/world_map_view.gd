@@ -1,0 +1,165 @@
+class_name WorldMapView
+extends Control
+## Pannable, zoomable road map drawn from the Sim road network (read-only):
+## roads by class, the active route, MapPin children for cities and roadside
+## POIs, and the player's LocationMarker. Emits `place_selected` when a city
+## pin is pressed. No business logic: routing is done by the owner.
+
+signal place_selected(place_id: StringName)
+
+## Scene: world_map_view.tscn (draw-only root; pins are runtime content).
+const SCENE: String = "res://UI/Components/Map/world_map_view.tscn"
+const ZOOM_MIN: float = 0.008
+const ZOOM_MAX: float = 0.25
+## POI pins appear once zoomed in this far (pixels per game metre).
+const POI_ZOOM: float = 0.03
+const CLASS_WIDTH: Dictionary = {&"expressway": 3.0, &"nh6": 3.0, &"nh4": 2.5, &"nh2": 2.0, &"sh2": 1.5, &"urban4": 1.5, &"village": 1.0}
+const CLASS_COLOR: Dictionary = {&"expressway": &"accent", &"nh6": &"warn", &"nh4": &"warn", &"nh2": &"text", &"sh2": &"text_muted", &"urban4": &"text_muted", &"village": &"text_muted"}
+const POI_PIN: Dictionary = {&"fuel": MapPin.PinType.FUEL, &"dhaba": MapPin.PinType.DHABA, &"toll": MapPin.PinType.TOLL,
+	&"workshop": MapPin.PinType.WORKSHOP, &"depot": MapPin.PinType.DEPOT, &"vishram_ghar": MapPin.PinType.DHABA,
+	&"dealership": MapPin.PinType.WORKSHOP, &"weighbridge": MapPin.PinType.TOLL, &"freight_site": MapPin.PinType.DEPOT,
+	&"transport_nagar": MapPin.PinType.DEPOT}
+## Tooltip line naming the POI kind where the pin glyph is shared.
+const POI_KIND_KEY: Dictionary = {&"vishram_ghar": &"MAP_PIN_REST", &"dealership": &"MAP_PIN_DEALER",
+	&"weighbridge": &"MAP_PIN_WEIGHBRIDGE", &"freight_site": &"MAP_PIN_FREIGHT", &"transport_nagar": &"MAP_PIN_TRANSPORT_NAGAR"}
+
+var network: RoadNetwork
+var world_data: WorldData
+var center: Vector2 = Vector2.ZERO
+var zoom: float = 0.03
+var player_pos: Vector2 = Vector2.ZERO
+var player_heading: float = 0.0
+var route_segments: PackedInt32Array = []
+var city_pins: Dictionary = {}  # place id -> MapPin
+var poi_pins: Array[MapPin] = []
+var marker: LocationMarker
+var _dragging: bool = false
+var _polylines: Array = []  # [PackedVector2Array game pts, class, seg id]
+
+
+static func create() -> WorldMapView:
+	return Kit.instantiate(SCENE) as WorldMapView
+
+
+func setup(p_network: RoadNetwork, p_data: WorldData) -> void:
+	network = p_network
+	world_data = p_data
+	clip_contents = true
+	_polylines.clear()
+	for s: RoadSegment in network.segments:
+		var pts: PackedVector2Array = []
+		var stride: int = maxi(1, s.points.size() / 24)
+		for i: int in range(0, s.points.size(), stride):
+			pts.append(s.points[i])
+		pts.append(s.points[s.points.size() - 1])
+		_polylines.append([pts, s.cls, s.id])
+	for id: StringName in world_data.place_order:
+		var place: Dictionary = world_data.places[id]
+		var kind: String = String(place["kind"])
+		if not (kind in ["metro", "city", "town", "port"]) or network.node(id) == null:
+			continue
+		var pin: MapPin = MapPin.create(id, MapPin.PinType.CITY, StringName(place["name_key"]))
+		pin.pin_selected.connect(func(pid: StringName, _t: MapPin.PinType) -> void: place_selected.emit(pid))
+		add_child(pin)
+		city_pins[id] = pin
+	for poi: RoadPoi in network.pois:
+		if not POI_PIN.has(poi.kind):
+			continue
+		var p2: MapPin = MapPin.create(StringName("poi_%d" % poi.id), POI_PIN[poi.kind], poi.name_key if poi.name_key != &"" else MapPin.TYPE_KEY[POI_PIN[poi.kind]])
+		if POI_KIND_KEY.has(poi.kind):
+			var lines: Array[Dictionary] = [{"key": POI_KIND_KEY[poi.kind]}]
+			p2.configure(p2.pin_id, p2.pin_type, p2.name_key, lines)
+		p2.set_meta(&"game_pos", poi.pos)
+		add_child(p2)
+		poi_pins.append(p2)
+	marker = LocationMarker.create(LocationMarker.Kind.PLAYER)
+	add_child(marker)
+	_layout()
+
+
+func to_screen(game: Vector2) -> Vector2:
+	return (game - center) * zoom + size * 0.5
+
+
+func to_game(screen: Vector2) -> Vector2:
+	return (screen - size * 0.5) / zoom + center
+
+
+func focus_on(game: Vector2) -> void:
+	center = game
+	_layout()
+
+
+func set_player(game: Vector2, heading_rad: float) -> void:
+	player_pos = game
+	player_heading = heading_rad
+	_layout()
+
+
+func set_route(segments: PackedInt32Array) -> void:
+	route_segments = segments
+	queue_redraw()
+
+
+func _layout() -> void:
+	for id: StringName in city_pins:
+		var pin: MapPin = city_pins[id]
+		pin.position = to_screen(world_data.places[id]["pos"]) - pin.size * 0.5
+	var show_poi: bool = zoom >= POI_ZOOM
+	for p: MapPin in poi_pins:
+		p.visible = show_poi
+		if show_poi:
+			p.position = to_screen(p.get_meta(&"game_pos")) - p.size * 0.5
+	if marker != null:
+		marker.position = to_screen(player_pos) - marker.size * 0.5
+		marker.set_heading(player_heading)
+	queue_redraw()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_RESIZED:
+		_layout()
+
+
+func _gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton:
+		var mb: InputEventMouseButton = event as InputEventMouseButton
+		if mb.button_index == MOUSE_BUTTON_WHEEL_UP or mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			if mb.pressed:
+				var before: Vector2 = to_game(mb.position)
+				zoom = clampf(zoom * (1.2 if mb.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0 / 1.2), ZOOM_MIN, ZOOM_MAX)
+				center += before - to_game(mb.position)
+				_layout()
+			accept_event()
+		elif mb.button_index == MOUSE_BUTTON_LEFT:
+			_dragging = mb.pressed
+	elif event is InputEventMouseMotion and _dragging:
+		center -= (event as InputEventMouseMotion).relative / zoom
+		_layout()
+		accept_event()
+
+
+func _draw() -> void:
+	draw_rect(Rect2(Vector2.ZERO, size), ThemeFactory.color(self, &"surface"))
+	var vis: Rect2 = Rect2(to_game(Vector2.ZERO), size / zoom)
+	var on_route: Dictionary = {}
+	for sid: int in route_segments:
+		on_route[sid] = true
+	for e: Array in _polylines:
+		var cls: StringName = e[1]
+		if cls == &"village" and zoom < POI_ZOOM:
+			continue
+		var pts: PackedVector2Array = e[0]
+		var bb: Rect2 = Rect2(pts[0], Vector2.ZERO)
+		for q: Vector2 in pts:
+			bb = bb.expand(q)
+		if not vis.grow(200.0).intersects(bb):
+			continue
+		var scr: PackedVector2Array = []
+		for q2: Vector2 in pts:
+			scr.append(to_screen(q2))
+		var col: Color = ThemeFactory.color(self, CLASS_COLOR.get(cls, &"text_muted"))
+		var w: float = float(CLASS_WIDTH.get(cls, 1.0))
+		if on_route.has(int(e[2])):
+			draw_polyline(scr, ThemeFactory.color(self, &"info"), w + 4.0, true)
+		draw_polyline(scr, col, w, true)

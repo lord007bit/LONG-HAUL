@@ -45,11 +45,21 @@ DYNAMIC = {
     "SET_LANGUAGE_NAME_": ["EN", "PSEUDO"],                             # settings_screen.gd
     "SET_GRAPHICS_TIER_": ["LOW", "MEDIUM", "HIGH", "ULTRA"],           # SettingsService.GRAPHICS_TIERS
     "SET_AUDIO_": ["MASTER", "MUSIC", "SFX"],                           # SettingsService.AUDIO_BUSES
-    "SET_ACTION_": ["ACCELERATE", "BRAKE", "STEER_LEFT", "STEER_RIGHT", "SHIFT_UP", "SHIFT_DOWN", "HANDBRAKE",
-                    "HORN", "CAMERA_NEXT", "RESET_VEHICLE", "TOGGLE_PERF_HUD", "PAUSE_MENU"],  # InputSetup.ACTIONS
+    "SET_ACTION_": [],  # filled from InputSetup.ACTIONS below (settings lists every action)
     "MAP_POI_DHABA_": [f"{i:02d}" for i in range(1, 17)],               # RoadsidePlanner.DHABA_NAMES
     "HUD_SURFACE_": ["ASPHALT_DRY", "CONCRETE_DRY", "ASPHALT_WORN", "ASPHALT_WET", "GRAVEL", "EARTH_DRY", "MUD", "OIL"],  # TyreModel.SURFACE_MU
 }
+
+
+def _input_actions() -> list[str]:
+    """Action names declared in InputSetup.ACTIONS (one `&"name": {` per line)."""
+    src = (GAME / "Game" / "Input" / "input_setup.gd").read_text(encoding="utf-8")
+    block = src[src.index("const ACTIONS"):]
+    block = block[:block.index("\n}\n")]
+    return [m.upper() for m in re.findall(r'^\s*&"(\w+)":\s*\{', block, re.M)]
+
+
+DYNAMIC["SET_ACTION_"] = _input_actions()
 
 
 def gd_files() -> list[Path]:

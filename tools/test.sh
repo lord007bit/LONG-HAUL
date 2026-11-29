@@ -66,6 +66,10 @@ step "compile every script (warnings as errors)"
 "$GODOT" --headless --path "$GAME" -s "$ROOT/tools/godot/compile_all.gd" >"$OUT/compile.log" 2>&1 || { grep -E "compile_all|FAILED|SCRIPT ERROR" -A1 "$OUT/compile.log"; fail=1; }
 grep -E "^compile_all" "$OUT/compile.log"
 
+step "world: committed macro relief matches the deterministic compiler"
+"$GODOT" --headless --path "$GAME" -s "$ROOT/tools/world/build_relief.gd" -- --check >"$OUT/relief.log" 2>&1 || { tail -n 5 "$OUT/relief.log"; fail=1; }
+scan "$OUT/relief.log" || fail=1
+
 step "GUT"
 "$GODOT" --headless --path "$GAME" -s res://addons/gut/gut_cmdln.gd \
   -gdir=res://Tests -ginclude_subdirs -gprefix=test_ -gsuffix=.gd -gexit -glog=1 \

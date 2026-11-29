@@ -67,7 +67,7 @@ func test_v1_save_migrates() -> void:
 func test_traffic_shares_match_data_by_day() -> void:
 	var t: TrafficMacro = TrafficMacro.new()
 	var mix: Dictionary = WorldData.shared().traffic_mix()
-	for ctx: String in ["expressway", "nh_rural", "town", "village", "industrial"]:
+	for ctx: String in ["expressway", "nh_rural", "sh_rural", "town", "village", "industrial"]:
 		var s: PackedFloat32Array = t.shares(StringName(ctx), 12)
 		for i: int in s.size():
 			assert_almost_eq(s[i] * 100.0, float(mix[ctx][i]), 0.01, "%s %s" % [ctx, TrafficMacro.CLASSES[i]])

@@ -15,7 +15,7 @@
             "surface": "asphalt_dry", "sign": "green", "max_grade": 0.06, "quality": 0.65, "traffic_context": "nh_rural",
             "marking": "centre_dashed", "density_per_km": 12, "label_key": "MAP_CLASS_NH2"},
     "sh2": {"lanes_per_dir": 1, "lane_w": 3.5, "median_w": 0.0, "shoulder_w": 0.75, "truck_kmh": 60, "car_kmh": 70,
-            "surface": "asphalt_worn", "sign": "green", "max_grade": 0.07, "quality": 0.55, "traffic_context": "village",
+            "surface": "asphalt_worn", "sign": "green", "max_grade": 0.07, "quality": 0.55, "traffic_context": "sh_rural",
             "marking": "centre_dashed", "density_per_km": 8, "label_key": "MAP_CLASS_SH2"},
     "urban4": {"lanes_per_dir": 2, "lane_w": 3.25, "median_w": 1.0, "shoulder_w": 0.5, "truck_kmh": 50, "car_kmh": 60,
                "surface": "asphalt_dry", "sign": "blue", "max_grade": 0.06, "quality": 0.6, "traffic_context": "town",
@@ -27,11 +27,12 @@
   "ghat_speed_kmh": 40,
   "town_speed_kmh": 50,
   "traffic_mix": {
-    "_comment": "On-road presence shares (percent) per context, indian-authenticity-reference section 4. 'cycle' = cycles/pedestrians/animals (represented as cyclists in Stage 2).",
+    "_comment": "On-road presence shares (percent) per context, indian-authenticity-reference section 4. 'cycle' = cycles/pedestrians/animals (represented as cyclists in Stage 2). 'sh_rural' (state highways, Stage 2): between NH and village lanes - through trucks and MSRTC buses plus heavy two-wheeler/tractor use.",
     "classes": ["two_wheeler", "car", "auto", "bus", "truck", "tractor", "cycle"],
     "expressway": [0, 45, 0, 10, 45, 0, 0],
     "nh_rural": [20, 30, 3, 7, 35, 3, 2],
     "town": [45, 20, 15, 5, 8, 2, 5],
+    "sh_rural": [30, 18, 5, 8, 17, 14, 8],
     "village": [40, 10, 5, 3, 5, 20, 17],
     "industrial": [10, 10, 2, 3, 75, 0, 0]
   },

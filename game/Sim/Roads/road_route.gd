@@ -30,3 +30,26 @@ func toll_paise(rules: Dictionary, axle: TollTariff.AxleClass, has_fastag: bool 
 	for p: RoadPoi in toll_plazas():
 		sum += TollTariff.charge_paise(rules, p, axle, has_fastag)
 	return sum
+
+
+## Diesel price used for route quotes until the fuel economy lands
+## (research log: ₹97.83/L, Maharashtra 2025).
+const DIESEL_PAISE_PER_LITRE: int = 9783
+## Loaded ICV (Sahyadri LP 1109 class) highway consumption.
+const DEFAULT_KM_PER_LITRE_X10: int = 55
+
+
+## Route-panel view-model (UI never computes money). Fuel litres are rounded
+## up; all money is int paise.
+func quote(rules: Dictionary, axle: TollTariff.AxleClass, from_key: StringName, to_key: StringName,
+		km_per_litre_x10: int = DEFAULT_KM_PER_LITRE_X10, has_fastag: bool = true) -> Dictionary:
+	var litres: int = ceili(real_km * 10.0 / float(maxi(km_per_litre_x10, 1)))
+	var fuel: int = Money.mul_ratio(Money.rupees(litres), DIESEL_PAISE_PER_LITRE, 100)
+	var toll: int = toll_paise(rules, axle, has_fastag)
+	var stops: Array[StringName] = []
+	for p: RoadPoi in pois:
+		if (p.kind == RoadPoi.KIND_DHABA or p.kind == &"vishram_ghar") and p.name_key != &"" and not stops.has(p.name_key):
+			stops.append(p.name_key)
+	return {"from_key": from_key, "to_key": to_key, "econ_km": roundi(real_km), "minutes": roundi(hours * 60.0),
+		"toll_paise": toll, "fuel_litres": litres, "fuel_paise": fuel, "total_paise": toll + fuel,
+		"rest_stops": stops.slice(0, 6), "tolls": toll_plazas().size()}

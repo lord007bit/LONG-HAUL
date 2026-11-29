@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Game/World/Open/Probe/hitch_probe.gd" id="1"]
+
+[node name="HitchProbe" type="Node"]
+script = ExtResource("1")
