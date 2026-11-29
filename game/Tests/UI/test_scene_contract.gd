@@ -139,3 +139,41 @@ func test_perf_hud_scene_rows_match_monitors() -> void:
 	p._process(0.016)
 	var fps_row: KeyValueRow = p.rows[&"PERF_FPS"]
 	assert_ne(fps_row.value_label.text, "", "values written at runtime")
+
+
+## Script defaults never run property setters, so a component instantiated
+## with no overrides relies on the re-apply in NOTIFICATION_SCENE_INSTANTIATED
+## to push its defaults (e.g. EmptyState's title/body keys) into child nodes.
+func test_script_defaults_reach_child_nodes() -> void:
+	var es: EmptyState = (load(EmptyState.SCENE) as PackedScene).instantiate() as EmptyState
+	add_child_autofree(es)
+	assert_eq(es.title_label.text, LocaleService.text(&"UI_COMMON_EMPTY_TITLE"), "default title_key reaches the label")
+	assert_eq(es.body_label.text, LocaleService.text(&"UI_COMMON_EMPTY_BODY"), "default body_key reaches the label")
+	assert_false(es.action_button.visible, "no default action")
+	var sl: ScrollList = (load(ScrollList.SCENE) as PackedScene).instantiate() as ScrollList
+	add_child_autofree(sl)
+	assert_eq(sl.empty_state.title_key, &"UI_COMMON_EMPTY_TITLE", "ScrollList pushes its default empty keys")
+
+
+## Values typed into the Inspector on an *instanced* component (gallery scene)
+## reach the component's child nodes (overrides are applied after the
+## instance's own node refs, so the setters forward them directly).
+func test_inspector_values_reach_child_nodes() -> void:
+	var g: ComponentGallery = ComponentGallery.create()
+	add_child_autofree(g)
+	var info: InfoCard = g.components["InfoCard"]
+	assert_eq(info.title_label.text, LocaleService.text(&"UI_DEV_INFO_TITLE"), "InfoCard.title_key from the gallery scene")
+	var rep: ReputationMeter = g.components["ReputationMeter"]
+	assert_eq(int(rep.bar.value), 57, "ReputationMeter.value from the scene")
+	assert_eq(rep.tier_label.text, LocaleService.text(ReputationMeter.tier_key(57)))
+	var es: EmptyState = g.components["EmptyState"]
+	assert_true(es.action_button.visible, "EmptyState.action_key from the scene shows the button")
+	assert_eq(es.action_button.text, LocaleService.text(&"UI_DEV_EMPTY_ACTION"))
+	var meter: ProgressMeter = g.components["ProgressMeter"]
+	assert_eq(meter.label.text, LocaleService.text(&"BIZ_VEHICLE_FUEL"))
+	assert_eq(meter.level, StatusBadge.Status.WARN, "warn_below 25 / error_below 10 from the scene; value 18 -> WARN")
+	var unlock: UnlockIndicator = g.components["UnlockIndicator"]
+	assert_eq(unlock.label.text, LocaleService.text(&"RPG_UNLOCKS_AT_LEVEL", {"level": 15}))
+	var pins: Control = g.components["MapPin"]
+	assert_eq((pins.get_child(3) as MapPin).pin_type, MapPin.PinType.FUEL, "pin_type from the scene")
+	assert_eq((pins.get_child(3) as MapPin).text, MapPin.GLYPH[MapPin.PinType.FUEL])

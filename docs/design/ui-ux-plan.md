@@ -81,6 +81,33 @@ All UI is native Godot **Control** architecture. There is no web UI and no secon
 
 Each component is a `.tscn` + typed `class_name` script with typed setters, documented signals, and **String-ID-only text inputs**.
 
+**Construction rules: hybrid scenes + code (user decision, 2026-11-29). Building UI purely in code is not accepted.**
+
+| Lives in the `.tscn` scene (Inspector-editable) | Lives in GDScript (runtime only) |
+|---|---|
+| Every main layout: screens, HUDs, the app shell (`Game/App/main.tscn`), and each component's node tree | Instantiating scenes for **dynamic** content whose count or shape comes from data: table rows and cells, filter chips, tab buttons, tooltip lines, route stops, toasts, skill-tree nodes and links, one settings row per audio bus or input action, list entries |
+| Static elements: titles, captions, fixed buttons and their String IDs (`key = &"…"`), type variations, spacing (`theme_override_constants/*`), size flags, minimum sizes, thresholds (`ProgressMeter.warn_below` …) | Populating values from view-models (`bind(vm)`, `set_value`, `set_money`) and state-driven styling (status colour, money sign, skill state) |
+| Reusable widgets (buttons, cards, badges, slots) as their own scenes, instanced into other scenes | Navigation and calls into services or `SimHost` |
+| Signal wiring between a scene's own nodes and its script (`[connection]` entries to `_on_*` handlers) | Connections to runtime-created nodes and to autoload signals |
+
+Mechanics (probed against 4.7.2 before adoption):
+- Child references are `@export var x: NodeType` properties assigned in the scene (`node_paths`). Never use `get_node` strings.
+- Each class has a `const SCENE` path and a `static func create(...)` that instantiates it and applies arguments. This is needed because `PackedScene.instantiate()` cannot pass `_init` arguments. Kit classes are never created with `.new()`.
+- Exported-property setters guard against null refs and are re-applied in `NOTIFICATION_SCENE_INSTANTIATED`, because script defaults never run setters. Defaults, Inspector values and values set by `create()` therefore all reach the child nodes.
+- Variants use inherited scenes: `confirm_panel.tscn` inherits `dialog.tscn`, and `map_tooltip.tscn` inherits `tooltip.tscn`. Dialog buttons placed in a scene declare `metadata/dialog_result` and are registered automatically.
+- Screens are a `MarginContainer` root with `theme_type_variation = ScreenMargin` (margins from `UiTokens.SPACE.xl`) and content in a vertical-only `BodyScroll`.
+- Draw-only widgets (`ReportChart`, `LocationMarker`, `SkillLink`) are single-node scenes that render in `_draw()`.
+
+Enforcement (part of `tools/test.sh`):
+- `tools/lint/ui_scene_lint.py`, with a `--self-test` of 7 bad samples. It fails on:
+  - Godot Controls or Timers built with `.new()` in `game/UI/**` or `game/Game/App/**`;
+  - spacing overrides in code;
+  - kit classes created with `.new()` anywhere, tests included;
+  - Control-derived kit scripts without a scene rooted on them;
+  - missing scene paths or ext_resources, and unassigned `node_paths`.
+- `hardcoded_lint` scans `.tscn` text properties, and `loc_lint` validates String IDs set in scenes.
+- `Tests/UI/test_scene_contract.gd` instantiates every UI scene. It asserts that every exported node ref is wired into the scene's own subtree, that no label shows a raw key, and that each `create()` returns its own scene.
+
 | Category | Components | Key behaviour |
 |---|---|---|
 | Data presentation | `DataTable` (virtualised rows; only visible rows instantiated), `SortableHeader`, `TransactionRow`, `InfoCard`, `StatCard`, `FinancialSummaryCard`, `StatusBadge`, `ProgressMeter` | Sort and filter emit signals; the table pulls rows from a view-model provider, so the ledger can scale to thousands of rows |
