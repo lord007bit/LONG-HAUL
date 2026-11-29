@@ -1,0 +1,78 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://UI/Components/Map/route_panel.gd" id="1"]
+[ext_resource type="PackedScene" path="res://UI/Components/Base/loc_label.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://UI/Components/Data/key_value_row.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://UI/Components/Base/loc_button.tscn" id="4"]
+
+[node name="RoutePanel" type="PanelContainer" node_paths=PackedStringArray("title", "distance_row", "time_row", "toll_row", "fuel_row", "fuel_cost_row", "total_row", "stops_list", "cancel_button", "confirm_button")]
+script = ExtResource("1")
+theme_type_variation = &"PanelCard"
+title = NodePath("VBox/Title")
+distance_row = NodePath("VBox/Distance")
+time_row = NodePath("VBox/Time")
+toll_row = NodePath("VBox/Tolls")
+fuel_row = NodePath("VBox/Fuel")
+fuel_cost_row = NodePath("VBox/FuelCost")
+total_row = NodePath("VBox/Total")
+stops_list = NodePath("VBox/Stops")
+cancel_button = NodePath("VBox/Buttons/Cancel")
+confirm_button = NodePath("VBox/Buttons/Confirm")
+
+[node name="VBox" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Title" parent="VBox" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelHeading"
+
+[node name="Distance" parent="VBox" instance=ExtResource("3")]
+layout_mode = 2
+label_key = &"MAP_ROUTE_DISTANCE"
+
+[node name="Time" parent="VBox" instance=ExtResource("3")]
+layout_mode = 2
+label_key = &"MAP_ROUTE_TIME"
+
+[node name="Tolls" parent="VBox" instance=ExtResource("3")]
+layout_mode = 2
+label_key = &"MAP_ROUTE_TOLLS"
+
+[node name="Fuel" parent="VBox" instance=ExtResource("3")]
+layout_mode = 2
+label_key = &"MAP_ROUTE_FUEL"
+
+[node name="FuelCost" parent="VBox" instance=ExtResource("3")]
+layout_mode = 2
+label_key = &"MAP_ROUTE_FUEL_COST"
+
+[node name="Total" parent="VBox" instance=ExtResource("3")]
+layout_mode = 2
+label_key = &"MAP_ROUTE_TOTAL_COST"
+
+[node name="StopsCaption" parent="VBox" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelCaption"
+key = &"MAP_ROUTE_REST_STOPS"
+
+[node name="Stops" type="VBoxContainer" parent="VBox"]
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="Buttons" type="HBoxContainer" parent="VBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Cancel" parent="VBox/Buttons" instance=ExtResource("4")]
+layout_mode = 2
+theme_type_variation = &"ButtonSecondary"
+key = &"UI_COMMON_CANCEL"
+
+[node name="Confirm" parent="VBox/Buttons" instance=ExtResource("4")]
+layout_mode = 2
+theme_type_variation = &"ButtonPrimary"
+key = &"MAP_ROUTE_START"
+
+[connection signal="pressed" from="VBox/Buttons/Cancel" to="." method="_on_cancel_pressed"]
+[connection signal="pressed" from="VBox/Buttons/Confirm" to="." method="_on_confirm_pressed"]

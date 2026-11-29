@@ -1,0 +1,150 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://UI/Screens/settings_screen.gd" id="1"]
+[ext_resource type="PackedScene" path="res://UI/Components/Base/loc_label.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://UI/Components/General/tab_nav.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://UI/Components/General/dropdown.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://UI/Components/General/scroll_list.tscn" id="5"]
+[ext_resource type="PackedScene" path="res://UI/Components/Base/loc_button.tscn" id="6"]
+
+[node name="SettingsScreen" type="MarginContainer" node_paths=PackedStringArray("tabs", "general_page", "language", "ui_scale", "ui_scale_value", "graphics_page", "graphics", "audio_page", "controls_page", "bindings_list", "reset_bindings_button", "back_button")]
+script = ExtResource("1")
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"ScreenMargin"
+tabs = NodePath("BodyScroll/Root/Tabs")
+general_page = NodePath("BodyScroll/Root/PageHost/Pages/General")
+language = NodePath("BodyScroll/Root/PageHost/Pages/General/Language/Dropdown")
+ui_scale = NodePath("BodyScroll/Root/PageHost/Pages/General/UiScale/ScaleBox/Slider")
+ui_scale_value = NodePath("BodyScroll/Root/PageHost/Pages/General/UiScale/ScaleBox/Value")
+graphics_page = NodePath("BodyScroll/Root/PageHost/Pages/Graphics")
+graphics = NodePath("BodyScroll/Root/PageHost/Pages/Graphics/Tier/Dropdown")
+audio_page = NodePath("BodyScroll/Root/PageHost/Pages/Audio")
+controls_page = NodePath("BodyScroll/Root/PageHost/Pages/Controls")
+bindings_list = NodePath("BodyScroll/Root/PageHost/Pages/Controls/Bindings")
+reset_bindings_button = NodePath("BodyScroll/Root/PageHost/Pages/Controls/ResetBindings")
+back_button = NodePath("BodyScroll/Root/Back")
+
+[node name="BodyScroll" type="ScrollContainer" parent="."]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+vertical_scroll_mode = 1
+
+[node name="Root" type="VBoxContainer" parent="BodyScroll"]
+layout_mode = 2
+theme_override_constants/separation = 12
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="Title" parent="BodyScroll/Root" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelTitle"
+key = &"UI_MAIN_SETTINGS"
+
+[node name="Tabs" parent="BodyScroll/Root" instance=ExtResource("3")]
+layout_mode = 2
+
+[node name="PageHost" type="PanelContainer" parent="BodyScroll/Root"]
+layout_mode = 2
+theme_type_variation = &"PanelCard"
+size_flags_vertical = 3
+
+[node name="Pages" type="VBoxContainer" parent="BodyScroll/Root/PageHost"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="General" type="VBoxContainer" parent="BodyScroll/Root/PageHost/Pages"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Language" type="HBoxContainer" parent="BodyScroll/Root/PageHost/Pages/General"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Label" parent="BodyScroll/Root/PageHost/Pages/General/Language" instance=ExtResource("2")]
+layout_mode = 2
+custom_minimum_size = Vector2(200, 0)
+key = &"SET_LANGUAGE"
+
+[node name="Dropdown" parent="BodyScroll/Root/PageHost/Pages/General/Language" instance=ExtResource("4")]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="UiScale" type="HBoxContainer" parent="BodyScroll/Root/PageHost/Pages/General"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Label" parent="BodyScroll/Root/PageHost/Pages/General/UiScale" instance=ExtResource("2")]
+layout_mode = 2
+custom_minimum_size = Vector2(200, 0)
+key = &"SET_UI_SCALE"
+
+[node name="ScaleBox" type="HBoxContainer" parent="BodyScroll/Root/PageHost/Pages/General/UiScale"]
+layout_mode = 2
+theme_override_constants/separation = 8
+size_flags_horizontal = 3
+
+[node name="Slider" type="HSlider" parent="BodyScroll/Root/PageHost/Pages/General/UiScale/ScaleBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+step = 0.05
+
+[node name="Value" parent="BodyScroll/Root/PageHost/Pages/General/UiScale/ScaleBox" instance=ExtResource("2")]
+layout_mode = 2
+
+[node name="Graphics" type="VBoxContainer" parent="BodyScroll/Root/PageHost/Pages"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Tier" type="HBoxContainer" parent="BodyScroll/Root/PageHost/Pages/Graphics"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Label" parent="BodyScroll/Root/PageHost/Pages/Graphics/Tier" instance=ExtResource("2")]
+layout_mode = 2
+custom_minimum_size = Vector2(200, 0)
+key = &"SET_GRAPHICS_TIER"
+
+[node name="Dropdown" parent="BodyScroll/Root/PageHost/Pages/Graphics/Tier" instance=ExtResource("4")]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Note" parent="BodyScroll/Root/PageHost/Pages/Graphics" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelCaption"
+key = &"SET_GRAPHICS_NOTE"
+
+[node name="Audio" type="VBoxContainer" parent="BodyScroll/Root/PageHost/Pages"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Controls" type="VBoxContainer" parent="BodyScroll/Root/PageHost/Pages"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Bindings" parent="BodyScroll/Root/PageHost/Pages/Controls" instance=ExtResource("5")]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 280)
+
+[node name="ResetBindings" parent="BodyScroll/Root/PageHost/Pages/Controls" instance=ExtResource("6")]
+layout_mode = 2
+theme_type_variation = &"ButtonGhost"
+key = &"SET_KEY_RESET_DEFAULTS"
+
+[node name="Back" parent="BodyScroll/Root" instance=ExtResource("6")]
+layout_mode = 2
+theme_type_variation = &"ButtonSecondary"
+key = &"UI_COMMON_BACK"
+
+[connection signal="tab_changed" from="BodyScroll/Root/Tabs" to="." method="_on_tab_changed"]
+[connection signal="value_changed" from="BodyScroll/Root/PageHost/Pages/General/Language/Dropdown" to="." method="_on_language_changed"]
+[connection signal="value_changed" from="BodyScroll/Root/PageHost/Pages/General/UiScale/ScaleBox/Slider" to="." method="_on_ui_scale_changed"]
+[connection signal="value_changed" from="BodyScroll/Root/PageHost/Pages/Graphics/Tier/Dropdown" to="." method="_on_graphics_changed"]
+[connection signal="pressed" from="BodyScroll/Root/PageHost/Pages/Controls/ResetBindings" to="." method="_on_reset_bindings_pressed"]
+[connection signal="pressed" from="BodyScroll/Root/Back" to="." method="_on_back_pressed"]

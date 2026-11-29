@@ -1,0 +1,24 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://UI/Components/General/scroll_list.gd" id="1"]
+[ext_resource type="PackedScene" path="res://UI/Components/General/empty_state.tscn" id="2"]
+
+[node name="ScrollList" type="ScrollContainer" node_paths=PackedStringArray("list", "empty_state")]
+script = ExtResource("1")
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+list = NodePath("VBox/List")
+empty_state = NodePath("VBox/Empty")
+
+[node name="VBox" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 8
+size_flags_horizontal = 3
+
+[node name="List" type="VBoxContainer" parent="VBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+size_flags_horizontal = 3
+
+[node name="Empty" parent="VBox" instance=ExtResource("2")]
+layout_mode = 2

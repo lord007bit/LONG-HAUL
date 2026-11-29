@@ -1,0 +1,94 @@
+extends GutTest
+## Overflow detector (ui-ux-plan §6): every Stage 1 screen at the logical sizes
+## the window can produce, in English, pseudo (+40 %) and 2x-length pseudo.
+##
+## Logical sizes: project base 1600x900, stretch canvas_items + aspect expand.
+## Any 16:9 window (1280x720 ... 3840x2160) gives 1600x900; 3440x1440 (21:9)
+## gives about 2150x900; UI scale s divides the logical size (1.25 -> 1280x720,
+## 2.0 = SettingsService.UI_SCALE_MAX -> 800x450).
+## Rule: no visible control may extend outside the screen. Vertical growth is
+## allowed only inside a ScrollContainer (ScreenBase.set_body); horizontal
+## scrolling is disabled, so too-wide content surfaces as an offender.
+
+const SIZES: Array[Vector2] = [Vector2(1600, 900), Vector2(2150, 900), Vector2(1280, 720), Vector2(800, 450)]
+const TEXT: Array[float] = [0.0, 0.4, 1.0]   # 0 = English; otherwise pseudo expansion
+
+
+func after_all() -> void:
+	SettingsService.set_language("en")
+
+
+static func offenders(host: Control) -> PackedStringArray:
+	var out: PackedStringArray = []
+	_walk(host, host.get_global_rect(), out)
+	return out
+
+
+static func _walk(n: Node, hr: Rect2, out: PackedStringArray) -> void:
+	for c: Node in n.get_children():
+		var ctl: Control = c as Control
+		if ctl == null or not ctl.is_visible_in_tree():
+			continue
+		var r: Rect2 = ctl.get_global_rect()
+		if r.position.x < hr.position.x - 1.0 or r.end.x > hr.end.x + 1.0 or r.end.y > hr.end.y + 1.0:
+			out.append("%s '%s' rect=%s" % [ctl.get_class(), str(ctl.get_path()).get_file(), r])
+			continue   # report the outermost offender only
+		if ctl is ScrollContainer:
+			continue   # contents scroll; its own rect was checked above
+		_walk(ctl, hr, out)
+
+
+func _set_text(expansion: float) -> void:
+	if expansion <= 0.0:
+		LocaleService.set_language("en")
+	else:
+		LocaleService.set_language("pseudo")
+		LocaleService.enable_pseudo_locale(expansion)
+
+
+func _check(make: Callable, name: String) -> void:
+	for expansion: float in TEXT:
+		_set_text(expansion)
+		for sz: Vector2 in SIZES:
+			var host: Control = Control.new()
+			host.theme = ThemeFactory.build(UiTokens.Variant.DARK)
+			host.size = sz
+			add_child_autofree(host)
+			var s: Control = make.call()
+			host.add_child(s)
+			await wait_process_frames(3)
+			var o: PackedStringArray = offenders(host)
+			assert_eq(o.size(), 0, "%s at %s, text x%.1f overflows: %s" % [name, sz, 1.0 + expansion, " | ".join(o)])
+			host.queue_free()
+	LocaleService.set_language("en")
+
+
+func test_main_menu_fits() -> void:
+	await _check(func() -> Control: return MainMenuScreen.create(), "MainMenu")
+
+
+func test_settings_fits() -> void:
+	await _check(func() -> Control: return SettingsScreen.create(), "Settings")
+
+
+func test_ledger_fits() -> void:
+	await _check(func() -> Control: return LedgerScreen.create(), "Ledger")
+
+
+func test_gallery_fits() -> void:
+	await _check(func() -> Control: return ComponentGallery.create(), "ComponentGallery")
+
+
+## The detector itself must fire on a layout that cannot fit.
+func test_detector_catches_overflow() -> void:
+	var host: Control = Control.new()
+	host.size = Vector2(800, 450)
+	add_child_autofree(host)
+	var row: HBoxContainer = HBoxContainer.new()
+	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	host.add_child(row)
+	var wide: Control = Control.new()
+	wide.custom_minimum_size = Vector2(1200, 10)
+	row.add_child(wide)
+	await wait_process_frames(2)
+	assert_gt(offenders(host).size(), 0, "a 1200 px row in an 800 px screen is reported")

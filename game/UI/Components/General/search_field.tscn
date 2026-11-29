@@ -1,0 +1,30 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://UI/Components/General/search_field.gd" id="1"]
+[ext_resource type="PackedScene" path="res://UI/Components/Base/loc_button.tscn" id="2"]
+
+[node name="SearchField" type="HBoxContainer" node_paths=PackedStringArray("line_edit", "clear_button", "debounce_timer")]
+script = ExtResource("1")
+theme_override_constants/separation = 8
+line_edit = NodePath("LineEdit")
+clear_button = NodePath("Clear")
+debounce_timer = NodePath("Debounce")
+
+[node name="LineEdit" type="LineEdit" parent="."]
+layout_mode = 2
+theme_type_variation = &"InputField"
+auto_translate_mode = 2
+size_flags_horizontal = 3
+
+[node name="Clear" parent="." instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"ButtonGhost"
+key = &"UI_COMMON_CLEAR"
+
+[node name="Debounce" type="Timer" parent="."]
+one_shot = true
+
+[connection signal="text_changed" from="LineEdit" to="." method="_on_text_changed"]
+[connection signal="text_submitted" from="LineEdit" to="." method="_on_text_submitted"]
+[connection signal="pressed" from="Clear" to="." method="clear"]
+[connection signal="timeout" from="Debounce" to="." method="_emit_now"]

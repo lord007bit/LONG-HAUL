@@ -1,0 +1,12 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://UI/Components/Data/sortable_header.gd" id="1"]
+
+[node name="SortableHeader" type="Button"]
+script = ExtResource("1")
+theme_type_variation = &"ButtonGhost"
+auto_translate_mode = 2
+focus_mode = 2
+alignment = 0
+
+[connection signal="pressed" from="." to="." method="_on_pressed"]

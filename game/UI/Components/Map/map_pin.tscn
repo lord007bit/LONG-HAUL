@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://UI/Components/Map/map_pin.gd" id="1"]
+
+[node name="MapPin" type="Button"]
+script = ExtResource("1")
+theme_type_variation = &"ButtonGhost"
+auto_translate_mode = 2
+focus_mode = 2
+
+[connection signal="pressed" from="." to="." method="_on_pressed"]
+[connection signal="mouse_entered" from="." to="." method="show_tooltip"]
+[connection signal="mouse_exited" from="." to="." method="hide_tooltip"]
+[connection signal="focus_entered" from="." to="." method="show_tooltip"]
+[connection signal="focus_exited" from="." to="." method="hide_tooltip"]

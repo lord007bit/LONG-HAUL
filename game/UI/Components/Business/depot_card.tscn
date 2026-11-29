@@ -1,0 +1,51 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://UI/Components/Business/depot_card.gd" id="1"]
+[ext_resource type="PackedScene" path="res://UI/Components/Base/loc_label.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://UI/Components/Data/progress_meter.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://UI/Components/Data/key_value_row.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://UI/Components/Base/loc_button.tscn" id="5"]
+
+[node name="DepotCard" type="PanelContainer" node_paths=PackedStringArray("name_label", "city_label", "capacity", "cost_row", "modules_row", "manage_button")]
+script = ExtResource("1")
+theme_type_variation = &"PanelCard"
+name_label = NodePath("VBox/Name")
+city_label = NodePath("VBox/City")
+capacity = NodePath("VBox/Capacity")
+cost_row = NodePath("VBox/Cost")
+modules_row = NodePath("VBox/Modules")
+manage_button = NodePath("VBox/Manage")
+
+[node name="VBox" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Name" parent="VBox" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelHeading"
+
+[node name="City" parent="VBox" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelCaption"
+
+[node name="Capacity" parent="VBox" instance=ExtResource("3")]
+layout_mode = 2
+label_key = &"BIZ_DEPOT_CAPACITY"
+warn_below = 85.0
+error_below = 100.0
+invert = true
+
+[node name="Cost" parent="VBox" instance=ExtResource("4")]
+layout_mode = 2
+label_key = &"BIZ_DEPOT_COST_PER_DAY"
+
+[node name="Modules" parent="VBox" instance=ExtResource("4")]
+layout_mode = 2
+label_key = &"BIZ_DEPOT_MODULES"
+
+[node name="Manage" parent="VBox" instance=ExtResource("5")]
+layout_mode = 2
+theme_type_variation = &"ButtonSecondary"
+key = &"BIZ_DEPOT_MANAGE"
+
+[connection signal="pressed" from="VBox/Manage" to="." method="_on_manage_pressed"]

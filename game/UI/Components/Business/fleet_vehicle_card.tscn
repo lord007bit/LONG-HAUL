@@ -1,0 +1,77 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://UI/Components/Business/fleet_vehicle_card.gd" id="1"]
+[ext_resource type="PackedScene" path="res://UI/Components/Base/loc_label.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://UI/Components/Data/status_badge.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://UI/Components/Data/progress_meter.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://UI/Components/Base/loc_button.tscn" id="5"]
+
+[node name="FleetVehicleCard" type="PanelContainer" node_paths=PackedStringArray("name_label", "plate_label", "status_badge", "condition", "fuel", "location_label", "assign_button", "details_button")]
+script = ExtResource("1")
+theme_type_variation = &"PanelCard"
+name_label = NodePath("VBox/Head/Names/Name")
+plate_label = NodePath("VBox/Head/Names/Plate")
+status_badge = NodePath("VBox/Head/Status")
+condition = NodePath("VBox/Condition")
+fuel = NodePath("VBox/Fuel")
+location_label = NodePath("VBox/Location")
+assign_button = NodePath("VBox/Buttons/Assign")
+details_button = NodePath("VBox/Buttons/Details")
+
+[node name="VBox" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Head" type="HBoxContainer" parent="VBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Names" type="VBoxContainer" parent="VBox/Head"]
+layout_mode = 2
+theme_override_constants/separation = 0
+size_flags_horizontal = 3
+
+[node name="Name" parent="VBox/Head/Names" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelHeading"
+
+[node name="Plate" parent="VBox/Head/Names" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelCaption"
+
+[node name="Status" parent="VBox/Head" instance=ExtResource("3")]
+layout_mode = 2
+
+[node name="Condition" parent="VBox" instance=ExtResource("4")]
+layout_mode = 2
+label_key = &"BIZ_VEHICLE_CONDITION"
+max_value = 1000.0
+warn_below = 400.0
+error_below = 200.0
+
+[node name="Fuel" parent="VBox" instance=ExtResource("4")]
+layout_mode = 2
+label_key = &"BIZ_VEHICLE_FUEL"
+warn_below = 25.0
+error_below = 10.0
+
+[node name="Location" parent="VBox" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelCaption"
+
+[node name="Buttons" type="HBoxContainer" parent="VBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Assign" parent="VBox/Buttons" instance=ExtResource("5")]
+layout_mode = 2
+theme_type_variation = &"ButtonPrimary"
+key = &"BIZ_VEHICLE_ASSIGN"
+
+[node name="Details" parent="VBox/Buttons" instance=ExtResource("5")]
+layout_mode = 2
+theme_type_variation = &"ButtonSecondary"
+key = &"UI_COMMON_DETAILS"
+
+[connection signal="pressed" from="VBox/Buttons/Assign" to="." method="_on_assign_pressed"]
+[connection signal="pressed" from="VBox/Buttons/Details" to="." method="_on_details_pressed"]

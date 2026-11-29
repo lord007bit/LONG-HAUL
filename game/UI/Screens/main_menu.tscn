@@ -1,0 +1,125 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://UI/Screens/main_menu.gd" id="1"]
+[ext_resource type="PackedScene" path="res://UI/Components/Base/loc_label.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://UI/Components/Base/loc_button.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://UI/Components/General/dialog.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://UI/Components/General/scroll_list.tscn" id="5"]
+
+[node name="MainMenu" type="MarginContainer" node_paths=PackedStringArray("title", "subtitle", "new_button", "continue_button", "load_button", "settings_button", "quit_button", "gallery_button", "ledger_button", "load_dialog", "careers_list")]
+script = ExtResource("1")
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"ScreenMargin"
+title = NodePath("BodyScroll/Center/Card/VBox/Title")
+subtitle = NodePath("BodyScroll/Center/Card/VBox/Subtitle")
+new_button = NodePath("BodyScroll/Center/Card/VBox/NewCareer")
+continue_button = NodePath("BodyScroll/Center/Card/VBox/Continue")
+load_button = NodePath("BodyScroll/Center/Card/VBox/Load")
+settings_button = NodePath("BodyScroll/Center/Card/VBox/Settings")
+quit_button = NodePath("BodyScroll/Center/Card/VBox/Quit")
+gallery_button = NodePath("BodyScroll/Center/Card/VBox/Gallery")
+ledger_button = NodePath("BodyScroll/Center/Card/VBox/Ledger")
+load_dialog = NodePath("BodyScroll/Center/LoadDialog")
+careers_list = NodePath("BodyScroll/Center/LoadDialog/VBox/Content/CareersList")
+
+[node name="BodyScroll" type="ScrollContainer" parent="."]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+vertical_scroll_mode = 1
+
+[node name="Center" type="CenterContainer" parent="BodyScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="Card" type="PanelContainer" parent="BodyScroll/Center"]
+layout_mode = 2
+theme_type_variation = &"PanelCard"
+custom_minimum_size = Vector2(420, 0)
+
+[node name="VBox" type="VBoxContainer" parent="BodyScroll/Center/Card"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Title" parent="BodyScroll/Center/Card/VBox" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelTitle"
+horizontal_alignment = 1
+key = &"UI_GAME_TITLE"
+
+[node name="Subtitle" parent="BodyScroll/Center/Card/VBox" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelCaption"
+horizontal_alignment = 1
+key = &"UI_GAME_SUBTITLE"
+
+[node name="NewCareer" parent="BodyScroll/Center/Card/VBox" instance=ExtResource("3")]
+layout_mode = 2
+theme_type_variation = &"ButtonPrimary"
+key = &"UI_MAIN_NEW_CAREER"
+
+[node name="Continue" parent="BodyScroll/Center/Card/VBox" instance=ExtResource("3")]
+layout_mode = 2
+theme_type_variation = &"ButtonSecondary"
+key = &"UI_MAIN_CONTINUE"
+
+[node name="Load" parent="BodyScroll/Center/Card/VBox" instance=ExtResource("3")]
+layout_mode = 2
+theme_type_variation = &"ButtonSecondary"
+key = &"UI_MAIN_LOAD"
+
+[node name="Settings" parent="BodyScroll/Center/Card/VBox" instance=ExtResource("3")]
+layout_mode = 2
+theme_type_variation = &"ButtonSecondary"
+key = &"UI_MAIN_SETTINGS"
+
+[node name="Quit" parent="BodyScroll/Center/Card/VBox" instance=ExtResource("3")]
+layout_mode = 2
+theme_type_variation = &"ButtonGhost"
+key = &"UI_MAIN_QUIT"
+
+[node name="DevSeparator" type="HSeparator" parent="BodyScroll/Center/Card/VBox"]
+layout_mode = 2
+
+[node name="Gallery" parent="BodyScroll/Center/Card/VBox" instance=ExtResource("3")]
+layout_mode = 2
+theme_type_variation = &"ButtonGhost"
+key = &"UI_DEV_COMPONENT_GALLERY"
+
+[node name="Ledger" parent="BodyScroll/Center/Card/VBox" instance=ExtResource("3")]
+layout_mode = 2
+theme_type_variation = &"ButtonGhost"
+key = &"UI_DEV_LEDGER_PROTOTYPE"
+
+[node name="LoadDialog" parent="BodyScroll/Center" instance=ExtResource("4")]
+layout_mode = 2
+title_key = &"UI_LOAD_TITLE"
+
+[node name="CareersList" parent="BodyScroll/Center/LoadDialog/VBox/Content" instance=ExtResource("5")]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 200)
+empty_title_key = &"UI_LOAD_EMPTY_TITLE"
+empty_body_key = &"UI_LOAD_EMPTY_BODY"
+
+[node name="Cancel" parent="BodyScroll/Center/LoadDialog/VBox/Buttons" instance=ExtResource("3")]
+layout_mode = 2
+theme_type_variation = &"ButtonSecondary"
+key = &"UI_COMMON_CANCEL"
+metadata/dialog_result = &"cancel"
+
+[connection signal="pressed" from="BodyScroll/Center/Card/VBox/NewCareer" to="." method="_on_new_pressed"]
+[connection signal="pressed" from="BodyScroll/Center/Card/VBox/Continue" to="." method="_on_continue_pressed"]
+[connection signal="pressed" from="BodyScroll/Center/Card/VBox/Load" to="." method="_on_load_pressed"]
+[connection signal="pressed" from="BodyScroll/Center/Card/VBox/Settings" to="." method="_on_settings_pressed"]
+[connection signal="pressed" from="BodyScroll/Center/Card/VBox/Quit" to="." method="_on_quit_pressed"]
+[connection signal="pressed" from="BodyScroll/Center/Card/VBox/Gallery" to="." method="_on_gallery_pressed"]
+[connection signal="pressed" from="BodyScroll/Center/Card/VBox/Ledger" to="." method="_on_ledger_pressed"]
+
+[editable path="BodyScroll/Center/LoadDialog"]

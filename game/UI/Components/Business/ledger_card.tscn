@@ -1,0 +1,50 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://UI/Components/Business/ledger_card.gd" id="1"]
+[ext_resource type="PackedScene" path="res://UI/Components/Base/loc_label.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://UI/Components/General/empty_state.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://UI/Components/Base/loc_button.tscn" id="4"]
+
+[node name="LedgerCard" type="PanelContainer" node_paths=PackedStringArray("title", "balance_label", "recent_box", "empty", "open_button")]
+script = ExtResource("1")
+theme_type_variation = &"PanelCard"
+title = NodePath("VBox/Head/Title")
+balance_label = NodePath("VBox/Head/Balance")
+recent_box = NodePath("VBox/Recent")
+empty = NodePath("VBox/Empty")
+open_button = NodePath("VBox/Open")
+
+[node name="VBox" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Head" type="HBoxContainer" parent="VBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Title" parent="VBox/Head" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelHeading"
+size_flags_horizontal = 3
+key = &"FIN_ACCOUNT_CASH"
+
+[node name="Balance" parent="VBox/Head" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelTitle"
+autowrap_mode = 0
+
+[node name="Recent" type="VBoxContainer" parent="VBox"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Empty" parent="VBox" instance=ExtResource("3")]
+layout_mode = 2
+title_key = &"FIN_LEDGER_EMPTY_TITLE"
+body_key = &"FIN_LEDGER_EMPTY_BODY"
+
+[node name="Open" parent="VBox" instance=ExtResource("4")]
+layout_mode = 2
+theme_type_variation = &"ButtonSecondary"
+key = &"FIN_LEDGER_VIEW_ALL"
+
+[connection signal="pressed" from="VBox/Open" to="." method="_on_open_pressed"]

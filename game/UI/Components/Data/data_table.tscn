@@ -1,0 +1,34 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://UI/Components/Data/data_table.gd" id="1"]
+[ext_resource type="PackedScene" path="res://UI/Components/General/empty_state.tscn" id="2"]
+
+[node name="DataTable" type="VBoxContainer" node_paths=PackedStringArray("header_row", "scroll", "content", "empty_state")]
+script = ExtResource("1")
+theme_override_constants/separation = 0
+focus_mode = 2
+header_row = NodePath("Header")
+scroll = NodePath("Scroll")
+content = NodePath("Scroll/Content")
+empty_state = NodePath("Empty")
+
+[node name="Header" type="HBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="Scroll" type="ScrollContainer" parent="."]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 120)
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="Content" type="Control" parent="Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 1
+
+[node name="Empty" parent="." instance=ExtResource("2")]
+layout_mode = 2
+visible = false
+
+[connection signal="resized" from="Scroll" to="." method="_on_scroll_resized"]

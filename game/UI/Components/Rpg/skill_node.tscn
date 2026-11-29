@@ -1,0 +1,11 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://UI/Components/Rpg/skill_node.gd" id="1"]
+
+[node name="SkillNode" type="Button"]
+script = ExtResource("1")
+custom_minimum_size = Vector2(150, 56)
+auto_translate_mode = 2
+focus_mode = 2
+
+[connection signal="pressed" from="." to="." method="_on_pressed"]

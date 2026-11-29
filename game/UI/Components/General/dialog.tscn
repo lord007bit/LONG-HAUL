@@ -1,0 +1,30 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://UI/Components/General/dialog.gd" id="1"]
+[ext_resource type="PackedScene" path="res://UI/Components/Base/loc_label.tscn" id="2"]
+
+[node name="Dialog" type="PanelContainer" node_paths=PackedStringArray("title_label", "content", "button_row")]
+script = ExtResource("1")
+theme_type_variation = &"PanelCard"
+visible = false
+custom_minimum_size = Vector2(360, 0)
+title_label = NodePath("VBox/Title")
+content = NodePath("VBox/Content")
+button_row = NodePath("VBox/Buttons")
+
+[node name="VBox" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Title" parent="VBox" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelHeading"
+
+[node name="Content" type="VBoxContainer" parent="VBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Buttons" type="HBoxContainer" parent="VBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 2

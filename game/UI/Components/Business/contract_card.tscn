@@ -1,0 +1,75 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://UI/Components/Business/contract_card.gd" id="1"]
+[ext_resource type="PackedScene" path="res://UI/Components/Base/loc_label.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://UI/Components/Data/key_value_row.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://UI/Components/Data/status_badge.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://UI/Components/Base/loc_button.tscn" id="5"]
+
+[node name="ContractCard" type="PanelContainer" node_paths=PackedStringArray("cargo_label", "reward_label", "route_label", "weight_row", "distance_row", "deadline_row", "reason_badge", "accept_button", "details_button")]
+script = ExtResource("1")
+theme_type_variation = &"PanelCard"
+cargo_label = NodePath("VBox/Head/Cargo")
+reward_label = NodePath("VBox/Head/Reward")
+route_label = NodePath("VBox/Route")
+weight_row = NodePath("VBox/Weight")
+distance_row = NodePath("VBox/Distance")
+deadline_row = NodePath("VBox/Deadline")
+reason_badge = NodePath("VBox/Reason")
+accept_button = NodePath("VBox/Buttons/Accept")
+details_button = NodePath("VBox/Buttons/Details")
+
+[node name="VBox" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Head" type="HBoxContainer" parent="VBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Cargo" parent="VBox/Head" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelHeading"
+size_flags_horizontal = 3
+
+[node name="Reward" parent="VBox/Head" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelMoney"
+autowrap_mode = 0
+
+[node name="Route" parent="VBox" instance=ExtResource("2")]
+layout_mode = 2
+
+[node name="Weight" parent="VBox" instance=ExtResource("3")]
+layout_mode = 2
+label_key = &"CON_WEIGHT"
+
+[node name="Distance" parent="VBox" instance=ExtResource("3")]
+layout_mode = 2
+label_key = &"CON_DISTANCE"
+
+[node name="Deadline" parent="VBox" instance=ExtResource("3")]
+layout_mode = 2
+label_key = &"CON_DEADLINE"
+
+[node name="Reason" parent="VBox" instance=ExtResource("4")]
+layout_mode = 2
+visible = false
+status = 1
+
+[node name="Buttons" type="HBoxContainer" parent="VBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Accept" parent="VBox/Buttons" instance=ExtResource("5")]
+layout_mode = 2
+theme_type_variation = &"ButtonPrimary"
+key = &"UI_CONTRACT_ACCEPT"
+
+[node name="Details" parent="VBox/Buttons" instance=ExtResource("5")]
+layout_mode = 2
+theme_type_variation = &"ButtonSecondary"
+key = &"UI_COMMON_DETAILS"
+
+[connection signal="pressed" from="VBox/Buttons/Accept" to="." method="_on_accept_pressed"]
+[connection signal="pressed" from="VBox/Buttons/Details" to="." method="_on_details_pressed"]

@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://UI/Components/General/dropdown.gd" id="1"]
+
+[node name="Dropdown" type="OptionButton"]
+script = ExtResource("1")
+auto_translate_mode = 2
+
+[connection signal="item_selected" from="." to="." method="_on_item_selected"]

@@ -1,0 +1,34 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://UI/Components/General/empty_state.gd" id="1"]
+[ext_resource type="PackedScene" path="res://UI/Components/Base/loc_label.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://UI/Components/Base/loc_button.tscn" id="3"]
+
+[node name="EmptyState" type="PanelContainer" node_paths=PackedStringArray("title_label", "body_label", "action_button")]
+script = ExtResource("1")
+theme_type_variation = &"PanelInset"
+title_label = NodePath("VBox/Title")
+body_label = NodePath("VBox/Body")
+action_button = NodePath("VBox/Action")
+
+[node name="VBox" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 6
+alignment = 1
+
+[node name="Title" parent="VBox" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelHeading"
+horizontal_alignment = 1
+
+[node name="Body" parent="VBox" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelCaption"
+horizontal_alignment = 1
+
+[node name="Action" parent="VBox" instance=ExtResource("3")]
+layout_mode = 2
+visible = false
+theme_type_variation = &"ButtonPrimary"
+
+[connection signal="pressed" from="VBox/Action" to="." method="_on_action_pressed"]

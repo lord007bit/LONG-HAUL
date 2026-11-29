@@ -1,0 +1,30 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://UI/Components/Rpg/xp_bar.gd" id="1"]
+[ext_resource type="PackedScene" path="res://UI/Components/Base/loc_label.tscn" id="2"]
+
+[node name="XpBar" type="VBoxContainer" node_paths=PackedStringArray("level_label", "xp_label", "bar")]
+script = ExtResource("1")
+theme_override_constants/separation = 6
+level_label = NodePath("Head/Level")
+xp_label = NodePath("Head/Xp")
+bar = NodePath("Bar")
+
+[node name="Head" type="HBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Level" parent="Head" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelHeading"
+size_flags_horizontal = 3
+
+[node name="Xp" parent="Head" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelCaption"
+autowrap_mode = 0
+
+[node name="Bar" type="ProgressBar" parent="."]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 10)
+show_percentage = false

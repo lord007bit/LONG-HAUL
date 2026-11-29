@@ -1,0 +1,22 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://UI/Components/Data/status_badge.gd" id="1"]
+[ext_resource type="PackedScene" path="res://UI/Components/Base/loc_label.tscn" id="2"]
+
+[node name="StatusBadge" type="PanelContainer" node_paths=PackedStringArray("glyph_label", "text_label")]
+script = ExtResource("1")
+glyph_label = NodePath("Row/Glyph")
+text_label = NodePath("Row/Text")
+
+[node name="Row" type="HBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Glyph" type="Label" parent="Row"]
+layout_mode = 2
+auto_translate_mode = 2
+
+[node name="Text" parent="Row" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelCaption"
+autowrap_mode = 0

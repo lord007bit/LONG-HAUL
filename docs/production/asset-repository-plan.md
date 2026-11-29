@@ -1,6 +1,6 @@
 # Asset & Repository Acquisition Plan
 
-**Status:** Proposed (Stage 0). **Nothing has been cloned or downloaded into the repository yet** (Stage 0 rule). All SHAs below are as observed on 2026-11-29 via the GitHub API and must be re-verified at clone time.
+**Status:** Stage 0 plan, updated in Stage 1. §2–3 record the Stage 0 survey; what Stage 1 actually vendored, with pinned SHAs and licences, is in `docs/production/cloned-repos.md`, `.github-resources/README.md` and `THIRD_PARTY.md` (those files take precedence over the Stage 0 SHAs below). §5.2.1 and §5.3.6 describe Stage 1 pipeline work.
 
 ---
 
@@ -90,8 +90,52 @@ Skills are evaluated in Stage 1 and **adopted only if they demonstrably help**, 
 | Bodies and trailers | 10–40k | 1–2K | ≈ 20 |
 | Traffic vehicles | 5–25k (LOD0), 3 LODs + impostor | Atlas | ≈ 45 models + liveries |
 | Building kits | 0.5–8k per module | Trim sheets + texture arrays | ≈ 30 kits, ≈ 600 modules |
+| Road kit: straights and curves (20 m module) | ≤ 1k | Shared road material library only (2048 px tiling/trim sets, 512–1024 px/m); ≤ 2 materials, ≤ 2 surfaces | Per region set (§5.2.1) |
+| Road kit: junctions | ≤ 3k | Same as the road kit | Per region set |
 | Props | 50–5k | Atlas | ≈ 800 |
 | Vegetation species | 2–15k + impostor | Atlas | ≈ 40 species |
+
+#### 5.2.1 Road kit budget (decided 2026-11-29; enforced by `validate_asset.py`)
+
+The user asked for road-kit limits chosen for performance and visual quality, given the camera, the art style and the modular setup. The limits must have fewer triangles than buildings, use minimal materials (draw calls), and keep textures crisp at camera distance. These are the limits, now enforced by the validator (categories `road_kit` for `game/Assets/Roads/` and `road_junction` for `game/Assets/RoadJunctions/`):
+
+| Limit | `road_kit` (straight / curve, 20 m module) | `road_junction` | Validator error if exceeded |
+|---|---|---|---|
+| LOD0 visual triangles | **≤ 1,000** | **≤ 3,000** | `LOD0 triangles N > max` |
+| Materials | **≤ 2** (from the shared road library, e.g. `M_asphalt_worn` + `M_paint_white`) | ≤ 2 | `materials N > 2` |
+| Surfaces (= draw calls per instance) | **≤ 2**: one merged mesh, one surface per material | ≤ 2 | `surfaces N > 2` |
+| Textures in the piece | **None.** Pieces reference the shared road material library; no per-piece images | None | `embedded image(s)` |
+| UVs | `TEXCOORD_0` required on every visual primitive | Same | `no TEXCOORD_0` |
+| Texel density | **512–1,024 px/m** against the shared **2048 px** sets (1 % tolerance) | Same | `texel density … < 512` / `> 1024` |
+| Collision | One trimesh collider (`-col` on the deck), carrying the `surface` custom property for the tyre model | Same | (collision count reported) |
+
+**Reasons:**
+
+- **Camera.** The chase camera sits 14 m behind and 5 m above the truck (`chase_camera.gd`) with Godot's default 75° vertical FOV. At 1080p the screen shows about 704 / d px per metre at distance d (2160p: 1,407 / d).
+  - Chase view: the nearest visible road beside the truck is about 6–14 m away, which is 50–120 px/m on screen.
+  - Cab view: the road is first visible about 5 m ahead, which is about 140 px/m at 1080p and 280 px/m at 4K.
+  - The 512 px/m floor therefore keeps at least about 1.8 texels per screen pixel in the worst realistic case (cab view, 4K). The road stays crisp, and mipmaps handle the distance.
+  - Above 1,024 px/m, texels would only be resolved within about 1.4 m of the lens at 4K, so the detail would be wasted and the tiling would show. The band is a check on the UVs; the sample module maps 4 m per UV unit, which is 512 px/m.
+- **Draw calls.** Roads are the most-instanced kit in an open world. A 2 km highway tile is about 100 modules.
+  - With ≤ 2 surfaces each, that is at most 200 draw calls. Godot 4's Forward+ renderer does not merge separate 3D meshes automatically, so the per-instance surface count is the draw-call count. Shared materials let the renderer sort by material and avoid shader and state changes. Merging far tiles into MultiMesh or chunk meshes is a Stage 2 option.
+  - With 7 separate marking objects (the old sample), the same tile cost 700.
+  - Markings are therefore modelled as coplanar face columns of the deck mesh with the paint material: crisp at any distance, no z-fighting, no decal cost.
+- **Triangles.** A road module needs few triangles. Its silhouette is a cross-section strip: crown camber, marking columns and deck-edge skirts that hide terrain seams.
+  - The scripted sample has 162 triangles.
+  - 1,000 leaves room for curves (more rings), kerbs, a drain channel and shoulder breaks, while staying 8× under the building module (8k).
+  - Junctions need more topology, so they get 3,000, which is still under buildings.
+  - Surface wear, patches and potholes come from the shared materials (Stage 2) and are not added as geometry.
+- **Art style.** The style is stylised-realistic Indian highways: wear and dust come from shared tiling and trim textures, not unique bakes. This also keeps VRAM flat as the road network grows.
+
+**Status:**
+
+- Implemented and tested:
+  - `tools/blender/validate_asset.py`, which computes per-triangle texel density from the GLB's POSITION, TEXCOORD_0 and index accessors.
+  - Seven road-specific negative cases in `tools/blender/test_validate_asset.py`, plus a budget-ordering assertion.
+  - The road sample, re-exported to the budget (1 mesh, 162 tris, 2 materials, 2 surfaces, 512 px/m).
+- Not yet done:
+  - The shared road material library and its textures are a Stage 2 production task. The 2048 px reference size is the plan for those textures.
+  - Curve and junction pieces do not exist yet.
 
 ### 5.3 Blender 5.3 → glTF/GLB → Godot 4.7.2 pipeline
 
@@ -130,10 +174,10 @@ Skills are evaluated in Stage 1 and **adopted only if they demonstrably help**, 
 | `-navmesh` | Navigation mesh for depot yards and dhaba lots (on-foot areas) |
 | `-occ` / `-occonly` | Occluders for city blocks and walls (occlusion culling) |
 | `-noimp` | Exclude helper objects |
-| `-rigid`, `-vehicle`, `-wheel` | **Not used for trucks.** The trucks use a custom `RigidBody3D` architecture, not `VehicleBody3D` |
+| `-rigid`, `-vehicle`, `-wheel` | **Not used yet.** The vehicle-model choice is open (Stage 1 spike result and D-14); the validator rejects part names that end in `_wheel` etc., because `_teststr()` would treat them as these hints |
 | `-vcol`, `-alpha` | Material-hint usage evaluated in Stage 1 |
 
-**Preferred approach for production assets:** explicit per-node import options in the Advanced Import Settings (`generate/physics` = true + `physics/shape_type` ∈ Decompose Convex / Single Convex / Trimesh / Box / Sphere / Cylinder / Capsule / Automatic, verified enum). These are committed in `.import` files and are reviewable. Name hints are reserved for simple kit pieces. All behaviour is re-verified by a Stage 1 import probe (`tools/godot/probes/import_hints.gd`) before the convention is final.
+**Preferred approach for production assets:** explicit per-node import options in the Advanced Import Settings (`generate/physics` = true + `physics/shape_type` ∈ Decompose Convex / Single Convex / Trimesh / Box / Sphere / Cylinder / Capsule / Automatic, verified enum). These are committed in `.import` files and are reviewable. Name hints are reserved for simple kit pieces. **Stage 1 result:** behaviour verified at runtime by `game/Tests/Unit/Assets/test_import_hints.gd` (the planned `tools/godot/probes/` became GUT tests so they run on every `tools/test.sh`). Results are in §5.3.6.
 
 #### 5.3.3 Import settings (Godot side)
 
@@ -157,12 +201,41 @@ The validator records these and fails the asset when a budget in 5.2 is exceeded
 
 Indian truck cabs (per fictional OEM), interiors (RHD), chassis (by wheelbase), wheels and tyres (by size), bodies (half-body, high-side, tipper, container, tanker, reefer, car carrier), trailers, road segment kits (by road class and cross-section), highway infrastructure (barriers, signs, gantries, lamps), bridges, toll plazas, dhabas, fuel stations, industrial buildings, warehouses, village buildings (regional kits), props, vegetation (with impostor billboards), traffic vehicles and environmental objects.
 
+#### 5.3.6 Stage 1 pipeline verification (round trip)
+
+Round trip proven in the sandbox (bpy 5.3.0 → GLB → Godot 4.7.2 headless import):
+
+1. `tools/blender/export_glb.py --sample {milestone,truck_greybox,road_straight} <out.glb>` builds three scripted greybox assets and exports them with the §5.3 naming:
+   - `game/Assets/Probes/milestone/prop_milestone.glb` (prop; exercises every collision/nav/noimp hint);
+   - `game/Assets/Trucks/truck_lp1109/truck_lp1109.glb` (truck_exterior; 4 materials, 7 surfaces);
+   - `game/Assets/Roads/road_nh2lane_straight20/road_nh2lane_straight20.glb` (road_kit; one merged `-col` deck mesh with crown camber, geometry markings and skirts: 162 tris, 2 materials, 2 surfaces, 512 px/m, plus a `surface` extra; meets §5.2.1).
+2. `tools/blender/validate_asset.py --all game/Assets` implements the §5.3.4 gate: naming, per-category triangle/material/texture budgets, power-of-two textures, surfaces (draw-call estimate), collision shape count and convex vertex count, VRAM estimate. For road pieces it also checks the §5.2.1 surface, embedded-texture, UV and texel-density limits. `tools/blender/test_validate_asset.py` proves it rejects 16 kinds of bad asset (9 general, 7 road-kit). Both run in `tools/test.sh`.
+3. `game/Tests/Unit/Assets/test_import_hints.gd` (9 tests) checks the imported scenes in Godot.
+
+**Verified import results (4.7.2, runtime):**
+
+| Item | Result |
+|---|---|
+| `-col` / `-convcol` | `MeshInstance3D` + `StaticBody3D` child with a trimesh / convex shape |
+| `-colonly` / `-convcolonly` | `StaticBody3D` only |
+| `-navmesh` / `-noimp` | `NavigationRegion3D` / node excluded |
+| Names | Hint suffixes are stripped; material names survive unchanged |
+| Axes | Blender −Y front, +Z up → Godot +Z front, +Y up |
+| Custom properties | Blender custom properties → glTF `extras` → Godot meta `"extras"` on the **visual `MeshInstance3D`, not on the generated `StaticBody3D`**. Gameplay lookups therefore go through `SurfaceTags.surface_of()` (`game/Game/World/surface_tags.gd`), which checks the collider and then its parent |
+
+**Not verified in Stage 1** (headless limits or not yet needed): `-occ`/`-occonly` (occlusion is a rendering feature), `-vcol`/`-alpha` visual effect, LOD reduction ratios (generated LODs need visual review), streaming-tile suitability (no tiles before Stage 2), real textures (the greybox samples have none; texture checks are proven by the negative tests).
+
+**Open points:**
+
+- **`road_kit` budget: decided** (2026-11-29, user-delegated). See §5.2.1; enforced by the validator.
+- **Milestone cap convex hull: 1,104 vertices** (above the 256-vertex warning). Deliberately kept: the probe asset exercises the warning path, and the validator reports it as a warning, not a failure. Production props must stay at or below 256 (use fewer segments or a primitive shape).
+
 **Blender availability (RK-07):**
 
 - `bpy` 5.3.0 needs Python 3.13 (the sandbox has 3.11, T3), and the Blender binary download from GitHub is blocked (T1).
-- **Plan A:** build CPython 3.13 from source (GitHub, allowed) and `pip install bpy`. Untested.
-- **Plan B:** an allow-list change for download.blender.org.
-- **Plan C:** author on the user's machine and commit the sources.
+- **Plan A (Stage 1: works).** CPython 3.13 built from source plus the `bpy` 5.3.0 wheel from PyPI. Missing system X11/GL libraries are replaced by link stubs (`tools/blender/build_x11_stubs.sh`), and `_ctypes` is built by `tools/blender/build_ctypes.sh`. Setup: `tools/blender/setup_bpy.sh`. Exports work headless; the Draco and MeshOptimizer "ERROR" lines printed at start-up are harmless (those optional libraries are absent, and they are not used).
+- **Plan B:** an allow-list change for download.blender.org (not needed now).
+- **Plan C:** author on the user's machine and commit the sources (still the route for real art; the sandbox route is for scripted greybox assets and validation).
 
 ## 6. Audio strategy
 

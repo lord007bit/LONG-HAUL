@@ -1,0 +1,7 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://UI/Components/General/tab_nav.gd" id="1"]
+
+[node name="TabNav" type="HBoxContainer"]
+script = ExtResource("1")
+theme_override_constants/separation = 4

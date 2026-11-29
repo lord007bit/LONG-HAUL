@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://UI/Components/Rpg/skill_tree_canvas.gd" id="1"]
+
+[node name="SkillTreeCanvas" type="Control" node_paths=PackedStringArray("layer")]
+script = ExtResource("1")
+clip_contents = true
+custom_minimum_size = Vector2(400, 260)
+mouse_filter = 0
+layer = NodePath("Layer")
+
+[node name="Layer" type="Control" parent="."]
+layout_mode = 0
+mouse_filter = 1

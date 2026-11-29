@@ -1,0 +1,34 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://UI/Components/Rpg/attribute_row.gd" id="1"]
+[ext_resource type="PackedScene" path="res://UI/Components/Base/loc_label.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://UI/Components/Base/loc_button.tscn" id="3"]
+
+[node name="AttributeRow" type="HBoxContainer" node_paths=PackedStringArray("name_label", "minus_button", "value_label", "plus_button")]
+script = ExtResource("1")
+theme_override_constants/separation = 8
+name_label = NodePath("Name")
+minus_button = NodePath("Minus")
+value_label = NodePath("Value")
+plus_button = NodePath("Plus")
+
+[node name="Name" parent="." instance=ExtResource("2")]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Minus" parent="." instance=ExtResource("3")]
+layout_mode = 2
+theme_type_variation = &"ButtonGhost"
+key = &"RPG_ATTRIBUTE_DECREASE"
+
+[node name="Value" parent="." instance=ExtResource("2")]
+layout_mode = 2
+autowrap_mode = 0
+
+[node name="Plus" parent="." instance=ExtResource("3")]
+layout_mode = 2
+theme_type_variation = &"ButtonGhost"
+key = &"RPG_ATTRIBUTE_INCREASE"
+
+[connection signal="pressed" from="Minus" to="." method="_on_minus_pressed"]
+[connection signal="pressed" from="Plus" to="." method="_on_plus_pressed"]
