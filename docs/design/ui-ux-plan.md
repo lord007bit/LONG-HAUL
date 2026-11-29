@@ -8,11 +8,12 @@
 
 - **Theme: "Transport ledger meets highway signage."** Clean dark and light panels inspired by the green, blue and white IRC road-sign palette [R10], warm accent colours (marigold, terracotta), and the subtle texture of hand-painted truck-art borders used *sparingly* (headers and dividers only). The result should feel professional, not cartoonish.
 - **Typography:**
-  - A highly legible sans for Latin text (UI).
-  - **Noto Sans** families for Devanagari, Gujarati, Kannada and Telugu (OFL), with matched x-heights.
-  - A tabular figure style for money.
+  - **Noto Sans** for Latin UI text.
+  - **Noto Sans Devanagari** as a theme font fallback (OFL), ready for Hindi at the Localization Stage, with matched x-heights and a Devanagari line-spacing adjustment.
+  - Further scripts (Gujarati, Kannada, Telugu) come only with post-launch locales or approved diegetic text (D-13).
+  - Tabular figures for money.
 - **Design tokens:** colour, spacing, radius, elevation and motion. Themes are Light (day), Dark (night) and High-Contrast.
-- **Money formatting:** `₹12,34,567` grouping; compact `₹4.25 L` and `₹1.30 Cr`, localised (लाख / कोटी, etc.).
+- **Money formatting:** `₹12,34,567` grouping; compact `₹4.25 lakh` and `₹1.30 crore`. Suffix words are String IDs (`FMT_LAKH_SUFFIX`, `FMT_CRORE_SUFFIX`), so the Hindi suffix words can be supplied after the Localization Stage. Formatting lives in `Sim/Core/InrFormat` and is separate from the calculation.
 
 ## 2. Layout and devices
 
@@ -25,7 +26,7 @@
 | Screen | Key functions (all functional) | Stage built |
 |---|---|---|
 | **Main menu** | New career (background, name, appearance, difficulty), Continue (latest autosave), Load (slots, autosaves, import `.lhsave`), Settings, Credits (with third-party licences), Quit to desktop (wrapper only) | 1 (foundation), 6 (final) |
-| **Settings** | Graphics tiers + individual options, display, audio buses, controls (rebinding, devices, calibration), gameplay assists, language, accessibility | 1 → 6 |
+| **Settings** | Graphics tiers + individual options, display, audio buses, controls (rebinding, devices, calibration), gameplay assists, language (only fully localized languages are listed), accessibility | 1 → 6 |
 | **HUD (driving)** | Speed, RPM, gear, fuel, AdBlue (BS-VI), air pressure, warning lamps, indicators, cruise/limiter, navigation strip (next turn, distance), mini-map, contract summary (ETA vs. deadline), fatigue, time and weather, toll/FASTag balance on approach, skill-unlocked aids (brake temperature, trailer path, reverse guide) | 1 → 4 |
 | **Cockpit** | Real 3D gauges and switches (clickable in cockpit view with the mouse; mapped keys) | 3 |
 | **World map** | Pan and zoom (whole map → street level); layers for roads by class, cities and towns, freight sites, fuel, dhabas, workshops, dealerships, depots, tolls, discovered vs. undiscovered, weather and closures; search; set waypoints; route planner (modes: fastest, cheapest, avoid tolls, avoid ghats; shows econ-km, time, tolls, fuel, rest stops) | 2 (basic) → 4 → 6 |
@@ -55,14 +56,54 @@
 4. **Undo where cheap:** e.g. revert skill-point allocation before confirming, revert customisation before purchase.
 5. **Error-proofing:** validation for incompatible truck, body and certification combinations *before* accepting jobs.
 6. **Driving safety:** no heavy UI while the vehicle is moving more than 5 km/h except the HUD and quick menu.
-7. **Localisation-ready:** no text baked into images. ICU plural and gender rules. Text expansion of 40% is allowed in layouts.
+7. **Localization-ready** (`technical/localization-architecture.md`):
+   - No text baked into images. Every visible string is a String ID in `MasterText.csv`.
+   - Named `{placeholders}`; plurals via `tr_n` and the CSV `?plural` column.
+   - Layouts survive 40% (pseudo) to 100% (stress) expansion without clipping essential text.
 
-## 5. UI technology
+## 5. UI technology: the native Godot UI kit (built in Stage 1)
 
-Preact + signals overlay (DOM) above the WebGPU canvas, a component library with tokens, a virtualised list for large tables (ledger and fleet), and an SVG-based skill-tree renderer and map overlays. Map tiles are rendered from the world data, so the map *is* the real network.
+All UI is native Godot **Control** architecture. There is no web UI and no second UI framework. Screens in Stages 4–6 **compose** kit components. A new component is allowed only when genuinely necessary; it is added to the kit with a short justification and follows the same theme.
 
-## 6. UI testing
+### 5.1 Design system (`game/UI/Theme/`)
 
-- Unit tests for formatters (lakh and crore, dates, plurals).
-- Interaction tests in headless Chromium: navigate every screen via keyboard and gamepad simulation, and assert that each button changes state as advertised (a "no dead buttons" test that crawls focusable controls and verifies a handler exists and produces an observable effect).
-- Screenshot regression at 3 resolutions × 3 languages.
+| Element | Implementation |
+|---|---|
+| Theme | One `long_haul_theme.tres` (`Theme`), plus dark (default), light and high-contrast variants generated from tokens |
+| Tokens | `UiTokens.gd`: colour (IRC sign green, blue, marigold, terracotta, neutrals; status ok/warn/error/info), spacing scale (4/8/12/16/24/32), radii, elevation and shadows, motion durations. Values are finalised in the Stage 1 design pass |
+| Typography | Font sizes by role (Display, Title, Heading, Body, Caption, Mono-figures); `FontVariation` for tabular numerals |
+| Type variations | `PanelCard`, `PanelInset`, `PanelHud`, `ButtonPrimary`, `ButtonSecondary`, `ButtonGhost`, `ButtonDanger`, `LabelTitle`, `LabelCaption`, `LabelMoney`, `LabelMoneyNegative`, `BadgeOk`, `BadgeWarn`, `BadgeError`, `BadgeInfo`, `InputField` |
+| Panels and states | `StyleBoxFlat` per state (normal, hover, pressed, focus, disabled); a **visible focus ring** for gamepad and keyboard users |
+| Icons | One monochrome SVG icon set (original or CC0), imported at UI scales; status icons are always paired with colour *and* shape (colour-blind safe) |
+| Scaling | `display/window/stretch/mode = canvas_items`, `aspect = expand` (the defaults the 4.7.2 editor writes for new projects, verified in source); user UI-scale 75–200% via `Window.content_scale_factor` (member verified in the 4.7.2 class reference) |
+
+### 5.2 Component catalogue (`game/UI/Components/`)
+
+Each component is a `.tscn` + typed `class_name` script with typed setters, documented signals, and **String-ID-only text inputs**.
+
+| Category | Components | Key behaviour |
+|---|---|---|
+| Data presentation | `DataTable` (virtualised rows; only visible rows instantiated), `SortableHeader`, `TransactionRow`, `InfoCard`, `StatCard`, `FinancialSummaryCard`, `StatusBadge`, `ProgressMeter` | Sort and filter emit signals; the table pulls rows from a view-model provider, so the ledger can scale to thousands of rows |
+| Business | `LedgerCard`, `RevenueExpenseSummary`, `FleetVehicleCard`, `DriverCard`, `DepotCard`, `ContractCard`, `ReportChart` (bar and line via `_draw`) | Bind to sim view-models (`LedgerSummaryView`, `DriverCardView` …); never compute money themselves |
+| RPG | `AttributeRow` (with allocate/preview), `XpBar`, `SkillNode` (locked / available / owned / maxed, rank pips), `SkillLink` (`_draw` curves), `SkillTreeCanvas` (pan/zoom), `UnlockIndicator`, `AchievementCard`, `ReputationMeter` | Clicking an available node emits `allocate_requested(node_id)`; the screen sends `AllocateSkillPoint` to the sim |
+| World / navigation | `MapPin` (types: city, contract, depot, fuel, dhaba, workshop, toll), `LocationMarker`, `MapTooltip`, `RoutePanel` (econ-km, time, tolls, fuel, rest stops) | Pins are pooled; the tooltip shows on hover/focus |
+| General | `Dialog`, `ConfirmPanel` (with consequence preview slot), `TabNav`, `Dropdown`, `FilterBar`, `Toast` / `NotificationStack`, `Tooltip`, `ScrollList`, `SearchField`, `EmptyState`, `KeyValueRow` | Full focus navigation; Esc/B closes; confirm defaults are safe |
+
+### 5.3 Initial working screens (Stage 1 demonstration, real data only)
+
+- **Main menu:** New career, Continue, Load, Settings, Quit; real save slots.
+- **Settings:** language (English only until the Localization Stage), UI scale, graphics tier, audio volumes, key rebinding.
+- **Component gallery:** every component fed by fixtures.
+- **Ledger prototype:** driven by the real `Sim/Ledger` module with seeded fixtures, showing lakh/crore formatting and sortable tables.
+
+All are functional with no decorative controls. Stage 4–5 screens (job board, skills, fleet, depots, finance) are later compositions of the same kit.
+
+The map is rendered from the road graph in a `SubViewport` (or as 2D `_draw` vector layers; decided in Stage 2), so the map *is* the real network.
+
+## 6. UI testing (GUT, headless where possible)
+
+- **Unit:** `InrFormat` (lakh/crore, negatives, rounding), date and time formatting, `LocaleService` placeholder resolution.
+- **Component tests:** instantiate each component headless, feed fixture view-models, simulate input (`InputEventMouseButton`, `InputEventAction`, focus moves) and assert the emitted signals and state.
+- **"No dead controls" crawler:** for every screen, walk all `BaseButton` / `Range` / `LineEdit` nodes; assert each has a connected handler and produces an observable effect (a sim command or a UI state change).
+- **Localization checks:** zero missing keys; zero hard-coded strings (lint); pseudo-locale and 2× stress layouts at 1280×720 → 3440×1440 with an overflow detector (labels whose minimum size exceeds their container).
+- **Screenshot regression:** rendered on CI with Mesa or on the user's machine (not possible in the headless sandbox). English + pseudo now; English + Hindi after the Localization Stage.

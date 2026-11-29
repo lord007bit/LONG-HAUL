@@ -110,15 +110,17 @@ Dhabas are hubs of gameplay, not decorations. Functions:
 
 ## 6. People, languages, localisation
 
-### 6.1 Localisation strategy (Stage 0 decision proposal)
+### 6.1 Localisation strategy (revised 2026-11-29 per the user's localization directive)
 
-| Layer | Launch | Post-launch |
-|---|---|---|
-| UI text | **English, Hindi, Marathi** (complete) | Gujarati, Kannada, Telugu, then Tamil, Bengali, Punjabi, Malayalam |
-| Story dialogue (subtitled) | English + Hindi + Marathi subtitles | Additional subtitle languages as above |
-| NPC voice barks / ambient speech | Spoken in the *regionally appropriate* language: Marathi, Gujarati, Kannada, Telugu, Hindi, Dakhini, Konkani/Malvani, Kutchi, with subtitles in the UI language | More voiced content |
-| World signage | Region-appropriate scripts: Devanagari (Marathi/Hindi), Gujarati, Kannada, Telugu, Latin | — |
-| Number formatting | Indian grouping (12,34,567), ₹, lakh and crore abbreviations in every language | — |
+The full architecture is in `technical/localization-architecture.md`.
+
+| Layer | During core development (Stages 1–6) | Localization Stage (between 6 and 7; trigger `INITIATE LOCALIZATION STAGE`) | Post-launch |
+|---|---|---|---|
+| UI text | **English source only**, in `MasterText.csv` via String IDs | **Hindi** added and audited | Marathi, Gujarati, Kannada, Telugu, then Tamil, Bengali, Punjabi, Malayalam (one CSV column each) |
+| Story dialogue (subtitled) | English | English + Hindi | As above |
+| NPC voice barks / ambient speech | English subtitle keys, with `_language_context` recording the regional language spoken. Production depends on D-8 and D-13 | Hindi subtitles added | More voiced content |
+| World signage (diegetic) | **Open decision D-13**: regional scripts as world art in a separate diegetic text table (recommended), or English + Hindi only | — | — |
+| Number formatting | Indian grouping (12,34,567), ₹, lakh and crore in every language (suffix words are String IDs) | Hindi suffix words supplied at Stage L; numeral style decided at this stage | — |
 
 - **Hindi is not universal.** A Hubballi warehouse supervisor greets you in Kannada, a Surat textile trader in Gujarati, and a Hyderabad dispatcher may switch between Telugu, Dakhini and English. Code-switching is natural and portrayed as such.
 - **Voice production:** an open decision (D-8). Options are human voice actors (best quality, needs budget) or AI TTS voices in Indian languages with explicit user approval and licence review. Scripts are written by the narrative team and reviewed for idiom by native speakers whenever possible.

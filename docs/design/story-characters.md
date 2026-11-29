@@ -91,7 +91,7 @@ Chapters are milestones, **never walls**. Free roam, all regions and sandbox con
 ## 4. Narrative systems
 
 - **Quest engine:** a state machine per quest. Triggers come from typed game events (`ContractCompleted`, `EnteredArea`, `TimeOfDay`, `Weather`, `ReputationChanged`). Objectives reuse contract and world systems.
-- **Dialogue:** Ink scripts (inkjs) with variables bound to game state (money, relationships, choices, region). Localisation keys per line.
+- **Dialogue:** data-driven dialogue graphs (`res://Data/Dialogue/`) run by a pure `Sim/Story/DialogueRunner`. Conditions and effects are bound to game state (money, relationships, choices, region). **Every line is a String ID** (`DLG_CH01_MENTOR_INTRO_001`) whose English text, speaker, tone and context live in `MasterText.csv` (`technical/localization-architecture.md`). English is written during core development; Hindi comes only at the Localization Stage.
 - **Phone and messenger:** calls interrupt only when parked or on an expressway (with the hands-free upgrade). This respects driving safety, and the game never encourages using a phone while driving.
 - **Environmental storytelling:** Datta's tea stall changes over time; posters for MalGaadi spread across transport nagars as Kavita grows; Mehta-liveried trucks multiply on NH48 in Ch5; Sunanda's dhaba renovates (or closes) depending on the land-acquisition side story.
 - **Choice tracking:** a hidden *Integrity* track and visible relationship tracks. Choices change dialogue, available contracts, rival behaviour and the endings. No choice locks the player out of core systems.
