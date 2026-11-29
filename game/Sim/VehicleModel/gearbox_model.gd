@@ -49,6 +49,12 @@ func wheel_torque(engine_torque: float) -> float:
 	return engine_torque * total_ratio() * efficiency
 
 
+func copy() -> GearboxModel:
+	var g: GearboxModel = GearboxModel.new(forward_ratios.duplicate(), reverse_ratio, final_drive, efficiency)
+	g.gear = gear
+	return g
+
+
 ## Engine rpm implied by wheel angular speed (rad/s).
 func engine_rpm_from_wheel(wheel_omega: float) -> float:
 	return absf(wheel_omega * total_ratio()) * 60.0 / TAU

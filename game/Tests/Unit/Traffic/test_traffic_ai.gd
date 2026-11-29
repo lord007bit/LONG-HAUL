@@ -39,35 +39,56 @@ func test_indian_traffic_mix_probe() -> void:
 
 func test_every_context_mix_around_both_hubs() -> void:
 	# Same probe for every road context present around Dharashiv and
-	# Solapur (NH, state highway, town): +-5 pp per class.
+	# Solapur (NH, state highway, town): +-5 pp per class. A state-highway leg
+	# holds only ~7 agents at a time (one tractor = 14 pp), so a single
+	# 10-minute run is sampling noise, not a measurement: small contexts are
+	# pooled over up to three seeds until each has >= POOL_TARGET samples.
+	# (Stage 3 finding: one-seed solapur sh_rural swung 7-17 % cycles across
+	# seeds while the six-seed mean was within 4 pp of every target.)
+	const POOL_TARGET: int = 1500
 	for place: StringName in [&"dharashiv", &"solapur"]:
-		var ts: TrafficSim = _sim(42)
-		ts.focus = WorldData.shared().places[place]["pos"]
 		var sums: Dictionary = {}
-		for i: int in 6000:
-			ts.step(0.1)
-			if i % 100 == 99:
-				var pr: Dictionary = ts.present_by_context()
-				for c: StringName in pr:
-					var acc: PackedInt32Array = sums.get(c, PackedInt32Array([0, 0, 0, 0, 0, 0, 0]))
-					var cur: PackedInt32Array = pr[c]
-					for k: int in 7:
-						acc[k] += cur[k]
-					sums[c] = acc
+		var shares: Dictionary = {}
+		for seed_value: int in [42, 1, 2]:
+			var ts: TrafficSim = _sim(seed_value)
+			ts.focus = WorldData.shared().places[place]["pos"]
+			for i: int in 6000:
+				ts.step(0.1)
+				if i % 100 == 99:
+					var pr: Dictionary = ts.present_by_context()
+					for c: StringName in pr:
+						var acc: PackedInt32Array = sums.get(c, PackedInt32Array([0, 0, 0, 0, 0, 0, 0]))
+						var cur: PackedInt32Array = pr[c]
+						for k: int in 7:
+							acc[k] += cur[k]
+						sums[c] = acc
+						shares[c] = ts.macro.shares(c, 12)
+			var need_more: bool = false
+			for c3: StringName in sums:
+				var n3: int = _total(sums[c3])
+				if n3 >= 300 and n3 < POOL_TARGET:
+					need_more = true
+			if not need_more:
+				break
 		for c2: StringName in sums:
 			var acc2: PackedInt32Array = sums[c2]
-			var n: int = 0
-			for v: int in acc2:
-				n += v
+			var n: int = _total(acc2)
 			if n < 300:
 				continue  # too few vehicle-samples for a +-5 pp claim
-			var target: PackedFloat32Array = ts.macro.shares(c2, 12)
+			var target: PackedFloat32Array = shares[c2]
 			var line: String = ""
 			for k2: int in 7:
 				var got: float = 100.0 * float(acc2[k2]) / float(n)
 				line += "%.0f/%.0f " % [got, target[k2] * 100.0]
 				assert_almost_eq(got, target[k2] * 100.0, TOLERANCE_PP, "%s %s %s share" % [place, c2, TrafficMacro.CLASSES[k2]])
 			gut.p("%s %s n=%d: %s" % [place, c2, n, line])
+
+
+static func _total(a: PackedInt32Array) -> int:
+	var n: int = 0
+	for v: int in a:
+		n += v
+	return n
 
 
 func test_traffic_step_budget() -> void:

@@ -128,6 +128,8 @@ func step(dt: float) -> void:
 	_spawn_timer += dt
 	if _spawn_timer >= 0.5 or not _populated:
 		_spawn_timer = 0.0
+		if _populated:
+			_turnover()
 		_spawn()
 
 
@@ -476,7 +478,13 @@ func _advance_segment(a: TrafficAgent) -> bool:
 	var nx2: Vector2i = _choose_next(a.seg, a.dir, a.cls)
 	a.next_seg = nx2.x
 	a.next_dir = nx2.y
-	if old_ctx != a.context and _over_represented(a) and game_pos(a).distance_to(focus) > JUNCTION_MIN_DIST:
+	# Trip end: on entering a new road context, or at any junction of a local
+	# road (farm lanes, side streets), an agent whose class is already over
+	# its share leaves, out of the player's immediate view. Without the
+	# local-junction rule slow classes (cycles at 14 km/h) piled up on state
+	# highways because they never reached a context boundary.
+	if (old_ctx != a.context or LOCAL_CONTEXTS.has(a.context)) and _over_represented(a) \
+			and game_pos(a).distance_to(focus) > JUNCTION_MIN_DIST:
 		stats_trip_ends += 1
 		return true
 	return false
@@ -486,14 +494,18 @@ func _advance_segment(a: TrafficAgent) -> bool:
 func _over_represented(a: TrafficAgent) -> bool:
 	var region: StringName = region_of(a.seg)
 	var shares: PackedFloat32Array = macro.shares(a.context, hour, float(rain_by_region.get(region, 0.0)), cane_season, region)
+	return _class_over_share(a.cls, a.context, shares)
+
+
+func _class_over_share(cls: int, ctx: StringName, shares: PackedFloat32Array) -> bool:
 	var n: int = 0
 	var mine: int = 0
 	for o: TrafficAgent in agents:
-		if o.context == a.context:
+		if o.context == ctx:
 			n += 1
-			if o.cls == a.cls:
+			if o.cls == cls:
 				mine += 1
-	return n > 0 and float(mine) / float(n) > shares[a.cls] + 0.02
+	return n > 0 and float(mine) / float(n) > shares[cls] + 0.02
 
 
 # --------------------------------------------------------- spawn / despawn
@@ -509,6 +521,47 @@ func _despawn() -> void:
 		if game_pos(a).distance_to(focus) <= DESPAWN_RADIUS:
 			keep.append(a)
 	agents = keep
+
+
+## Mix turnover: in each road context, at most one agent of the most
+## over-represented class (above its share by > 2 pp) ends its trip, but only
+## beyond SPAWN_MIN_DIST and heading away from the focus, the same band where
+## new agents appear, so the player never sees it. The freed slot goes to the
+## deficit-weighted spawn. Without this, fast classes (cars) left the area
+## while slow ones (cycles, tractors) lingered and the presence mix drifted.
+func _turnover() -> void:
+	var present: Dictionary = present_by_context()
+	for ctx: StringName in present:
+		var have: PackedInt32Array = present[ctx]
+		var n: int = 0
+		for c: int in have:
+			n += c
+		if n < 4:
+			continue
+		var worst: int = -1
+		var worst_excess: float = 0.02
+		var victim: TrafficAgent = null
+		for a: TrafficAgent in agents:
+			if a.context != ctx:
+				continue
+			var shares: PackedFloat32Array = _shares_on(network.segments[a.seg])
+			var excess: float = float(have[a.cls]) / float(n) - shares[a.cls]
+			if excess <= worst_excess and a.cls != worst:
+				continue
+			var gp: Vector2 = game_pos(a)
+			if gp.distance_to(focus) < SPAWN_MIN_DIST:
+				continue
+			var s: RoadSegment = network.segments[a.seg]
+			var heading: Vector2 = s.tangent_at(a.s_on(s)) * float(a.dir)
+			if heading.dot(gp - focus) <= 0.0:
+				continue
+			if excess > worst_excess:
+				worst_excess = excess
+				worst = a.cls
+				victim = a
+		if victim != null:
+			agents.erase(victim)
+			stats_trip_ends += 1
 
 
 ## Road length (m) per segment within SPAWN_RADIUS of the focus.

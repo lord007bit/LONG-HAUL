@@ -1,0 +1,1599 @@
+{
+ "_comment": "kerb_kg is the chassis-cab kerb mass without a body (TruckCatalog adds the fitted body from bodies.json). Launch truck roster (vehicles-physics section 2). All OEMs and models are fictional (indian-authenticity-reference section 2.2). Dimensions are real-world scale for each model's class (dims.src); axle loads at GVW respect the CMVR/MoRTH 2018 limits checked by test_truck_roster.gd. Engine, gearbox, brake and price values are design calibration (cal). Loaded by TruckCatalog.",
+ "version": 1,
+ "trucks": [
+  {
+   "id": "chhota_sathi",
+   "name_key": "VEH_GANGA_CHHOTA_SATHI_NAME",
+   "oem_key": "VEH_OEM_GANGA",
+   "role_key": "VEH_ROLE_CITY",
+   "class": "N1",
+   "config": "4x2",
+   "trade_wheels": 4,
+   "kerb_kg": 700,
+   "gvw_kg": 1800,
+   "gcw_kg": 0,
+   "dims": {
+    "length": 3.8,
+    "width": 1.5,
+    "height": 1.85,
+    "front_overhang": 0.62,
+    "cab_length": 1.35,
+    "deck_height": 0.75,
+    "body_length": 2.2,
+    "src": "Tata Ace class mini truck: L 3800 W 1500 H 1850 mm, wb 2100 mm, turning radius 4.3 m"
+   },
+   "axles": [
+    {
+     "offset": 0.0,
+     "steer": true,
+     "drive": false,
+     "dual": false,
+     "track": 1.3,
+     "susp": "leaf",
+     "bogie": -1,
+     "lift": false,
+     "kerb_kg": 364,
+     "gvw_kg": 700
+    },
+    {
+     "offset": 2.1,
+     "steer": false,
+     "drive": true,
+     "dual": false,
+     "track": 1.32,
+     "susp": "leaf",
+     "bogie": -1,
+     "lift": false,
+     "kerb_kg": 336,
+     "gvw_kg": 1100
+    }
+   ],
+   "turning_circle_m": 8.6,
+   "kerb_cog_h": 0.6,
+   "cda": 2.2,
+   "engine": {
+    "cyl": 2,
+    "disp_l": 0.8,
+    "power_kw": 15,
+    "peak_nm": 45,
+    "rpm": [
+     800,
+     1400,
+     2000,
+     2600,
+     3600,
+     4000
+    ],
+    "torque": [
+     28,
+     38,
+     45,
+     45,
+     39.8,
+     31
+    ],
+    "idle": 800,
+    "redline": 4000,
+    "friction_nm": 6,
+    "inertia": 0.15,
+    "turbo": false,
+    "turbo_lag_s": 0.0,
+    "exhaust_brake_nm": 0,
+    "bsfc_min_g_kwh": 230
+   },
+   "gearbox": {
+    "ratios": [
+     3.9,
+     2.2,
+     1.4,
+     1.0,
+     0.8
+    ],
+    "reverse": 3.8,
+    "final": 4.875,
+    "eff": 0.9,
+    "type": "manual",
+    "shift_s": 0.6
+   },
+   "brakes": {
+    "system": "hydraulic",
+    "design_decel": 5.4,
+    "lsv": true,
+    "abs_from_year": 2025,
+    "retarder": "none",
+    "retarder_nm": 0
+   },
+   "tyre": {
+    "type": "radial_mixed",
+    "radius": 0.275,
+    "width": 0.145
+   },
+   "fuel_tank_l": 30,
+   "price_new_inr": 550000,
+   "sold_new": true,
+   "year_intro": 2005,
+   "ac_from_year": 2025,
+   "dash": "analogue",
+   "cab": "mini",
+   "body": "half_body",
+   "bodies": [
+    "half_body",
+    "open_highside",
+    "container"
+   ],
+   "sound": {
+    "cyl": 2,
+    "disp_l": 0.8,
+    "turbo": false,
+    "growl": 0.35
+   },
+   "seat": [
+    0.32,
+    1.25,
+    0.55
+   ]
+  },
+  {
+   "id": "narmada_pro35",
+   "name_key": "VEH_NARMADA_PRO35_NAME",
+   "oem_key": "VEH_OEM_NARMADA",
+   "role_key": "VEH_ROLE_PARCEL",
+   "class": "N2A",
+   "config": "4x2",
+   "trade_wheels": 6,
+   "kerb_kg": 2400,
+   "gvw_kg": 7000,
+   "gcw_kg": 0,
+   "dims": {
+    "length": 6.0,
+    "width": 2.05,
+    "height": 2.5,
+    "front_overhang": 1.05,
+    "cab_length": 1.6,
+    "deck_height": 1.05,
+    "body_length": 4.3,
+    "src": "Segment-typical for the fictional model's real-world class (Indian market brochures); within CMVR rule 93 limits (7 t LCV: L 5.9-6.2 m, W 2.0-2.1 m, wb 3.3-3.4 m)"
+   },
+   "axles": [
+    {
+     "offset": 0.0,
+     "steer": true,
+     "drive": false,
+     "dual": false,
+     "track": 1.65,
+     "susp": "leaf",
+     "bogie": -1,
+     "lift": false,
+     "kerb_kg": 1407,
+     "gvw_kg": 2500
+    },
+    {
+     "offset": 3.35,
+     "steer": false,
+     "drive": true,
+     "dual": true,
+     "track": 1.55,
+     "susp": "leaf",
+     "bogie": -1,
+     "lift": false,
+     "kerb_kg": 993,
+     "gvw_kg": 4500
+    }
+   ],
+   "turning_circle_m": 13.0,
+   "kerb_cog_h": 0.85,
+   "cda": 3.6,
+   "engine": {
+    "cyl": 4,
+    "disp_l": 3.0,
+    "power_kw": 75,
+    "peak_nm": 300,
+    "rpm": [
+     750,
+     1075,
+     1400,
+     2200,
+     2800,
+     3200
+    ],
+    "torque": [
+     186,
+     252,
+     300,
+     300,
+     255.8,
+     200
+    ],
+    "idle": 750,
+    "redline": 3200,
+    "friction_nm": 35,
+    "inertia": 0.6,
+    "turbo": true,
+    "turbo_lag_s": 0.45,
+    "exhaust_brake_nm": 100,
+    "bsfc_min_g_kwh": 212
+   },
+   "gearbox": {
+    "ratios": [
+     6.0,
+     3.3,
+     1.9,
+     1.3,
+     1.0
+    ],
+    "reverse": 5.6,
+    "final": 4.56,
+    "eff": 0.88,
+    "type": "manual",
+    "shift_s": 0.7
+   },
+   "brakes": {
+    "system": "hydraulic",
+    "design_decel": 5.2,
+    "lsv": true,
+    "abs_from_year": 2016,
+    "retarder": "none",
+    "retarder_nm": 0
+   },
+   "tyre": {
+    "type": "radial_mixed",
+    "radius": 0.4,
+    "width": 0.21
+   },
+   "fuel_tank_l": 90,
+   "price_new_inr": 1400000,
+   "sold_new": true,
+   "year_intro": 2012,
+   "ac_from_year": 2025,
+   "dash": "digital",
+   "cab": "day",
+   "body": "container",
+   "bodies": [
+    "container",
+    "open_highside",
+    "half_body",
+    "reefer"
+   ],
+   "sound": {
+    "cyl": 4,
+    "disp_l": 3.0,
+    "turbo": true,
+    "growl": 0.45
+   },
+   "seat": [
+    0.48,
+    1.75,
+    0.75
+   ]
+  },
+  {
+   "id": "lp1109",
+   "name_key": "VEH_SAHYADRI_LP1109_NAME",
+   "oem_key": "VEH_OEM_SAHYADRI",
+   "role_key": "VEH_ROLE_STARTER",
+   "class": "N2B",
+   "config": "4x2",
+   "trade_wheels": 6,
+   "kerb_kg": 3990,
+   "gvw_kg": 11000,
+   "gcw_kg": 0,
+   "dims": {
+    "length": 7.575,
+    "width": 2.27,
+    "height": 2.53,
+    "front_overhang": 1.18,
+    "cab_length": 1.75,
+    "deck_height": 1.25,
+    "body_length": 5.1,
+    "src": "Tata LPT 1109 (4200 wb) brochure: L 7575 W 2270 H 2527 mm, front overhang 1180, track 1800/1690, turning circle 16.6 m"
+   },
+   "axles": [
+    {
+     "offset": 0.0,
+     "steer": true,
+     "drive": false,
+     "dual": false,
+     "track": 1.8,
+     "susp": "leaf",
+     "bogie": -1,
+     "lift": false,
+     "kerb_kg": 1995,
+     "gvw_kg": 4000
+    },
+    {
+     "offset": 4.2,
+     "steer": false,
+     "drive": true,
+     "dual": true,
+     "track": 1.69,
+     "susp": "leaf",
+     "bogie": -1,
+     "lift": false,
+     "kerb_kg": 1995,
+     "gvw_kg": 7000
+    }
+   ],
+   "turning_circle_m": 16.6,
+   "kerb_cog_h": 0.95,
+   "cda": 4.5,
+   "engine": {
+    "cyl": 4,
+    "disp_l": 3.8,
+    "power_kw": 92,
+    "peak_nm": 390,
+    "rpm": [
+     700,
+     1000,
+     1400,
+     1800,
+     2400,
+     2800
+    ],
+    "torque": [
+     250,
+     330,
+     390,
+     390,
+     366,
+     300
+    ],
+    "idle": 700,
+    "redline": 2800,
+    "friction_nm": 55,
+    "inertia": 1.0,
+    "turbo": true,
+    "turbo_lag_s": 0.7,
+    "exhaust_brake_nm": 160,
+    "bsfc_min_g_kwh": 226
+   },
+   "gearbox": {
+    "ratios": [
+     7.2,
+     4.1,
+     2.4,
+     1.5,
+     1.0
+    ],
+    "reverse": 6.8,
+    "final": 5.29,
+    "eff": 0.88,
+    "type": "manual",
+    "shift_s": 0.9
+   },
+   "brakes": {
+    "system": "air",
+    "design_decel": 5.0,
+    "lsv": true,
+    "abs_from_year": 2016,
+    "retarder": "none",
+    "retarder_nm": 0
+   },
+   "tyre": {
+    "type": "bias",
+    "radius": 0.49,
+    "width": 0.235
+   },
+   "fuel_tank_l": 160,
+   "price_new_inr": 1850000,
+   "sold_new": false,
+   "year_intro": 1998,
+   "ac_from_year": 2025,
+   "dash": "analogue",
+   "cab": "day",
+   "body": "open_highside",
+   "bodies": [
+    "open_highside",
+    "half_body",
+    "container",
+    "tanker_single"
+   ],
+   "sound": {
+    "cyl": 4,
+    "disp_l": 3.8,
+    "turbo": true,
+    "growl": 0.7
+   },
+   "seat": [
+    0.55,
+    1.85,
+    0.85
+   ]
+  },
+  {
+   "id": "lp1613",
+   "name_key": "VEH_SAHYADRI_LP1613_NAME",
+   "oem_key": "VEH_OEM_SAHYADRI",
+   "role_key": "VEH_ROLE_WORKHORSE",
+   "class": "N3A",
+   "config": "4x2",
+   "trade_wheels": 6,
+   "kerb_kg": 5200,
+   "gvw_kg": 18500,
+   "gcw_kg": 0,
+   "dims": {
+    "length": 8.6,
+    "width": 2.44,
+    "height": 2.7,
+    "front_overhang": 1.25,
+    "cab_length": 1.85,
+    "deck_height": 1.3,
+    "body_length": 6.1,
+    "src": "Segment-typical for the fictional model's real-world class (Indian market brochures); within CMVR rule 93 limits (16-18.5 t 4x2 MCV: L 8.4-8.8 m, W 2.44 m, wb 4.8 m)"
+   },
+   "axles": [
+    {
+     "offset": 0.0,
+     "steer": true,
+     "drive": false,
+     "dual": false,
+     "track": 1.95,
+     "susp": "leaf",
+     "bogie": -1,
+     "lift": false,
+     "kerb_kg": 2681,
+     "gvw_kg": 7000
+    },
+    {
+     "offset": 4.83,
+     "steer": false,
+     "drive": true,
+     "dual": true,
+     "track": 1.82,
+     "susp": "leaf",
+     "bogie": -1,
+     "lift": false,
+     "kerb_kg": 2519,
+     "gvw_kg": 11500
+    }
+   ],
+   "turning_circle_m": 18.6,
+   "kerb_cog_h": 1.0,
+   "cda": 5.2,
+   "engine": {
+    "cyl": 6,
+    "disp_l": 5.7,
+    "power_kw": 100,
+    "peak_nm": 450,
+    "rpm": [
+     650,
+     1025,
+     1400,
+     1800,
+     2400,
+     2700
+    ],
+    "torque": [
+     279,
+     378,
+     450,
+     450,
+     397.9,
+     310
+    ],
+    "idle": 650,
+    "redline": 2700,
+    "friction_nm": 60,
+    "inertia": 1.6,
+    "turbo": true,
+    "turbo_lag_s": 0.8,
+    "exhaust_brake_nm": 190,
+    "bsfc_min_g_kwh": 224
+   },
+   "gearbox": {
+    "ratios": [
+     7.5,
+     4.6,
+     2.9,
+     1.9,
+     1.3,
+     1.0
+    ],
+    "reverse": 7.0,
+    "final": 5.57,
+    "eff": 0.87,
+    "type": "manual",
+    "shift_s": 1.0
+   },
+   "brakes": {
+    "system": "air",
+    "design_decel": 5.0,
+    "lsv": true,
+    "abs_from_year": 2016,
+    "retarder": "none",
+    "retarder_nm": 0
+   },
+   "tyre": {
+    "type": "bias",
+    "radius": 0.527,
+    "width": 0.27
+   },
+   "fuel_tank_l": 220,
+   "price_new_inr": 2600000,
+   "sold_new": true,
+   "year_intro": 1990,
+   "ac_from_year": 2025,
+   "dash": "analogue",
+   "cab": "day",
+   "body": "open_highside",
+   "bodies": [
+    "open_highside",
+    "half_body",
+    "container",
+    "tanker_single",
+    "bulker"
+   ],
+   "sound": {
+    "cyl": 6,
+    "disp_l": 5.7,
+    "turbo": true,
+    "growl": 0.75
+   },
+   "seat": [
+    0.6,
+    1.95,
+    0.9
+   ]
+  },
+  {
+   "id": "ecostar_1918",
+   "name_key": "VEH_KAVERI_ECOSTAR_1918_NAME",
+   "oem_key": "VEH_OEM_KAVERI",
+   "role_key": "VEH_ROLE_REGIONAL",
+   "class": "N3A",
+   "config": "4x2",
+   "trade_wheels": 6,
+   "kerb_kg": 5000,
+   "gvw_kg": 18500,
+   "gcw_kg": 0,
+   "dims": {
+    "length": 9.0,
+    "width": 2.5,
+    "height": 2.9,
+    "front_overhang": 1.35,
+    "cab_length": 1.95,
+    "deck_height": 1.35,
+    "body_length": 6.7,
+    "src": "Segment-typical for the fictional model's real-world class (Indian market brochures); within CMVR rule 93 limits (18.5 t 4x2 tilt-cab MCV: L 8.9-9.2 m, W 2.5 m, wb 5.2 m)"
+   },
+   "axles": [
+    {
+     "offset": 0.0,
+     "steer": true,
+     "drive": false,
+     "dual": false,
+     "track": 2.03,
+     "susp": "parabolic",
+     "bogie": -1,
+     "lift": false,
+     "kerb_kg": 2951,
+     "gvw_kg": 7000
+    },
+    {
+     "offset": 5.2,
+     "steer": false,
+     "drive": true,
+     "dual": true,
+     "track": 1.86,
+     "susp": "leaf",
+     "bogie": -1,
+     "lift": false,
+     "kerb_kg": 2049,
+     "gvw_kg": 11500
+    }
+   ],
+   "turning_circle_m": 19.8,
+   "kerb_cog_h": 1.05,
+   "cda": 5.5,
+   "engine": {
+    "cyl": 4,
+    "disp_l": 5.0,
+    "power_kw": 130,
+    "peak_nm": 600,
+    "rpm": [
+     650,
+     925,
+     1200,
+     1800,
+     2500,
+     2700
+    ],
+    "torque": [
+     372,
+     504,
+     600,
+     600,
+     496.6,
+     387
+    ],
+    "idle": 650,
+    "redline": 2700,
+    "friction_nm": 70,
+    "inertia": 1.4,
+    "turbo": true,
+    "turbo_lag_s": 0.6,
+    "exhaust_brake_nm": 260,
+    "bsfc_min_g_kwh": 204
+   },
+   "gearbox": {
+    "ratios": [
+     6.98,
+     4.18,
+     2.6,
+     1.56,
+     1.0,
+     0.78
+    ],
+    "reverse": 6.4,
+    "final": 5.43,
+    "eff": 0.88,
+    "type": "manual",
+    "shift_s": 0.9
+   },
+   "brakes": {
+    "system": "air",
+    "design_decel": 5.0,
+    "lsv": true,
+    "abs_from_year": 2016,
+    "retarder": "none",
+    "retarder_nm": 0
+   },
+   "tyre": {
+    "type": "radial_highway",
+    "radius": 0.52,
+    "width": 0.295
+   },
+   "fuel_tank_l": 260,
+   "price_new_inr": 2900000,
+   "sold_new": true,
+   "year_intro": 2016,
+   "ac_from_year": 2025,
+   "dash": "digital",
+   "cab": "tilt_day",
+   "body": "container",
+   "bodies": [
+    "container",
+    "open_highside",
+    "half_body",
+    "reefer",
+    "tanker_single"
+   ],
+   "sound": {
+    "cyl": 4,
+    "disp_l": 5.0,
+    "turbo": true,
+    "growl": 0.55
+   },
+   "seat": [
+    0.62,
+    2.05,
+    0.95
+   ]
+  },
+  {
+   "id": "pro_2819",
+   "name_key": "VEH_NARMADA_PRO_2819_NAME",
+   "oem_key": "VEH_OEM_NARMADA",
+   "role_key": "VEH_ROLE_LONGHAUL",
+   "class": "N3B",
+   "config": "6x2",
+   "trade_wheels": 10,
+   "kerb_kg": 7200,
+   "gvw_kg": 28500,
+   "gcw_kg": 0,
+   "dims": {
+    "length": 9.9,
+    "width": 2.5,
+    "height": 3.0,
+    "front_overhang": 1.4,
+    "cab_length": 2.0,
+    "deck_height": 1.4,
+    "body_length": 7.3,
+    "src": "Segment-typical for the fictional model's real-world class (Indian market brochures); within CMVR rule 93 limits (28 t 6x2 10-wheeler: L 9.8-10.2 m, W 2.5 m, bogie 1.32 m)"
+   },
+   "axles": [
+    {
+     "offset": 0.0,
+     "steer": true,
+     "drive": false,
+     "dual": false,
+     "track": 2.04,
+     "susp": "leaf",
+     "bogie": -1,
+     "lift": false,
+     "kerb_kg": 3600,
+     "gvw_kg": 7500
+    },
+    {
+     "offset": 4.59,
+     "steer": false,
+     "drive": true,
+     "dual": true,
+     "track": 1.85,
+     "susp": "leaf_bogie",
+     "bogie": 0,
+     "lift": false,
+     "kerb_kg": 2229,
+     "gvw_kg": 10500
+    },
+    {
+     "offset": 5.91,
+     "steer": false,
+     "drive": false,
+     "dual": true,
+     "track": 1.85,
+     "susp": "leaf_bogie",
+     "bogie": 0,
+     "lift": true,
+     "kerb_kg": 1371,
+     "gvw_kg": 10500
+    }
+   ],
+   "turning_circle_m": 21.0,
+   "kerb_cog_h": 1.05,
+   "cda": 6.0,
+   "engine": {
+    "cyl": 6,
+    "disp_l": 5.1,
+    "power_kw": 145,
+    "peak_nm": 700,
+    "rpm": [
+     650,
+     925,
+     1200,
+     1700,
+     2400,
+     2600
+    ],
+    "torque": [
+     434,
+     588,
+     700,
+     700,
+     576.9,
+     450
+    ],
+    "idle": 650,
+    "redline": 2600,
+    "friction_nm": 85,
+    "inertia": 1.8,
+    "turbo": true,
+    "turbo_lag_s": 0.6,
+    "exhaust_brake_nm": 300,
+    "bsfc_min_g_kwh": 203
+   },
+   "gearbox": {
+    "ratios": [
+     11.0,
+     6.98,
+     4.18,
+     2.6,
+     1.56,
+     1.0,
+     0.78
+    ],
+    "reverse": 10.2,
+    "final": 5.86,
+    "eff": 0.87,
+    "type": "manual",
+    "shift_s": 1.0,
+    "crawler": true
+   },
+   "brakes": {
+    "system": "air",
+    "design_decel": 5.0,
+    "lsv": false,
+    "abs_from_year": 2016,
+    "retarder": "none",
+    "retarder_nm": 0
+   },
+   "tyre": {
+    "type": "radial_highway",
+    "radius": 0.53,
+    "width": 0.295
+   },
+   "fuel_tank_l": 300,
+   "price_new_inr": 3700000,
+   "sold_new": true,
+   "year_intro": 2014,
+   "ac_from_year": 2025,
+   "dash": "digital",
+   "cab": "sleeper",
+   "body": "open_highside",
+   "bodies": [
+    "open_highside",
+    "half_body",
+    "container",
+    "tanker_single",
+    "tanker_multi",
+    "bulker",
+    "reefer"
+   ],
+   "sound": {
+    "cyl": 6,
+    "disp_l": 5.1,
+    "turbo": true,
+    "growl": 0.6
+   },
+   "seat": [
+    0.65,
+    2.1,
+    1.0
+   ]
+  },
+  {
+   "id": "hauler_2825",
+   "name_key": "VEH_KAVERI_HAULER_2825_NAME",
+   "oem_key": "VEH_OEM_KAVERI",
+   "role_key": "VEH_ROLE_TIPPER",
+   "class": "N3B",
+   "config": "6x4",
+   "trade_wheels": 10,
+   "kerb_kg": 8300,
+   "gvw_kg": 28500,
+   "gcw_kg": 0,
+   "dims": {
+    "length": 8.1,
+    "width": 2.5,
+    "height": 3.1,
+    "front_overhang": 1.45,
+    "cab_length": 2.1,
+    "deck_height": 1.6,
+    "body_length": 5.0,
+    "src": "Segment-typical for the fictional model's real-world class (Indian market brochures); within CMVR rule 93 limits (28 t 6x4 tipper: L 7.9-8.3 m, W 2.5 m, 16-18 cum box)"
+   },
+   "axles": [
+    {
+     "offset": 0.0,
+     "steer": true,
+     "drive": false,
+     "dual": false,
+     "track": 2.05,
+     "susp": "leaf",
+     "bogie": -1,
+     "lift": false,
+     "kerb_kg": 3744,
+     "gvw_kg": 7500
+    },
+    {
+     "offset": 3.825,
+     "steer": false,
+     "drive": true,
+     "dual": true,
+     "track": 1.85,
+     "susp": "leaf_bogie",
+     "bogie": 0,
+     "lift": false,
+     "kerb_kg": 2278,
+     "gvw_kg": 10500
+    },
+    {
+     "offset": 5.175,
+     "steer": false,
+     "drive": true,
+     "dual": true,
+     "track": 1.85,
+     "susp": "leaf_bogie",
+     "bogie": 0,
+     "lift": false,
+     "kerb_kg": 2278,
+     "gvw_kg": 10500
+    }
+   ],
+   "turning_circle_m": 19.0,
+   "kerb_cog_h": 1.25,
+   "cda": 6.2,
+   "inter_axle_diff": true,
+   "hub_reduction": true,
+   "engine": {
+    "cyl": 6,
+    "disp_l": 5.7,
+    "power_kw": 186,
+    "peak_nm": 950,
+    "rpm": [
+     650,
+     925,
+     1200,
+     1600,
+     2300,
+     2500
+    ],
+    "torque": [
+     589,
+     798,
+     950,
+     950,
+     772.2,
+     602
+    ],
+    "idle": 650,
+    "redline": 2500,
+    "friction_nm": 110,
+    "inertia": 2.2,
+    "turbo": true,
+    "turbo_lag_s": 0.6,
+    "exhaust_brake_nm": 420,
+    "bsfc_min_g_kwh": 205
+   },
+   "gearbox": {
+    "ratios": [
+     12.6,
+     8.4,
+     6.0,
+     4.4,
+     3.3,
+     2.4,
+     1.8,
+     1.35,
+     1.0
+    ],
+    "reverse": 11.8,
+    "final": 6.83,
+    "eff": 0.85,
+    "type": "manual",
+    "shift_s": 1.0
+   },
+   "brakes": {
+    "system": "air",
+    "design_decel": 5.0,
+    "lsv": false,
+    "abs_from_year": 2016,
+    "retarder": "none",
+    "retarder_nm": 0
+   },
+   "tyre": {
+    "type": "offroad",
+    "radius": 0.54,
+    "width": 0.29
+   },
+   "fuel_tank_l": 300,
+   "price_new_inr": 4200000,
+   "sold_new": true,
+   "year_intro": 2015,
+   "ac_from_year": 2025,
+   "dash": "digital",
+   "cab": "day",
+   "body": "tipper_box",
+   "bodies": [
+    "tipper_box",
+    "tipper_rock"
+   ],
+   "sound": {
+    "cyl": 6,
+    "disp_l": 5.7,
+    "turbo": true,
+    "growl": 0.85
+   },
+   "seat": [
+    0.65,
+    2.2,
+    1.0
+   ]
+  },
+  {
+   "id": "signa_3523",
+   "name_key": "VEH_SAHYADRI_SIGNA_3523_NAME",
+   "oem_key": "VEH_OEM_SAHYADRI",
+   "role_key": "VEH_ROLE_CONTAINER",
+   "class": "N3C",
+   "config": "8x2",
+   "trade_wheels": 12,
+   "kerb_kg": 8800,
+   "gvw_kg": 35000,
+   "gcw_kg": 0,
+   "dims": {
+    "length": 11.0,
+    "width": 2.5,
+    "height": 3.1,
+    "front_overhang": 1.4,
+    "cab_length": 2.1,
+    "deck_height": 1.45,
+    "body_length": 8.5,
+    "src": "Segment-typical for the fictional model's real-world class (Indian market brochures); within CMVR rule 93 limits (35 t 8x2 twin-steer 12-wheeler: L 10.8-11.2 m, W 2.5 m)"
+   },
+   "axles": [
+    {
+     "offset": 0.0,
+     "steer": true,
+     "drive": false,
+     "dual": false,
+     "track": 2.04,
+     "susp": "parabolic",
+     "bogie": -1,
+     "lift": false,
+     "kerb_kg": 3075,
+     "gvw_kg": 7000
+    },
+    {
+     "offset": 1.95,
+     "steer": true,
+     "drive": false,
+     "dual": false,
+     "track": 2.04,
+     "susp": "parabolic",
+     "bogie": -1,
+     "lift": false,
+     "kerb_kg": 2905,
+     "gvw_kg": 7000
+    },
+    {
+     "offset": 5.8,
+     "steer": false,
+     "drive": true,
+     "dual": true,
+     "track": 1.85,
+     "susp": "leaf_bogie",
+     "bogie": 0,
+     "lift": false,
+     "kerb_kg": 1709,
+     "gvw_kg": 10500
+    },
+    {
+     "offset": 7.15,
+     "steer": false,
+     "drive": false,
+     "dual": true,
+     "track": 1.85,
+     "susp": "leaf_bogie",
+     "bogie": 0,
+     "lift": true,
+     "kerb_kg": 1111,
+     "gvw_kg": 10500
+    }
+   ],
+   "turning_circle_m": 23.5,
+   "kerb_cog_h": 1.05,
+   "cda": 6.3,
+   "engine": {
+    "cyl": 6,
+    "disp_l": 6.7,
+    "power_kw": 170,
+    "peak_nm": 850,
+    "rpm": [
+     600,
+     900,
+     1200,
+     1700,
+     2300,
+     2500
+    ],
+    "torque": [
+     527,
+     714,
+     850,
+     850,
+     705.8,
+     551
+    ],
+    "idle": 600,
+    "redline": 2500,
+    "friction_nm": 100,
+    "inertia": 2.2,
+    "turbo": true,
+    "turbo_lag_s": 0.6,
+    "exhaust_brake_nm": 380,
+    "bsfc_min_g_kwh": 200
+   },
+   "gearbox": {
+    "ratios": [
+     12.6,
+     8.4,
+     6.0,
+     4.4,
+     3.3,
+     2.4,
+     1.8,
+     1.35,
+     1.0
+    ],
+    "reverse": 11.8,
+    "final": 5.29,
+    "eff": 0.86,
+    "type": "manual",
+    "shift_s": 1.0
+   },
+   "brakes": {
+    "system": "air",
+    "design_decel": 5.0,
+    "lsv": false,
+    "abs_from_year": 2016,
+    "retarder": "none",
+    "retarder_nm": 0
+   },
+   "tyre": {
+    "type": "radial_highway",
+    "radius": 0.53,
+    "width": 0.295
+   },
+   "fuel_tank_l": 365,
+   "price_new_inr": 4500000,
+   "sold_new": true,
+   "year_intro": 2017,
+   "ac_from_year": 2025,
+   "dash": "digital",
+   "cab": "sleeper",
+   "body": "container",
+   "bodies": [
+    "container",
+    "open_highside",
+    "half_body",
+    "tanker_multi",
+    "bulker",
+    "reefer"
+   ],
+   "sound": {
+    "cyl": 6,
+    "disp_l": 6.7,
+    "turbo": true,
+    "growl": 0.65
+   },
+   "seat": [
+    0.65,
+    2.15,
+    1.0
+   ]
+  },
+  {
+   "id": "captain_4423",
+   "name_key": "VEH_KAVERI_CAPTAIN_4423_NAME",
+   "oem_key": "VEH_OEM_KAVERI",
+   "role_key": "VEH_ROLE_HEAVY_RIGID",
+   "class": "N3C",
+   "config": "10x2",
+   "trade_wheels": 14,
+   "kerb_kg": 9900,
+   "gvw_kg": 43500,
+   "gcw_kg": 0,
+   "dims": {
+    "length": 12.0,
+    "width": 2.5,
+    "height": 3.1,
+    "front_overhang": 1.4,
+    "cab_length": 2.1,
+    "deck_height": 1.45,
+    "body_length": 9.75,
+    "src": "Segment-typical for the fictional model's real-world class (Indian market brochures); within CMVR rule 93 limits (43.5 t 10x2 14-wheeler: L 12.0 m legal maximum, W 2.5 m)"
+   },
+   "axles": [
+    {
+     "offset": 0.0,
+     "steer": true,
+     "drive": false,
+     "dual": false,
+     "track": 2.04,
+     "susp": "parabolic",
+     "bogie": -1,
+     "lift": false,
+     "kerb_kg": 3104,
+     "gvw_kg": 7500
+    },
+    {
+     "offset": 1.95,
+     "steer": true,
+     "drive": false,
+     "dual": false,
+     "track": 2.04,
+     "susp": "parabolic",
+     "bogie": -1,
+     "lift": false,
+     "kerb_kg": 2936,
+     "gvw_kg": 7500
+    },
+    {
+     "offset": 3.85,
+     "steer": false,
+     "drive": false,
+     "dual": true,
+     "track": 1.85,
+     "susp": "leaf",
+     "bogie": -1,
+     "lift": true,
+     "kerb_kg": 1091,
+     "gvw_kg": 7500
+    },
+    {
+     "offset": 6.35,
+     "steer": false,
+     "drive": true,
+     "dual": true,
+     "track": 1.85,
+     "susp": "leaf_bogie",
+     "bogie": 0,
+     "lift": false,
+     "kerb_kg": 1678,
+     "gvw_kg": 10500
+    },
+    {
+     "offset": 7.7,
+     "steer": false,
+     "drive": false,
+     "dual": true,
+     "track": 1.85,
+     "susp": "leaf_bogie",
+     "bogie": 0,
+     "lift": false,
+     "kerb_kg": 1091,
+     "gvw_kg": 10500
+    }
+   ],
+   "turning_circle_m": 25.0,
+   "kerb_cog_h": 1.05,
+   "cda": 6.5,
+   "engine": {
+    "cyl": 6,
+    "disp_l": 6.7,
+    "power_kw": 190,
+    "peak_nm": 1000,
+    "rpm": [
+     600,
+     900,
+     1200,
+     1700,
+     2300,
+     2500
+    ],
+    "torque": [
+     620,
+     840,
+     1000,
+     1000,
+     788.9,
+     615
+    ],
+    "idle": 600,
+    "redline": 2500,
+    "friction_nm": 115,
+    "inertia": 2.4,
+    "turbo": true,
+    "turbo_lag_s": 0.6,
+    "exhaust_brake_nm": 430,
+    "bsfc_min_g_kwh": 199
+   },
+   "gearbox": {
+    "ratios": [
+     12.6,
+     8.4,
+     6.0,
+     4.4,
+     3.3,
+     2.4,
+     1.8,
+     1.35,
+     1.0
+    ],
+    "reverse": 11.8,
+    "final": 5.57,
+    "eff": 0.86,
+    "type": "manual",
+    "shift_s": 1.0
+   },
+   "brakes": {
+    "system": "air",
+    "design_decel": 5.0,
+    "lsv": false,
+    "abs_from_year": 2016,
+    "retarder": "none",
+    "retarder_nm": 0
+   },
+   "tyre": {
+    "type": "radial_highway",
+    "radius": 0.53,
+    "width": 0.295
+   },
+   "fuel_tank_l": 365,
+   "price_new_inr": 4900000,
+   "sold_new": true,
+   "year_intro": 2018,
+   "ac_from_year": 2025,
+   "dash": "digital",
+   "cab": "sleeper",
+   "body": "open_highside",
+   "bodies": [
+    "open_highside",
+    "container",
+    "half_body",
+    "bulker",
+    "tanker_multi"
+   ],
+   "sound": {
+    "cyl": 6,
+    "disp_l": 6.7,
+    "turbo": true,
+    "growl": 0.65
+   },
+   "seat": [
+    0.65,
+    2.15,
+    1.0
+   ]
+  },
+  {
+   "id": "vh4038",
+   "name_key": "VEH_VAJRA_VH4038_NAME",
+   "oem_key": "VEH_OEM_VAJRA",
+   "role_key": "VEH_ROLE_TRACTOR_PREMIUM",
+   "class": "N3D",
+   "config": "4x2",
+   "trade_wheels": 6,
+   "kerb_kg": 7000,
+   "gvw_kg": 19000,
+   "gcw_kg": 40000,
+   "dims": {
+    "length": 6.2,
+    "width": 2.5,
+    "height": 3.45,
+    "front_overhang": 1.45,
+    "cab_length": 2.3,
+    "deck_height": 1.25,
+    "body_length": 0.0,
+    "src": "Segment-typical for the fictional model's real-world class (Indian market brochures); within CMVR rule 93 limits (4x2 tractor: L 6.0-6.4 m, wb 3.6 m, fifth wheel 1.25 m)"
+   },
+   "axles": [
+    {
+     "offset": 0.0,
+     "steer": true,
+     "drive": false,
+     "dual": false,
+     "track": 2.05,
+     "susp": "parabolic",
+     "bogie": -1,
+     "lift": false,
+     "kerb_kg": 4600,
+     "gvw_kg": 7500
+    },
+    {
+     "offset": 3.6,
+     "steer": false,
+     "drive": true,
+     "dual": true,
+     "track": 1.83,
+     "susp": "air",
+     "bogie": -1,
+     "lift": false,
+     "kerb_kg": 2400,
+     "gvw_kg": 11500
+    }
+   ],
+   "fifth_wheel": {
+    "offset": 3.25,
+    "height": 1.25
+   },
+   "turning_circle_m": 14.6,
+   "kerb_cog_h": 1.1,
+   "cda": 4.8,
+   "engine": {
+    "cyl": 6,
+    "disp_l": 7.7,
+    "power_kw": 280,
+    "peak_nm": 1900,
+    "rpm": [
+     600,
+     800,
+     1000,
+     1400,
+     1900,
+     2200
+    ],
+    "torque": [
+     1178,
+     1596,
+     1900,
+     1900,
+     1407.3,
+     1098
+    ],
+    "idle": 600,
+    "redline": 2200,
+    "friction_nm": 200,
+    "inertia": 3.0,
+    "turbo": true,
+    "turbo_lag_s": 0.5,
+    "exhaust_brake_nm": 900,
+    "bsfc_min_g_kwh": 195
+   },
+   "gearbox": {
+    "ratios": [
+     14.94,
+     11.73,
+     9.04,
+     7.09,
+     5.54,
+     4.35,
+     3.44,
+     2.7,
+     2.08,
+     1.63,
+     1.27,
+     1.0
+    ],
+    "reverse": 13.0,
+    "final": 3.7,
+    "eff": 0.88,
+    "type": "amt",
+    "shift_s": 0.45
+   },
+   "brakes": {
+    "system": "air",
+    "design_decel": 5.0,
+    "lsv": false,
+    "abs_from_year": 2016,
+    "retarder": "hydraulic",
+    "retarder_nm": 3000
+   },
+   "tyre": {
+    "type": "radial_highway",
+    "radius": 0.52,
+    "width": 0.295
+   },
+   "fuel_tank_l": 465,
+   "price_new_inr": 5800000,
+   "sold_new": true,
+   "year_intro": 2020,
+   "ac_from_year": 2020,
+   "dash": "digital",
+   "cab": "sleeper_high",
+   "body": "",
+   "bodies": [],
+   "sound": {
+    "cyl": 6,
+    "disp_l": 7.7,
+    "turbo": true,
+    "growl": 0.5
+   },
+   "seat": [
+    0.68,
+    2.35,
+    1.1
+   ]
+  },
+  {
+   "id": "ultra_5530",
+   "name_key": "VEH_KAVERI_ULTRA_5530_NAME",
+   "oem_key": "VEH_OEM_KAVERI",
+   "role_key": "VEH_ROLE_TRACTOR_HEAVY",
+   "class": "N3D",
+   "config": "6x4",
+   "trade_wheels": 10,
+   "kerb_kg": 9000,
+   "gvw_kg": 28500,
+   "gcw_kg": 55000,
+   "dims": {
+    "length": 7.0,
+    "width": 2.5,
+    "height": 3.3,
+    "front_overhang": 1.45,
+    "cab_length": 2.2,
+    "deck_height": 1.3,
+    "body_length": 0.0,
+    "src": "Segment-typical for the fictional model's real-world class (Indian market brochures); within CMVR rule 93 limits (6x4 tractor: L 6.9-7.2 m, bogie 1.37 m, fifth wheel 1.3 m)"
+   },
+   "axles": [
+    {
+     "offset": 0.0,
+     "steer": true,
+     "drive": false,
+     "dual": false,
+     "track": 2.05,
+     "susp": "parabolic",
+     "bogie": -1,
+     "lift": false,
+     "kerb_kg": 4800,
+     "gvw_kg": 7500
+    },
+    {
+     "offset": 3.215,
+     "steer": false,
+     "drive": true,
+     "dual": true,
+     "track": 1.85,
+     "susp": "leaf_bogie",
+     "bogie": 0,
+     "lift": false,
+     "kerb_kg": 2100,
+     "gvw_kg": 10500
+    },
+    {
+     "offset": 4.585,
+     "steer": false,
+     "drive": true,
+     "dual": true,
+     "track": 1.85,
+     "susp": "leaf_bogie",
+     "bogie": 0,
+     "lift": false,
+     "kerb_kg": 2100,
+     "gvw_kg": 10500
+    }
+   ],
+   "fifth_wheel": {
+    "offset": 3.6,
+    "height": 1.3
+   },
+   "turning_circle_m": 16.0,
+   "kerb_cog_h": 1.1,
+   "cda": 5.0,
+   "inter_axle_diff": true,
+   "engine": {
+    "cyl": 6,
+    "disp_l": 7.2,
+    "power_kw": 260,
+    "peak_nm": 1700,
+    "rpm": [
+     600,
+     800,
+     1000,
+     1500,
+     2000,
+     2300
+    ],
+    "torque": [
+     1054,
+     1428,
+     1700,
+     1700,
+     1241.4,
+     968
+    ],
+    "idle": 600,
+    "redline": 2300,
+    "friction_nm": 185,
+    "inertia": 2.8,
+    "turbo": true,
+    "turbo_lag_s": 0.5,
+    "exhaust_brake_nm": 760,
+    "bsfc_min_g_kwh": 197
+   },
+   "gearbox": {
+    "ratios": [
+     12.6,
+     8.4,
+     6.0,
+     4.4,
+     3.3,
+     2.4,
+     1.8,
+     1.35,
+     1.0
+    ],
+    "reverse": 11.8,
+    "final": 6.14,
+    "eff": 0.86,
+    "type": "manual",
+    "shift_s": 1.0
+   },
+   "brakes": {
+    "system": "air",
+    "design_decel": 5.0,
+    "lsv": false,
+    "abs_from_year": 2016,
+    "retarder": "hydraulic",
+    "retarder_nm": 3200
+   },
+   "tyre": {
+    "type": "radial_mixed",
+    "radius": 0.54,
+    "width": 0.29
+   },
+   "fuel_tank_l": 465,
+   "price_new_inr": 5200000,
+   "sold_new": true,
+   "year_intro": 2019,
+   "ac_from_year": 2025,
+   "dash": "digital",
+   "cab": "sleeper",
+   "body": "",
+   "bodies": [],
+   "sound": {
+    "cyl": 6,
+    "disp_l": 7.2,
+    "turbo": true,
+    "growl": 0.8
+   },
+   "seat": [
+    0.66,
+    2.25,
+    1.05
+   ]
+  }
+ ]
+}

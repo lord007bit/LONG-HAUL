@@ -37,6 +37,7 @@ var tx: int
 var tz: int
 var origin: Vector2
 var _noise: FastNoiseLite
+var _salt: int = 0
 
 
 func _init(network: RoadNetwork, macro_relief: MacroRelief, world_data: WorldData, tile: Vector2i) -> void:
@@ -47,7 +48,8 @@ func _init(network: RoadNetwork, macro_relief: MacroRelief, world_data: WorldDat
 	tz = tile.y
 	origin = Vector2(tx * TILE, tz * TILE)
 	_noise = FastNoiseLite.new()
-	_noise.seed = 7
+	_noise.seed = data.gen_seed()  # fixed world seed (WorldData.gen_seed)
+	_salt = WorldData.seed_salt(data.gen_seed())
 	_noise.frequency = 1.0 / 90.0
 	_noise.fractal_octaves = 3
 
@@ -402,7 +404,7 @@ func _barrier_piece(p0: Vector2, p1: Vector2, l0: Vector2, l1: Vector2, h0: floa
 # --------------------------------------------------------------- vegetation
 
 func _hash(i: int, salt: int) -> float:
-	return (RoadNetworkBuilder.noise1(tx * 92821 + tz * 68917 + salt, i) + 1.0) * 0.5
+	return (RoadNetworkBuilder.noise1((tx * 92821 + tz * 68917 + salt) ^ _salt, i) + 1.0) * 0.5
 
 
 func _clear_of_roads(p: Vector2, margin: float) -> bool:
@@ -454,7 +456,8 @@ func _vegetation() -> Dictionary:
 func _buildings(pieces: Dictionary) -> Dictionary:
 	var houses: Array[Transform3D] = []
 	var shops: Array[Transform3D] = []
-	var boxes: Array = []  # [Transform3D, Vector3 size]
+	var boxes: Array = []  # [Transform3D, Vector3 size]: main masses (collision + occluders)
+	var details: Array = []  # [Transform3D, Vector3 size]: stairs, awnings (collision only)
 	var keys: Array = pieces.keys()
 	keys.sort()
 	for k: Variant in keys:
@@ -485,14 +488,14 @@ func _buildings(pieces: Dictionary) -> Dictionary:
 					var basis: Basis = Basis.looking_at(Vector3(-face.x, 0, -face.y), Vector3.UP)
 					var h: float = ground_height(q)
 					var xf: Transform3D = Transform3D(basis, _local(q, h - 0.2))
-					if shop:
-						shops.append(xf)
-						boxes.append([xf.translated_local(Vector3(0, 3.4, 0)), Vector3(12.0, 6.8, 8.0)])
-					else:
-						houses.append(xf)
-						boxes.append([xf.translated_local(Vector3(0, 1.8, 0)), Vector3(8.0, 3.6, 10.0)])
+					(shops if shop else houses).append(xf)
+					# Colliders match the kit mesh at real scale (KitDims).
+					var cols: Array = KitDims.BUILDING_COLLIDERS[&"shop" if shop else &"house"]
+					for ci: int in cols.size():
+						var e: Array = cols[ci]
+						(boxes if ci == 0 else details).append([xf.translated_local(e[0]), e[1]])
 				at += BUILDING_STEP
-	return {"houses": houses, "shops": shops, "boxes": boxes, "occluder": box_occluder(boxes)}
+	return {"houses": houses, "shops": shops, "boxes": boxes, "details": details, "occluder": box_occluder(boxes)}
 
 
 ## Occluder geometry for building boxes ([Transform3D centre, Vector3 size]):

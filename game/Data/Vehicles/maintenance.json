@@ -1,0 +1,120 @@
+{
+ "_comment": "Wear components (vehicles-physics section 5) and workshop tiers (business-economy: repairs = (parts + labour) x workshop tier; misdiagnosis risk at low tiers). Part price = part_share x the model's new price. (cal)",
+ "version": 1,
+ "components": [
+  {
+   "id": "engine",
+   "name_key": "VEH_COMP_ENGINE",
+   "part_share": 0.16,
+   "labour_h": 18,
+   "service_km": 20000,
+   "diy_skill": 4
+  },
+  {
+   "id": "cooling",
+   "name_key": "VEH_COMP_COOLING",
+   "part_share": 0.015,
+   "labour_h": 3,
+   "service_km": 40000,
+   "diy_skill": 2
+  },
+  {
+   "id": "clutch",
+   "name_key": "VEH_COMP_CLUTCH",
+   "part_share": 0.012,
+   "labour_h": 6,
+   "service_km": 0,
+   "diy_skill": 3
+  },
+  {
+   "id": "gearbox",
+   "name_key": "VEH_COMP_GEARBOX",
+   "part_share": 0.05,
+   "labour_h": 10,
+   "service_km": 60000,
+   "diy_skill": 4
+  },
+  {
+   "id": "brakes",
+   "name_key": "VEH_COMP_BRAKES",
+   "part_share": 0.012,
+   "labour_h": 4,
+   "service_km": 15000,
+   "diy_skill": 1
+  },
+  {
+   "id": "tyres",
+   "name_key": "VEH_COMP_TYRES",
+   "part_share": 0.06,
+   "labour_h": 2,
+   "service_km": 0,
+   "diy_skill": 1
+  },
+  {
+   "id": "suspension",
+   "name_key": "VEH_COMP_SUSPENSION",
+   "part_share": 0.02,
+   "labour_h": 5,
+   "service_km": 30000,
+   "diy_skill": 2
+  },
+  {
+   "id": "chassis",
+   "name_key": "VEH_COMP_CHASSIS",
+   "part_share": 0.1,
+   "labour_h": 24,
+   "service_km": 0,
+   "diy_skill": 5
+  },
+  {
+   "id": "electrical",
+   "name_key": "VEH_COMP_ELECTRICAL",
+   "part_share": 0.01,
+   "labour_h": 3,
+   "service_km": 0,
+   "diy_skill": 2
+  },
+  {
+   "id": "body",
+   "name_key": "VEH_COMP_BODY",
+   "part_share": 0.04,
+   "labour_h": 8,
+   "service_km": 0,
+   "diy_skill": 2
+  }
+ ],
+ "workshop_tiers": [
+  {
+   "tier": 1,
+   "name_key": "SHOP_TIER_MISTRI",
+   "labour_inr_h": 250,
+   "multiplier": 0.8,
+   "misdiagnosis": 0.25,
+   "parts_quality": 0.85,
+   "noise": 0.25
+  },
+  {
+   "tier": 2,
+   "name_key": "SHOP_TIER_GARAGE",
+   "labour_inr_h": 450,
+   "multiplier": 1.0,
+   "misdiagnosis": 0.1,
+   "parts_quality": 0.95,
+   "noise": 0.12
+  },
+  {
+   "tier": 3,
+   "name_key": "SHOP_TIER_AUTHORISED",
+   "labour_inr_h": 900,
+   "multiplier": 1.35,
+   "misdiagnosis": 0.02,
+   "parts_quality": 1.0,
+   "noise": 0.04
+  }
+ ],
+ "repair_restore": 0.85,
+ "replace_restore": 1.0,
+ "full_service_labour_h": 4,
+ "full_service_parts_inr": 6500,
+ "diy_quality_per_skill": 0.07
+}

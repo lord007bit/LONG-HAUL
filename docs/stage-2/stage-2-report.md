@@ -179,6 +179,18 @@ Data and world deviations:
 | D-6, D-7, D-10, D-13, START_MONTH | Confirm the provisional values in §6 |
 | D-9, D-11 | Still open (reviewers; paid-asset budget) |
 
+### 8.1 Decisions recorded (user, 2026-11-29)
+
+| Item | Decision |
+|---|---|
+| Stage 2 | **Approved.** Stage 3 approved to start |
+| §6 items 1–3 | Deferral **agreed**: HLOD/LOD proxies, terrain occluders and final art come with the later optimisation and art pass |
+| `sh_rural` mix | **Confirmed** 30/18/5/8/17/14/8 |
+| Autram ghat | **Stays open to trucks** (deliberate, flagged deviation, §6 item 11) |
+| D-6, D-7, D-10, D-13, START_MONTH | **Confirmed**: hand-authored elevation, 6 regions, regenerated world files, WorldText sign table, START_MONTH October |
+| D-9, D-11 | Still open |
+| New requirements (carried into Stage 3) | (a) every placeholder building, tree and traffic vehicle at accurate real-world scale (truck turning clearance and collision testing); (b) world generation from a fixed seed, so regenerated world files are identical every time; (c) sign text ready for Unicode/Devanagari fonts (Hindi later). Delivery is recorded in `docs/stage-3/stage-3-report.md` |
+
 ## 9. CI status (D-3)
 
 - `659065e` (Stage 2 open world): push run **46256091035 passed** on a cold checkout.

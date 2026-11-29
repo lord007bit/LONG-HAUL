@@ -7,16 +7,16 @@ extends RefCounted
 ## centreline: positive = own carriageway (left-hand traffic), negative =
 ## the opposing lane (only used while overtaking on undivided roads).
 
-## Per class (TrafficMacro.Kind order): length, width, desired km/h, max
+## Per class (TrafficMacro.Kind order): desired km/h, max
 ## accel, comfortable decel, time headway, jam gap, MOBIL politeness.
 const PARAMS: Array[Dictionary] = [
-	{"len": 2.0, "w": 0.8, "kmh": 55.0, "a": 2.0, "b": 3.0, "T": 0.9, "s0": 1.2, "p": 0.1},   # two-wheeler
-	{"len": 4.0, "w": 1.7, "kmh": 85.0, "a": 1.8, "b": 3.0, "T": 1.3, "s0": 2.0, "p": 0.2},   # car
-	{"len": 2.7, "w": 1.4, "kmh": 40.0, "a": 1.2, "b": 2.5, "T": 1.1, "s0": 1.5, "p": 0.1},   # auto
-	{"len": 11.0, "w": 2.5, "kmh": 70.0, "a": 0.9, "b": 2.5, "T": 1.6, "s0": 3.0, "p": 0.3},  # bus
-	{"len": 9.5, "w": 2.5, "kmh": 60.0, "a": 0.6, "b": 2.0, "T": 1.8, "s0": 3.0, "p": 0.4},   # truck
-	{"len": 8.0, "w": 2.3, "kmh": 25.0, "a": 0.6, "b": 2.0, "T": 1.6, "s0": 2.5, "p": 0.5},   # tractor
-	{"len": 1.8, "w": 0.6, "kmh": 14.0, "a": 0.8, "b": 2.0, "T": 1.0, "s0": 1.0, "p": 0.2},   # cycle
+	{"kmh": 55.0, "a": 2.0, "b": 3.0, "T": 0.9, "s0": 1.2, "p": 0.1},   # two-wheeler
+	{"kmh": 85.0, "a": 1.8, "b": 3.0, "T": 1.3, "s0": 2.0, "p": 0.2},   # car
+	{"kmh": 40.0, "a": 1.2, "b": 2.5, "T": 1.1, "s0": 1.5, "p": 0.1},   # auto
+	{"kmh": 70.0, "a": 0.9, "b": 2.5, "T": 1.6, "s0": 3.0, "p": 0.3},  # bus
+	{"kmh": 60.0, "a": 0.6, "b": 2.0, "T": 1.8, "s0": 3.0, "p": 0.4},   # truck
+	{"kmh": 25.0, "a": 0.6, "b": 2.0, "T": 1.6, "s0": 2.5, "p": 0.5},   # tractor
+	{"kmh": 14.0, "a": 0.8, "b": 2.0, "T": 1.0, "s0": 1.0, "p": 0.2},   # cycle
 ]
 
 var id: int = 0
@@ -42,12 +42,14 @@ var driver_factor: float = 1.0
 var context: StringName = &"nh_rural"
 
 
+## Real-world vehicle envelope of the class (KitDims), so following gaps,
+## overtaking clearances and physics boxes match the drawn kit meshes.
 func length() -> float:
-	return float(PARAMS[cls]["len"])
+	return KitDims.traffic_dims(cls).z
 
 
 func width() -> float:
-	return float(PARAMS[cls]["w"])
+	return KitDims.traffic_dims(cls).x
 
 
 func param(key: String) -> float:

@@ -74,6 +74,11 @@ static func seed_of(text: String) -> int:
 	return text.hash() & 0x7fffffff
 
 
+## Stream seed for a stable id under this world's fixed gen seed (WorldData).
+func _seed(text: String) -> int:
+	return seed_of(text) ^ WorldData.seed_salt(data.gen_seed())
+
+
 func _add_node(key: StringName, pos: Vector2, kind: StringName, place_id: StringName = &"") -> RoadNode:
 	if net.node_by_key.has(key):
 		return net.node_by_key[key]
@@ -192,7 +197,7 @@ func _build_corridor_protos() -> void:
 				var foot: RoadNode = na if eb > ea else nb
 				if crest.kind == &"waypoint":
 					crest.height = maxf(crest.height, foot.height + data.projection.game_height(absf(eb - ea)))
-			var seed_value: int = seed_of("%s/%d" % [cid, li])
+			var seed_value: int = _seed("%s/%d" % [cid, li])
 			var pts: PackedVector2Array
 			if ghat != &"" and ghats.has(String(ghat)):
 				pts = _ghat_curve(na, nb, ghats[String(ghat)], seed_value, parallel)
@@ -360,7 +365,7 @@ func _build_local_protos() -> void:
 			elif int(pr["b"]) == centre.id:
 				var pts2: PackedVector2Array = pr["pts"]
 				used.append((pts2[maxi(pts2.size() - 21, 0)] - centre.pos).angle())
-		var seed_value: int = seed_of("local/%s" % id)
+		var seed_value: int = _seed("local/%s" % id)
 		var count: int = int(spec["radials"])
 		var made: int = 0
 		for k: int in count * 3:
@@ -409,7 +414,7 @@ func _build_local_protos() -> void:
 		var pts: PackedVector2Array = pr["pts"]
 		var cum: PackedFloat32Array = _cum(pts)
 		var length: float = cum[cum.size() - 1]
-		var seed_value: int = seed_of("village/%s/%d" % [pr["corridor"], pr["leg"]])
+		var seed_value: int = _seed("village/%s/%d" % [pr["corridor"], pr["leg"]])
 		var s: float = VILLAGE_SPACING * (0.35 + 0.3 * absf(noise1(seed_value, 1)))
 		var side: float = 1.0 if noise1(seed_value, 2) > 0.0 else -1.0
 		var k: int = 0

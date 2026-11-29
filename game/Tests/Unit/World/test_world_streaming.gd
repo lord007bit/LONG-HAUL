@@ -70,6 +70,29 @@ func test_town_tile_has_building_occluders() -> void:
 	assert_true(absf(local.x) < half.x and absf(local.y) < half.y and absf(local.z) < half.z)
 
 
+## Real-scale collision (user requirement 2026-11-29): tree trunks and every
+## building collider (main mass + stair/awning details) are in the tile.
+func test_trees_and_buildings_collide_at_real_scale() -> void:
+	var r: Dictionary = _build(_home)
+	var wt: WorldTile = WorldTile.new()
+	wt.setup(r, _kit)
+	add_child_autofree(wt)
+	wt.build_all()
+	var trees: Array = r["vegetation"]["trees"]
+	var trunks: StaticBody3D = wt.get_node_or_null("TreeTrunks") as StaticBody3D
+	assert_not_null(trunks, "tree trunk colliders")
+	if trunks != null:
+		assert_eq(trunks.get_child_count(), trees.size(), "one trunk per tree")
+		var cs: CollisionShape3D = trunks.get_child(0) as CollisionShape3D
+		var sc: float = (trees[0] as Transform3D).basis.get_scale().y
+		assert_almost_eq((cs.shape as CylinderShape3D).radius, KitDims.NEEM_TRUNK_RADIUS * sc, 0.001)
+	var b: StaticBody3D = wt.get_node_or_null("Buildings") as StaticBody3D
+	var n_buildings: int = (r["buildings"]["houses"] as Array).size() + (r["buildings"]["shops"] as Array).size()
+	assert_not_null(b)
+	if b != null:
+		assert_eq(b.get_child_count(), n_buildings * 2, "main mass + detail collider per building")
+
+
 func test_every_poi_kind_has_a_blockout() -> void:
 	var kinds: Dictionary = {}
 	for poi: RoadPoi in _net.pois:
