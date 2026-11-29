@@ -94,15 +94,36 @@ static func settle(world: SimWorld, c: Contract, report: Dictionary) -> Dictiona
 		early = float(s["early_bonus_max"]) * clampf(left_h / (c.deadline_h * 0.25), 0.0, 1.0)
 	var late: float = minf(late_h * float(s["late_penalty_per_h"]), float(s["late_penalty_cap"]))
 	var damage: float = clampf(float(report.get("damage", 0.0)) * RpgRules.effect(p, "cargo_damage_mul"), 0.0, 1.0)
+	# Cold Chain: reefer loads tolerate temperature excursions better.
+	if c.cargo_class == &"reefer":
+		damage /= 1.0 + float(s["reefer_tolerance_per_point"]) * RpgRules.effect(p, "reefer_tolerance_add")
+	# Insurance pays back most of the damage deduction.
+	var damage_cut: float = damage * (1.0 - float(s["insurance_cover"])) if c.insured else damage
 	var dock: float = 0.0
 	if bool(report.get("docked", false)):
 		dock = RpgRules.effect(p, "dock_bonus_add")
-	var base: float = float(c.reward) * (1.0 + early - late + dock) * (1.0 - damage)
+	var base: float = float(c.reward) * (1.0 + early - late + dock) * (1.0 - damage_cut)
 	var tolls: int = int(report.get("tolls_paid", 0)) if c.toll_reimbursed else 0
 	var pay: int = int(roundf(base / 100.0)) * 100 + tolls
 	return {"payment": maxi(pay, 0), "early": snappedf(early, 0.0001), "late": snappedf(late, 0.0001),
 		"late_h": snappedf(late_h, 0.01), "damage": snappedf(damage, 0.0001), "dock": dock, "tolls": tolls,
 		"on_time": late_h <= 0.0}
+
+
+## Cargo insurance premium (paise): value x rate x insurance_mul.
+static func insurance_premium(world: SimWorld, c: Contract) -> int:
+	var value_inr: float = float(TruckCatalog.shared().cargo(c.cargo).get("value_inr_per_t", 0)) * float(c.weight_kg) / 1000.0
+	return int(roundf(value_inr * 100.0 * float(cd().contracts["scoring"]["insurance_premium"]) * RpgRules.effect(world.profile, "insurance_mul")))
+
+
+## The physical load for a contract (open world): cargo data, the agreed
+## mass and the deck of the truck's body or trailer; Heavy Loads raises the
+## securing rating.
+static func cargo_load(world: SimWorld, c: Contract, deck_length_m: float, deck_width_m: float, body: Dictionary = {}) -> CargoLoad:
+	var cat: TruckCatalog = TruckCatalog.shared()
+	var l: CargoLoad = CargoLoad.from_data(cat.cargo(c.cargo), float(c.loaded_kg if c.loaded_kg > 0 else c.weight_kg), deck_length_m, deck_width_m, body)
+	l.securing_g *= RpgRules.effect(world.profile, "securing_mul")
+	return l
 
 
 ## XP difficulty: product of tag difficulties, capped at 3.

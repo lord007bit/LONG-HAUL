@@ -103,6 +103,14 @@ class AcceptContract extends SimCommand:
 		world.contracts.active[c.id] = c
 		world.economy.take_output(c.origin, c.cargo, float(c.weight_kg) / 1000.0)
 		world.profile.background_locked = true
+		# High-value loads must be insured (premium on cargo value; the
+		# Defensive Driving skill lowers it). Overdraft allowed, like tolls.
+		if bool(ContractCommands.cd().tag(&"high_value").get("insurance_required", false)) and c.has_tag(&"high_value"):
+			c.insured = true
+			c.insurance_paid = ContractRules.insurance_premium(world, c)
+			if c.insurance_paid > 0:
+				world.ledger.post(&"insurance", &"cash", c.insurance_paid, c.id, world.clock.game_seconds, &"FIN_MEMO_CARGO_INSURANCE",
+					{"customer": c.customer(), "truck": c.truck})
 		var events: Array[SimEvent] = [SimEvent.new(&"contract_accepted", world.clock.game_seconds,
 			{"contract": String(c.id), "origin": String(c.origin_place), "dest": String(c.dest_place), "reward": c.reward,
 			"deadline_at": c.deadline_at})]
@@ -245,7 +253,7 @@ class PickUpCargo extends SimCommand:
 		c.picked_at = world.clock.game_seconds
 		var visit: Array[SimEvent] = ContractCommands._move_truck(world, c.truck, place, c.origin)
 		c.loaded_kg = c.weight_kg
-		var minutes: int = int((ContractGenerator.loading_hours(c.cargo, c.cargo_class) + c.wait_h) * 60.0)
+		var minutes: int = ContractCommands.loading_minutes(world, c)
 		var ev: Array[SimEvent] = [SimEvent.new(&"cargo_loaded", world.clock.game_seconds,
 			{"contract": String(c.id), "cargo": String(c.cargo), "kg": c.loaded_kg, "minutes": minutes,
 			"trailer": String(ContractRules.trailer_for(c)) if c.vclass == &"tractor" or c.cargo_class == &"odc" else ""})]
@@ -274,7 +282,7 @@ class DropAtStop extends SimCommand:
 		if c.state != Contract.IN_TRANSIT or not c.drops.has(place) or c.drops_done.has(place):
 			return SimResult.failure(&"ERR_CON_WRONG_PLACE", {"place": {"key": ContractCommands.place_key(place)}})
 		var next: StringName = ContractCommands.next_drop(c)
-		if place != next and not RpgRules.has_flag(world.profile, "unlock_free_order"):
+		if not ContractCommands.drop_order_ok(world.profile, c, place):
 			return SimResult.failure(&"ERR_CON_DROP_ORDER", {"place": {"key": ContractCommands.place_key(next)}})
 		c.drops_done.append(place)
 		var visit: Array[SimEvent] = ContractCommands._move_truck(world, c.truck, place)
@@ -440,6 +448,20 @@ static func complete(world: SimWorld, c: Contract, report: Dictionary) -> Array[
 		"origin": String(c.origin), "origin_tag": _origin_tag(c), "dest": String(c.dest), "econ_km": c.econ_km})]
 	events.append_array(RpgRules.add_xp(world, int(xp["xp"]), &"delivery"))
 	return events
+
+
+## Minutes at the shipper: gate queue plus loading (Project Cargo halves
+## ODC loading).
+static func loading_minutes(world: SimWorld, c: Contract) -> int:
+	var load_h: float = ContractGenerator.loading_hours(c.cargo, c.cargo_class)
+	if c.cargo_class == &"odc":
+		load_h *= RpgRules.effect(world.profile, "odc_loading_mul")
+	return int((load_h + c.wait_h) * 60.0)
+
+
+## Drops go in route order unless Multi-Stop 2 (unlock_free_order).
+static func drop_order_ok(p: RpgProfile, c: Contract, place: StringName) -> bool:
+	return place == next_drop(c) or RpgRules.has_flag(p, "unlock_free_order")
 
 
 static func _origin_tag(c: Contract) -> String:

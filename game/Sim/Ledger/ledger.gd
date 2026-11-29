@@ -23,6 +23,7 @@ const DEFAULT_ACCOUNTS: Array[Dictionary] = [
 	{"id": &"interest", "type": AccountType.EXPENSE, "name_key": &"FIN_ACCOUNT_INTEREST"},
 	{"id": &"food_rest", "type": AccountType.EXPENSE, "name_key": &"FIN_ACCOUNT_FOOD_REST"},
 	{"id": &"fines", "type": AccountType.EXPENSE, "name_key": &"FIN_ACCOUNT_FINES"},
+	{"id": &"insurance", "type": AccountType.EXPENSE, "name_key": &"FIN_ACCOUNT_INSURANCE"},
 	# Stage 3: truck ownership.
 	{"id": &"depreciation", "type": AccountType.EXPENSE, "name_key": &"FIN_ACCOUNT_DEPRECIATION"},
 	{"id": &"customisation", "type": AccountType.EXPENSE, "name_key": &"FIN_ACCOUNT_CUSTOMISATION"},

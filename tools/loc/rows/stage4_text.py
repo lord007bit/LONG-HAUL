@@ -131,3 +131,54 @@ ROWS += [
     ("CARGO_PARCELS", "Parcels", C, "neutral", 24),
     ("CARGO_GRAPES", "Grapes", C, "neutral", 24),
 ]
+
+ROWS += [
+    ("FIN_ACCOUNT_INSURANCE", "Insurance", "Ledger account name", "neutral", 24),
+    ("FIN_MEMO_CARGO_INSURANCE", "Cargo insurance", "Ledger memo", "neutral", 32),
+]
+
+# Driving aids (DriveAids readouts on the driving HUD).
+ROWS += [
+    ("HUD_AID_BRAKE", "Brakes {celsius} °C (fade {fade} °C)", "HUD aid: brake temperature gauge; {celsius}/{fade} integers", "neutral", 36),
+    ("HUD_AID_ECO_IN", "Eco band {lo}-{hi} rpm", "HUD aid: engine speed inside economy band; rpm integers", "neutral", 32),
+    ("HUD_AID_ECO_LOW", "Below eco band: shift down", "HUD aid: engine speed below economy band", "neutral", 32),
+    ("HUD_AID_ECO_HIGH", "Above eco band: shift up", "HUD aid: engine speed above economy band", "neutral", 32),
+    ("HUD_AID_ROLLOVER", "Roll risk {percent}%", "HUD aid: rollover risk as percentage of limit", "neutral", 24),
+    ("HUD_AID_OFFTRACK", "Trailer cut-in {deg}°", "HUD aid: trailer articulation angle in degrees", "neutral", 28),
+    ("HUD_AID_HAZARD_FOG", "Fog ahead: {metres} m visibility", "HUD aid: hazard cue for fog; {metres} integer", "neutral", 36),
+    ("HUD_AID_HAZARD_WET", "Wet road: longer braking", "HUD aid: hazard cue in rain", "neutral", 32),
+    ("HUD_AID_HAZARD_NIGHT", "Night: watch for unlit vehicles", "HUD aid: hazard cue at night", "neutral", 36),
+    ("HUD_AID_HAZARD_CLEAR", "Road clear", "HUD aid: no hazard cue", "neutral", 24),
+    ("HUD_AID_REVERSE", "Rear swings {side} ({deg}°)", "HUD aid: reversing path; {side} is a direction word", "neutral", 32),
+    ("HUD_AID_SIDE_STRAIGHT", "straight", "Direction word inside HUD_AID_REVERSE", "neutral", 12),
+    ("HUD_AID_SIDE_LEFT", "left", "Direction word inside HUD_AID_REVERSE", "neutral", 12),
+    ("HUD_AID_SIDE_RIGHT", "right", "Direction word inside HUD_AID_REVERSE", "neutral", 12),
+    ("HUD_AID_COUPLED", "Trailer coupled", "HUD aid: coupling status", "neutral", 24),
+    ("HUD_AID_UNCOUPLED", "Trailer not coupled", "HUD aid: coupling status warning", "neutral", 24),
+    ("HUD_AID_DIFF_ON", "Diff lock on", "HUD aid: differential lock engaged", "neutral", 24),
+    ("HUD_AID_DIFF_ADVISE", "Loose surface: engage diff lock", "HUD aid: advice to lock the differential", "neutral", 36),
+    ("HUD_AID_DIFF_OK", "Diff lock not needed", "HUD aid: no differential lock needed", "neutral", 28),
+    ("HUD_AID_SLOSH", "Tank surge {percent}%", "HUD aid: liquid slosh as percentage of limit", "neutral", 24),
+    ("HUD_AID_ENVELOPE", "Load envelope {width} m × {height} m", "HUD aid: oversize load dimensions; decimals", "neutral", 36),
+    ("HUD_AID_SMOOTH", "Smoothness {percent}%", "HUD aid: driving smoothness for fragile cargo", "neutral", 24),
+]
+
+# Garage planning rows (Financial / Maintenance Planning skills).
+ROWS += [
+    ("GAR_VALUE_DAYS", "{value} days", "Duration in game days; {value} integer", "neutral", 16),
+    ("GAR_PLAN_EMI_IN", "Next EMI in", "Garage planning row label (Financial Planning skill)", "neutral", 24),
+    ("GAR_PLAN_CASH_AFTER_EMI", "Cash after next EMI", "Garage planning row label; value is money, may be negative", "neutral", 28),
+    ("GAR_PLAN_NEXT_SERVICE", "Next service", "Garage planning row label (Maintenance Planning skill)", "neutral", 24),
+    ("GAR_PLAN_SERVICE_IN", "{part} in {km} km", "Garage planning value; {part} is a component name, {km} integer (negative = overdue)", "neutral", 32),
+]
+
+# Route planner modes on contract detail (Route Planning skill).
+ROWS += [
+    ("CON_ROUTE_FASTEST", "Fastest route", "Contract detail row label", "neutral", 24),
+    ("CON_ROUTE_SHORTEST", "Shortest route", "Contract detail row label", "neutral", 24),
+    ("CON_VALUE_ROUTE", "{km} km, {hours} h", "Route summary; {km} integer, {hours} decimal", "neutral", 20),
+]
+
+ROWS += [
+    ("RPG_EFFECT_LATER_STAGE", "(active from Stage {stage})", "Suffix on a skill effect line whose system arrives in a later stage; {stage} integer", "neutral", 28),
+]

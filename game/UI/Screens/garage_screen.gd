@@ -114,6 +114,7 @@ func refresh() -> void:
 	var s: TruckSpec = t.build_spec(cat)
 	FleetUi.add_rows(spec_rows, FleetViews.spec_rows(cat, t.model, s))
 	FleetUi.add_rows(own_rows, FleetViews.ownership_rows(w, cat, t))
+	FleetUi.add_rows(own_rows, FleetViews.planner_rows(w, cat, t))
 	for c: Dictionary in FleetViews.condition_rows(cat, t):
 		var m: ProgressMeter = ProgressMeter.create(StringName(c["key"]), 100.0)
 		m.custom_minimum_size = Vector2(220, 0)

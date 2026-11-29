@@ -56,6 +56,10 @@ var surface_default: StringName = &"asphalt_dry"
 var ambient_c: float = 30.0
 var wind_ms: Vector3 = Vector3.ZERO
 var speed_limit_kmh: float = 0.0             # speed limiter upgrade (0 = none)
+## Brake Master 2: the exhaust brake (retarder stage 1) blends in while the
+## service brake is pressed, if the driver has not selected a stage.
+var exhaust_blend: bool = false
+var _blend_active: bool = false
 ## Steering-wheel input (or a scripted driver): `controls.steer` maps
 ## straight to the lock fraction, without the keyboard/gamepad speed filter.
 var analog_steer: bool = false
@@ -235,6 +239,17 @@ func speed_ms() -> float:
 	return global_transform.basis.z.dot(linear_velocity)
 
 
+func _blend_exhaust() -> void:
+	if not exhaust_blend:
+		return
+	if controls.brake > 0.2 and retarder.stage == 0 and retarder.max_stage() > 0:
+		retarder.set_stage(1)
+		_blend_active = true
+	elif _blend_active and controls.brake <= 0.05:
+		retarder.set_stage(0)
+		_blend_active = false
+
+
 func _consume_controls(fwd_speed: float) -> void:
 	if controls.shift_up_requested:
 		controls.shift_up_requested = false
@@ -245,6 +260,8 @@ func _consume_controls(fwd_speed: float) -> void:
 	if controls.retarder_delta != 0:
 		retarder.set_stage(retarder.stage + controls.retarder_delta)
 		controls.retarder_delta = 0
+		_blend_active = false
+	_blend_exhaust()
 	if controls.parking_toggle_requested:
 		controls.parking_toggle_requested = false
 		air.parking_applied = not air.parking_applied
@@ -602,7 +619,9 @@ func telemetry() -> Dictionary:
 		"articulation_deg": rad_to_deg(articulation_rad()), "coupled": trailer != null, "abs": spec.has_abs,
 		"cargo_damage": cargo.damage if cargo != null else 0.0, "steer_deg": rad_to_deg(steer_angle),
 		"odometer_km": condition.odometer_km, "auto_shift": powertrain.auto_shift, "warnings": warnings,
-		"mass_kg": spec.total_mass(), "wheel_locked": rig.any_locked()}
+		"mass_kg": spec.total_mass(), "wheel_locked": rig.any_locked(),
+		"lateral_g": _body_accel.x / 9.81, "long_g": _body_accel.z / 9.81,
+		"fade_start_c": rig.wheels[0].brake.fade_start_c if not rig.wheels.is_empty() else 250.0}
 
 
 ## Driver's eye point in the truck's local frame (cockpit camera).

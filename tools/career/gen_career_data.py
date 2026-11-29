@@ -56,7 +56,7 @@ for aid, name, desc in ATTRS:
 BACKGROUNDS = [
     ("khalasi", "Khalasi se Driver", "Years as a khalasi (helper) on a long-haul truck before getting a licence.",
      [3, 3, 1, 1, 3, 1], {"puncture_time_mul": 0.75, "mentor_known": 1},
-     "Puncture changes 25 % faster; you already know the mentor."),
+     "Puncture changes 25 % faster; Anwar, your mentor, services your truck 10 % cheaper."),
     ("shetkari", "Shetkari Kutumb", "Grew up on a Marathwada farm; knows the mandis and the traders.",
      [2, 3, 2, 2, 2, 1], {"mandi_pay_mul": 1.05, "extra_contact": 1},
      "Better offers at APMC mandis; one extra customer contact."),
@@ -205,7 +205,7 @@ NODES = [
     ("logistics", "time_critical", "Time-Critical Freight", "Express contracts; one deadline extension per contract.", 2, 2, {"logistics": 6},
      {"unlock_express": [1, 1], "extensions_add": [0, 1]}, 4),
     ("logistics", "logistics_optimization", "Logistics Optimization", "Part-load offers; fleet empty km lower.", 2, 2, {},
-     {"unlock_part_load": [1, 1], "fleet_empty_km_mul": [0.9, 0.8]}, 5),
+     {"unlock_part_load": [1, 1], "fleet_empty_km_mul": [0.9, 0.8]}, 4),
     ("logistics", "customer_management", "Customer Management", "Two more recurring slots; trust decays half as fast.", 1, 3, {},
      {"recurring_slots_add": [2], "rel_decay_mul": [0.5]}, 4),
 
@@ -284,7 +284,7 @@ EFFECT_TEXT = {
     "odc_loading_mul": "ODC permit and loading time {value}", "diy_quality_add": "DIY repair quality {value}",
     "depot_workshop_tier_add": "Depot workshop tier {value} (business stage)", "fleet_route_eff_mul": "Fleet route efficiency {value} (business stage)",
     "agri_season_pay_mul": "In-season agricultural pay {value}", "mandi_pay_mul": "APMC mandi pay {value}",
-    "mentor_known": "You already know the mentor", "extra_contact": "One extra customer contact",
+    "mentor_known": "Mentor's discount: full service 10 % cheaper", "extra_contact": "One extra customer contact",
 }
 for eid, en in EFFECT_TEXT.items():
     row(f"RPG_EFFECT_{eid.upper()}", en, "Skill effect line in a tooltip; {value} is a signed percentage or number", max_len=70)
@@ -470,6 +470,7 @@ TAGS = [
     ("overload", "Overloaded (broker)", 1, "", {"chance": 0.06, "weight": [1.15, 1.3], "pay_mul": 1.2, "difficulty": 1.0}),
     ("ghat_heavy", "Heavy ghat run", 2, "cert_ghat", {"min_kg": 16000, "difficulty": 1.3, "pay_mul": 1.1}),
     ("story", "Story", 1, "", {"difficulty": 1.0}),
+    ("pharma", "Pharma cold chain", 3, "unlock_pharma", {"chance": 0.3, "difficulty": 1.4, "pay_mul": 1.4}),
 ]
 tags = []
 for tid, name, tier, gate, extra in TAGS:
@@ -489,7 +490,8 @@ contracts = {
     "round_inr": 50, "toll_reimbursed_chance": 0.3, "min_deadline_h": 4,
     "max_drops_base": 1, "max_active_base": 1, "extensions_base": 0, "extension_hours_frac": 0.25,
     "scoring": {"early_bonus_max": 0.05, "late_penalty_per_h": 0.10, "late_penalty_cap": 0.5, "reject_after_late_h": 8.0,
-                "damage_threshold": 0.10, "insurance_cover": 0.8, "insurance_premium": 0.003},
+                "damage_threshold": 0.10, "insurance_cover": 0.8, "insurance_premium": 0.003,
+                "reefer_tolerance_per_point": 0.25},
     "cancel_fee": 0.10,
     "negotiation": {"safe_fraction": 0.5, "max_ask": 0.3},
     "overload": {"tolerance": 0.05, "fine_inr": 20000, "fine_per_tonne_inr": 2000},

@@ -13,6 +13,9 @@ const SCENE: String = "res://UI/Screens/driving_hud.tscn"
 @export var brake_row: KeyValueRow
 @export var model_row: KeyValueRow
 @export var hint: LocLabel
+## Skill-unlocked driving aids (DriveAids readouts), one badge per aid.
+@export var aids_box: VBoxContainer
+var _aid_ids: Array[String] = []
 
 
 static func create() -> DrivingHud:
@@ -27,3 +30,21 @@ func show_telemetry(t: Dictionary, model_key: StringName) -> void:
 	surface_row.set_value(StringName("HUD_SURFACE_" + String(t["surface"]).to_upper()))
 	brake_row.set_value(&"FMT_CELSIUS_VALUE", {"celsius": int(t["brake_temp_c"])})
 	model_row.set_value(model_key)
+
+
+## Shows DriveAids.readouts(): rebuilds the badges only when the set of
+## aids changes, otherwise updates them in place (called every frame).
+func show_aids(readouts: Array[Dictionary]) -> void:
+	var ids: Array[String] = []
+	for r: Dictionary in readouts:
+		ids.append(String(r["id"]))
+	if ids != _aid_ids:
+		_aid_ids = ids
+		FleetUi.clear(aids_box)
+		for r: Dictionary in readouts:
+			aids_box.add_child(StatusBadge.create())
+	aids_box.visible = not readouts.is_empty()
+	for i: int in readouts.size():
+		var r: Dictionary = readouts[i]
+		(aids_box.get_child(i) as StatusBadge).set_status(StatusBadge.Status.WARN if bool(r["warn"]) else StatusBadge.Status.OK,
+			StringName(r["key"]), r["args"])

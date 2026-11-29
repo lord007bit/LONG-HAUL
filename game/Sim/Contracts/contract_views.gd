@@ -94,6 +94,13 @@ static func detail(world: SimWorld, c: Contract) -> Dictionary:
 		{"label_key": &"CON_DETAIL_XP", "value_key": &"UI_COMMON_INT_VALUE", "args": {"value": int(e["xp"])}},
 		{"label_key": &"CON_DETAIL_RELATIONSHIP", "value_key": &"UI_COMMON_INT_VALUE", "args": {"value": roundi(world.profile.customer_rel(c.customer()))}},
 	]
+	var modes: Array[StringName] = DriveAids.planner_modes(world.profile)
+	if modes.size() > 1:
+		for m: StringName in modes:
+			var r: RoadRoute = ContractRoutes.route(c.origin_place, c.dest_place, m)
+			if r != null and r.found:
+				rows.append({"label_key": StringName("CON_ROUTE_" + String(m).to_upper()), "value_key": &"CON_VALUE_ROUTE",
+					"args": {"km": roundi(r.real_km), "hours": "%.1f" % r.hours}})
 	var stops: Array[StringName] = []
 	for d: StringName in c.drops:
 		stops.append(place_key(d))

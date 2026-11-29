@@ -99,7 +99,8 @@ static func node_detail(world: SimWorld, id: StringName) -> Dictionary:
 		var vals: Array = e[eid]
 		lines.append({"key": StringName("RPG_EFFECT_" + eid.to_upper()),
 			"now": effect_arg(eid, float(vals[r - 1])) if r > 0 else {},
-			"next": effect_arg(eid, float(vals[r])) if r < vals.size() else {}})
+			"next": effect_arg(eid, float(vals[r])) if r < vals.size() else {},
+			"later_stage": int(RpgRules.LATER_STAGE_EFFECTS.get(eid, 0))})
 	return {"id": id, "name_key": StringName(n["name_key"]), "desc_key": StringName(n["desc_key"]), "rank": r,
 		"max_rank": int(n["ranks"]), "state": int(st["state"]), "reason_key": st["reason_key"], "reason_args": st["args"],
 		"stage": int(n.get("stage", RpgRules.LIVE_STAGE)), "effects": lines, "can_allocate": RpgRules.allocate_problem(p, id).is_empty()}
@@ -110,15 +111,15 @@ static func node_detail(world: SimWorld, id: StringName) -> Dictionary:
 static func effect_arg(eid: String, v: float) -> Dictionary:
 	if eid.ends_with("_mul"):
 		var pct: int = roundi((v - 1.0) * 100.0)
-		return {"value": {"key": "RPG_FMT_PERCENT", "args": {"value": ("+" if pct > 0 else "") + str(pct)}}}
+		return {"value": {"key": &"RPG_FMT_PERCENT", "args": {"value": ("+" if pct > 0 else "") + str(pct)}}}
 	if eid.contains("_add"):
 		var shown: float = v * 100.0 if eid == "dock_bonus_add" or eid == "negotiation_window_add" or eid == "diy_quality_add" else v
 		var txt: String = str(roundi(shown)) if absf(shown - roundf(shown)) < 0.01 else "%.1f" % shown
 		if eid == "loan_apr_add_bp":
 			txt = "%.1f" % (v / 100.0)
-			return {"value": {"key": "RPG_FMT_PERCENT_POINTS", "args": {"value": ("+" if v > 0 else "") + txt}}}
+			return {"value": {"key": &"RPG_FMT_PERCENT_POINTS", "args": {"value": ("+" if v > 0 else "") + txt}}}
 		var pct_kind: bool = eid == "dock_bonus_add" or eid == "negotiation_window_add" or eid == "diy_quality_add"
-		return {"value": {"key": "RPG_FMT_PERCENT" if pct_kind else "RPG_FMT_NUMBER", "args": {"value": ("+" if v > 0 else "") + txt}}}
+		return {"value": {"key": &"RPG_FMT_PERCENT" if pct_kind else &"RPG_FMT_NUMBER", "args": {"value": ("+" if v > 0 else "") + txt}}}
 	return {}
 
 

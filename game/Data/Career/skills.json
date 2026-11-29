@@ -543,7 +543,7 @@
    "ranks": 2,
    "tier": 2,
    "attr_min": {},
-   "stage": 5,
+   "stage": 4,
    "name_key": "RPG_SKILL_LOGISTICS_OPTIMIZATION",
    "desc_key": "RPG_SKILL_LOGISTICS_OPTIMIZATION_DESC",
    "pos": [

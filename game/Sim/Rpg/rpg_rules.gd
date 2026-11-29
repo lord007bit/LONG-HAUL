@@ -8,6 +8,10 @@ extends RefCounted
 ## later stage ("stage": 5 in skills.json) are shown but cannot be learned yet,
 ## so no skill point is ever spent on a node without an observable effect.
 const LIVE_STAGE: int = 4
+## Effects of live (Stage 4) nodes that act on systems built in a later
+## stage (fleet drivers, depots). Shown in tooltips as "from Stage N"; the
+## node's other effects work now. Nodes whose stage > LIVE_STAGE are locked.
+const LATER_STAGE_EFFECTS: Dictionary = {"fleet_empty_km_mul": 5, "depot_workshop_tier_add": 5}
 
 enum NodeState { LOCKED, AVAILABLE, OWNED, MAXED }
 
@@ -214,7 +218,7 @@ static func specialisation_problem(p: RpgProfile, id: StringName) -> Dictionary:
 	if p.specialisations.has(id):
 		return {"key": &"ERR_RPG_SPEC_ALREADY", "args": {}}
 	if int(s.get("stage", LIVE_STAGE)) > LIVE_STAGE:
-		return {"key": &"ERR_RPG_SPEC_LOCKED", "args": {"reason": {"key": "RPG_SKILL_LOCK_LATER_STAGE", "args": {}}}}
+		return {"key": &"ERR_RPG_SPEC_LOCKED", "args": {"reason": {"key": &"RPG_SKILL_LOCK_LATER_STAGE", "args": {}}}}
 	var levels: Array = cd().progression["specialisation_levels"]
 	var allowed: int = 0
 	for l: Variant in levels:
@@ -222,10 +226,10 @@ static func specialisation_problem(p: RpgProfile, id: StringName) -> Dictionary:
 			allowed += 1
 	if p.specialisations.size() >= allowed:
 		var next: int = int(levels[mini(p.specialisations.size(), levels.size() - 1)])
-		return {"key": &"ERR_RPG_SPEC_LOCKED", "args": {"reason": {"key": "RPG_SKILL_LOCK_LEVEL", "args": {"level": next}}}}
+		return {"key": &"ERR_RPG_SPEC_LOCKED", "args": {"reason": {"key": &"RPG_SKILL_LOCK_LEVEL", "args": {"level": next}}}}
 	var tp: int = tree_points(p, StringName(s["tree"]))
 	if tp < int(s["tree_points"]):
-		return {"key": &"ERR_RPG_SPEC_LOCKED", "args": {"reason": {"key": "RPG_SKILL_LOCK_TREE_POINTS", "args": {"points": int(s["tree_points"]), "have": tp}}}}
+		return {"key": &"ERR_RPG_SPEC_LOCKED", "args": {"reason": {"key": &"RPG_SKILL_LOCK_TREE_POINTS", "args": {"points": int(s["tree_points"]), "have": tp}}}}
 	return {}
 
 

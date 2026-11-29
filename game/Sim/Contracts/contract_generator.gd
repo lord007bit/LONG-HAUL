@@ -161,6 +161,8 @@ static func _tags(world: SimWorld, c: Contract, ind: Dictionary, cdata: Dictiona
 			t.append(&"fragile")
 		&"reefer":
 			t.append(&"reefer")
+			if rng.next_float() < float(cd().tag(&"pharma")["chance"]):
+				t.append(&"pharma")
 		&"liquid":
 			t.append(&"tanker")
 		&"odc":

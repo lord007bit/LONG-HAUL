@@ -227,6 +227,15 @@
    "tier": 1,
    "gate": "",
    "difficulty": 1.0
+  },
+  {
+   "id": "pharma",
+   "name_key": "CON_TAG_PHARMA",
+   "tier": 3,
+   "gate": "unlock_pharma",
+   "chance": 0.3,
+   "difficulty": 1.4,
+   "pay_mul": 1.4
   }
  ],
  "board_target": 8,
@@ -275,7 +284,8 @@
   "reject_after_late_h": 8.0,
   "damage_threshold": 0.1,
   "insurance_cover": 0.8,
-  "insurance_premium": 0.003
+  "insurance_premium": 0.003,
+  "reefer_tolerance_per_point": 0.25
  },
  "cancel_fee": 0.1,
  "negotiation": {

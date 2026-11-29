@@ -85,10 +85,37 @@ func refresh_board(world: SimWorld, place: StringName) -> int:
 			c2.id = world.ids.allocate(&"contract")
 			kept.append(c2)
 			made += 1
+		made += _recurring_slots(world, kept, sources, rng)
 		made += _guarantee_fit(world, kept, sources, rng)
 		b["day"] = world.clock.day()
 	b["offers"] = kept
 	boards[place] = b
+	return made
+
+
+## Customer Management: extra board slots reserved for customers who trust
+## you (relationship >= the recurring threshold), best relationship first.
+func _recurring_slots(world: SimWorld, kept: Array, sources: Array[StringName], rng: SimRng) -> int:
+	var slots: int = int(RpgRules.effect(world.profile, "recurring_slots_add"))
+	if slots <= 0:
+		return 0
+	var min_rel: float = float(CareerData.shared().tag(&"recurring")["min_relationship"])
+	var trusted: Array = []
+	for s: StringName in sources:
+		var rel: float = world.profile.customer_rel(s)
+		if rel >= min_rel:
+			trusted.append([rel, String(s)])
+	trusted.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) > float(b[0]) or (float(a[0]) == float(b[0]) and String(a[1]) < String(b[1])))
+	var made: int = 0
+	for e: Array in trusted:
+		if made >= slots:
+			break
+		var c2: Contract = ContractGenerator.generate(world, StringName(e[1]), rng, true)
+		if c2 == null:
+			continue
+		c2.id = world.ids.allocate(&"contract")
+		kept.append(c2)
+		made += 1
 	return made
 
 

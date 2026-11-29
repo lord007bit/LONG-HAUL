@@ -92,6 +92,43 @@ static func ownership_rows(world: SimWorld, cat: TruckCatalog, t: FleetTruck) ->
 	return rows
 
 
+## Skill-unlocked planning rows on the garage screen. Financial Planning
+## (aid_cashflow): next EMI, days to it and cash left after it. Maintenance
+## Planning (aid_service_calendar): the next component service and the km
+## left to it. Empty without the skills.
+static func planner_rows(world: SimWorld, cat: TruckCatalog, t: FleetTruck) -> Array[Dictionary]:
+	var rows: Array[Dictionary] = []
+	if RpgRules.has_flag(world.profile, "aid_cashflow"):
+		var due: int = 0
+		for l: TruckLoan in world.fleet.loans.values():
+			due += l.emi_paise + l.arrears_paise
+		var days: int = SimClock.DAYS_PER_MONTH - world.clock.day() % SimClock.DAYS_PER_MONTH
+		rows.append({"label_key": &"GAR_PLAN_EMI_IN", "value_key": &"GAR_VALUE_DAYS", "args": {"value": days}})
+		rows.append({"label_key": &"GAR_PLAN_CASH_AFTER_EMI", "money": world.ledger.balance(&"cash") - due})
+	if RpgRules.has_flag(world.profile, "aid_service_calendar"):
+		var next: Dictionary = next_service(cat, t)
+		if next.is_empty():
+			rows.append({"label_key": &"GAR_PLAN_NEXT_SERVICE", "value_key": &"WSH_SERVICE_NONE", "args": {}})
+		else:
+			rows.append({"label_key": &"GAR_PLAN_NEXT_SERVICE", "value_key": &"GAR_PLAN_SERVICE_IN",
+				"args": {"part": {"key": String(next["key"])}, "km": int(next["km_left"])}})
+	return rows
+
+
+## The component whose service interval runs out first: {component, key,
+## km_left} (km_left <= 0 = overdue), or {} if none has an interval.
+static func next_service(cat: TruckCatalog, t: FleetTruck) -> Dictionary:
+	var best: Dictionary = {}
+	for c: StringName in VehicleCondition.COMPONENTS:
+		var interval: float = float(cat.component(c).get("service_km", 0))
+		if interval <= 0.0:
+			continue
+		var left: int = roundi(interval - float(t.condition.km_since_service.get(c, 0.0)))
+		if best.is_empty() or left < int(best["km_left"]):
+			best = {"component": c, "key": component_key(cat, c), "km_left": left}
+	return best
+
+
 ## Condition meters: [{component, key, percent, km_since, interval_km}].
 static func condition_rows(cat: TruckCatalog, t: FleetTruck) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []

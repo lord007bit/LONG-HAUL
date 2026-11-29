@@ -64,6 +64,9 @@ static func run(world: SimWorld, id: StringName) -> Dictionary:
 	_wait(world, int(ContractGenerator.loading_hours(c.cargo, c.cargo_class) * 3600.0), summary)
 	var u: float = rng.next_float()
 	var damage: float = float(DAMAGE_BASE.get(c.cargo_class, 0.01)) * u * u
+	# Better securing (Heavy Loads) means less shifting damage on rigid loads.
+	if c.cargo_class == &"secured_rigid" or c.cargo_class == &"odc":
+		damage /= RpgRules.effect(world.profile, "securing_mul")
 	var region: StringName = ContractRoutes.region_of(c.dest_place)
 	var report: Dictionary = {"damage": snappedf(damage, 0.0001), "tolls_paid": int(summary["tolls"]),
 		"docked": c.has_tag(&"precision"), "rain": world.weather.rain_intensity(region) > 0.0, "ghat_clean": true}

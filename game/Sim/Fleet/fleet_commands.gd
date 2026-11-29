@@ -301,8 +301,16 @@ class RepairComponent extends SimCommand:
 
 
 ## Full-service price after Maintenance Planning.
+## Khalasi background (mentor_known): Anwar, the mentor, services your
+## truck at a discount.
+const MENTOR_SERVICE_MUL: float = 0.9
+
+
 static func full_service_cost(world: SimWorld, cat: TruckCatalog, tier: int) -> int:
-	return int(roundf(float(FleetPricing.full_service_quote(cat, tier)) * RpgRules.effect(world.profile, "service_cost_mul") / 100.0)) * 100
+	var mul: float = RpgRules.effect(world.profile, "service_cost_mul")
+	if RpgRules.has_flag(world.profile, "mentor_known"):
+		mul *= MENTOR_SERVICE_MUL
+	return int(roundf(float(FleetPricing.full_service_quote(cat, tier)) * mul / 100.0)) * 100
 
 
 ## One-click full service: resets every service interval and freshens the
@@ -634,7 +642,7 @@ static func diy_hours(world: SimWorld, cat: TruckCatalog, component: StringName)
 static func diy_problem(world: SimWorld, component: StringName) -> Dictionary:
 	var p: RpgProfile = world.profile
 	if p.rank(&"repair_proficiency") <= 0:
-		return {"key": &"ERR_DIY_LOCKED", "args": {"skill": {"key": "RPG_SKILL_REPAIR_PROFICIENCY"}}}
+		return {"key": &"ERR_DIY_LOCKED", "args": {"skill": {"key": &"RPG_SKILL_REPAIR_PROFICIENCY"}}}
 	var need: int = int(FleetCommands._cat().component(component).get("diy_skill", 99))
 	var have: int = RpgRules.diy_level(p)
 	if have < need:
@@ -707,7 +715,7 @@ class DiyService extends SimCommand:
 		if bad != null:
 			return bad
 		if not RpgRules.has_flag(world.profile, "unlock_diy_service"):
-			return SimResult.failure(&"ERR_DIY_LOCKED", {"skill": {"key": "RPG_SKILL_ENGINE_KNOWLEDGE"}})
+			return SimResult.failure(&"ERR_DIY_LOCKED", {"skill": {"key": &"RPG_SKILL_ENGINE_KNOWLEDGE"}})
 		var cat: TruckCatalog = FleetCommands._cat()
 		var cost: int = int(cat.maintenance()["full_service_parts_inr"]) * 100
 		bad = FleetCommands._need_cash(world, cost)
@@ -745,7 +753,7 @@ class DiyInspect extends SimCommand:
 		if bad != null:
 			return bad
 		if not RpgRules.has_flag(world.profile, "aid_engine_diag"):
-			return SimResult.failure(&"ERR_DIY_LOCKED", {"skill": {"key": "RPG_SKILL_ENGINE_KNOWLEDGE"}})
+			return SimResult.failure(&"ERR_DIY_LOCKED", {"skill": {"key": &"RPG_SKILL_ENGINE_KNOWLEDGE"}})
 		var t: FleetTruck = world.fleet.truck(truck_id)
 		var rng: SimRng = world.rng.stream(&"workshop")
 		var noise: float = float(FleetCommands._cat().workshop_tier(2)["noise"])
@@ -780,7 +788,7 @@ class RoadsideFix extends SimCommand:
 		if bad != null:
 			return bad
 		if not RpgRules.has_flag(world.profile, "unlock_roadside_fix"):
-			return SimResult.failure(&"ERR_DIY_LOCKED", {"skill": {"key": "RPG_SKILL_ROADSIDE_RESCUE"}})
+			return SimResult.failure(&"ERR_DIY_LOCKED", {"skill": {"key": &"RPG_SKILL_ROADSIDE_RESCUE"}})
 		var t: FleetTruck = world.fleet.truck(truck_id)
 		if not t.condition.failures.has(component):
 			return SimResult.failure(&"ERR_DIY_NO_FAILURE")

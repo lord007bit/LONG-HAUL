@@ -49,6 +49,9 @@ var loaded_kg: int = 0
 ## Expected queue at the shipper's gate before loading (hours; longer when
 ## its stock is low). Part of the deadline; a time skip at pickup.
 var wait_h: float = 0.0
+## Cargo insurance bought at acceptance (high-value loads); premium paid.
+var insured: bool = false
+var insurance_paid: int = 0
 ## Settlement breakdown once completed / failed / cancelled.
 var result: Dictionary = {}
 
@@ -81,7 +84,7 @@ func serialize() -> Dictionary:
 		"ghat": ghat, "tags": tg, "tier": tier, "vclass": String(vclass), "reward": reward, "deadline_h": deadline_h,
 		"offered_at": offered_at, "expires_at": expires_at, "deadline_at": deadline_at, "toll_reimbursed": toll_reimbursed,
 		"negotiated": negotiated, "extensions": extensions, "truck": String(truck), "accepted_at": accepted_at,
-		"picked_at": picked_at, "delivered_at": delivered_at, "loaded_kg": loaded_kg, "wait_h": snappedf(wait_h, 0.01), "result": result.duplicate(true)}
+		"picked_at": picked_at, "delivered_at": delivered_at, "loaded_kg": loaded_kg, "wait_h": snappedf(wait_h, 0.01), "insured": insured, "insurance_paid": insurance_paid, "result": result.duplicate(true)}
 
 
 static func deserialize(d: Dictionary) -> Contract:
@@ -120,5 +123,7 @@ static func deserialize(d: Dictionary) -> Contract:
 	c.delivered_at = int(d.get("delivered_at", -1))
 	c.loaded_kg = int(d.get("loaded_kg", 0))
 	c.wait_h = float(d.get("wait_h", 0.0))
+	c.insured = bool(d.get("insured", false))
+	c.insurance_paid = int(d.get("insurance_paid", 0))
 	c.result = (d.get("result", {}) as Dictionary).duplicate(true)
 	return c

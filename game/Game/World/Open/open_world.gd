@@ -40,6 +40,8 @@ var spawn_game: Transform3D
 var region: StringName = &"marathwada"
 var route: RoadRoute = null
 var route_place: StringName = &""
+## Last town the truck entered (ArriveAt fires once per entry).
+var _last_town: StringName = &""
 var start_place: StringName = START_PLACE
 ## Theme for the HUD/map controls (the app's screen theme).
 var ui_theme: Theme = null
@@ -48,6 +50,8 @@ var worst_stream_usec: int = 0
 var frame_parts: Dictionary = {}
 var _data_task: int = -1
 var _env_timer: float = 0.0
+## DriveAids context (weather, cargo, eco band), refreshed with the environment.
+var _aid_ctx: Dictionary = {}
 var _headlights: Array[SpotLight3D] = []
 
 
@@ -225,6 +229,8 @@ func _play(delta: float) -> void:
 	var t2: int = Time.get_ticks_usec()
 	var t: Dictionary = truck.telemetry()
 	hud.show_telemetry(t, &"HUD_MODEL_CUSTOM_RIGID")
+	if SimHost.has_world():
+		hud.show_aids(DriveAids.readouts(SimHost.world.profile, t, _aid_ctx))
 	_env_timer += delta
 	var env: bool = _env_timer >= ENV_REFRESH
 	if env:
@@ -251,8 +257,18 @@ func _refresh_environment() -> void:
 		var night: bool = SkyController.is_night(sky.hour_f) or sky.visibility_m < 600.0
 		for l: SpotLight3D in _headlights:
 			l.visible = night
+		_aid_ctx = aid_context(w, region, night)
 	world_hud.show_world(world_view_model(g2, w))
 	_check_arrival(g2)
+
+
+## DriveAids context for the driven truck in the given region.
+func aid_context(w: SimWorld, p_region: StringName, night: bool) -> Dictionary:
+	var e: EngineModel = truck.spec.engine
+	return {"weather": w.weather.condition_id(p_region), "visibility_m": w.weather.visibility_m(p_region), "night": night,
+		"cargo_class": truck.cargo.cls if truck.cargo != null else &"", "tractor": truck.spec.is_tractor(),
+		"eco_rpm": DriveAids.eco_band(e.idle_rpm, e.redline_rpm),
+		"odc_dims": truck.cargo.odc_dims if truck.cargo != null else Vector3.ZERO}
 
 
 ## HUD view-model for a game-space position.
@@ -333,12 +349,27 @@ static func _nearest_on(s: RoadSegment, p: Vector2) -> Dictionary:
 
 
 func _check_arrival(g2: Vector2) -> void:
+	_check_town(g2)
 	if route_place == &"":
 		return
 	if (world_data.places[route_place]["pos"] as Vector2).distance_to(g2) < ARRIVE_RADIUS:
 		notify.emit(&"HUD_WORLD_ROUTE_ARRIVED", {"place": StringName(world_data.places[route_place]["name_key"])})
 		route = null
 		route_place = &""
+
+
+## Entering a town with a career truck: the wear so far is recorded and
+## FleetCommands.ArriveAt moves the truck there (location for job boards,
+## first-visit exploration XP).
+func _check_town(g2: Vector2) -> void:
+	var here: StringName = nearest_place(g2, ARRIVE_RADIUS)
+	if here == &"" or here == _last_town:
+		return
+	_last_town = here
+	if _driven_truck == &"" or not SimHost.has_world():
+		return
+	record_truck_use()
+	SimHost.execute(FleetCommands.ArriveAt.new(_driven_truck, here))
 
 
 ## Route + RoutePanel view-model from the player to a place (map provider).
@@ -429,6 +460,7 @@ func _career_truck() -> TruckBody:
 	body.paint = Color(ft.paint_hex(cat))
 	if s.has_meta(&"limiter_kmh"):
 		body.speed_limit_kmh = float(s.get_meta(&"limiter_kmh"))
+	body.exhaust_blend = DriveAids.exhaust_blend(SimHost.world.profile)
 	_driven_truck = ft.id
 	return body
 
