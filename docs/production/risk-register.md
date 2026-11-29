@@ -1,0 +1,30 @@
+# Risk Register
+
+**Status:** Living document (Stage 0 baseline, 2026-11-29). Likelihood (L) and Impact (I) are rated 1–5. Score = L×I. The owner is "Agent" (the development agent) unless the user is named.
+
+| ID | Risk | L | I | Score | Mitigation | Trigger / early warning | Owner |
+|---|---|---|---|---|---|---|---|
+| RK-01 | **Web platform visual ceiling.** three.js/WebGPU cannot reach the photoreal fidelity of UE5 (Nanite/Lumen); the game may feel less "AAA" | 4 | 3 | 12 | Art direction leans on lighting, atmosphere, density and authentic detail; hero-quality trucks; GPU benchmark gate at Stage 1; Godot 4.7 fallback documented (architecture §2) | Stage 1 visual target review fails with the user | Agent + User |
+| RK-02 | **No real GPU in the sandbox.** Performance can only be verified on user hardware | 5 | 3 | 15 | Built-in benchmark route + exportable perf report; CPU-side benchmarks in sandbox; no perf claims without measurements | User unable to run benchmarks | User |
+| RK-03 | **Scope and content density.** 6 regions, ≈430 game km, 60 industries, 11 trucks, 6 chapters is a very large content volume for a small team / agent | 5 | 5 | 25 | Fidelity tiers (world-geography §6); procedural kits; vertical slice per region; scope stated per stage; content checklists; no silent reduction (any cut requires user approval and is logged) | Stage 2 corridor production rate below plan | Agent + User |
+| RK-04 | **Physics realism vs. stability.** Custom truck model (Pacejka, leaf springs, fifth wheel) may be unstable or not fun at 240 Hz | 3 | 5 | 15 | Validation tests (vehicles-physics §9); start from Jolt's proven vehicle constraint and replace parts incrementally; tuning tools; deterministic replays | Jitter or explosions in tests; test drives feel floaty | Agent |
+| RK-05 | **Cultural misrepresentation.** Stereotypes, wrong languages or offensive depictions | 3 | 5 | 15 | Authenticity rules (authenticity §8); regional reviewers (D-9); language review per locale; content review gate before Stage 6 sign-off | Reviewer flags; community feedback | User (reviewers) + Agent |
+| RK-06 | **IP and licensing.** Real truck brands, logos, music, signage reproduction, asset licences, ODbL obligations | 3 | 5 | 15 | Fictional OEMs; compliance checklist; `THIRD_PARTY.md`; legal review before release; ODbL attribution | An unlicensed item found in audit | Agent + User |
+| RK-07 | **Tooling availability.** Blender/Godot binaries blocked; `bpy` needs Python 3.13; no git-lfs | 4 | 3 | 12 | Build Python 3.13 from source (Plan A); request allowlist (Plan B); author on user machine (Plan C); assets kept small; no LFS dependency | Stage 1 pipeline spike fails | Agent |
+| RK-08 | **CI availability unknown.** Actions permissions API returned 403 | 3 | 3 | 9 | Ask the user (open decision D-3); all tests also runnable locally in the sandbox | — | User |
+| RK-09 | **Geographic data quality.** OSM gaps, wrong road classes, DEM noise in ghats | 3 | 3 | 9 | Corridor-by-corridor validation against multiple sources; manual curation of ghats and junctions; data cache with versioning | Pipeline QA reports | Agent |
+| RK-10 | **Economy balance.** Exploits (infinite money), grind, or fleet income dwarfing driving | 4 | 4 | 16 | Balance simulator (`tools/balance`) with Monte-Carlo careers; invariants (ledger balance); anti-exploit tests; driving-value rules (business-economy §1) | Simulated career deviates > 25% from the pacing table | Agent |
+| RK-11 | **Fleet sim correctness vs. performance.** Macro sim drifts from physical trips, or costs too much CPU at 500 trucks | 3 | 4 | 12 | Parity tests (macro vs. driven trips); worker thread; per-segment event resolution; benchmarks | Parity tolerance exceeded | Agent |
+| RK-12 | **Browser storage limits / save loss.** IndexedDB eviction, private mode, quota | 3 | 4 | 12 | `navigator.storage.persist()`; A/B slots; journal; `.lhsave` export reminders; desktop wrapper option (D-2) | Quota errors in telemetry/logs | Agent |
+| RK-13 | **Streaming hitches** from tile decoding and GPU uploads | 3 | 4 | 12 | Worker decoding; time-sliced uploads; route look-ahead prefetch; hitch tests | Hitch > 50 ms in the corridor test | Agent |
+| RK-14 | **Fact drift.** Fuel prices, tolls, regulations change; some facts sourced from secondary/grade-C sites | 4 | 2 | 8 | "Calibrated fictional economy" label; data-driven values; periodic review; graded citations in the research log | Source update | Agent |
+| RK-15 | **Localisation cost and quality** for 3 launch languages + regional barks | 3 | 3 | 9 | ICU/i18n framework from Stage 1; professional or reviewer-verified translation; pseudo-localisation tests; font coverage tests | Text overflow / missing-glyph tests fail | User + Agent |
+| RK-16 | **Dependency churn.** three.js monthly releases, TypeScript 7 changes, WebGPU spec changes | 3 | 2 | 6 | Pin versions; upgrade windows per stage; adapter layer over renderer | Breaking changes in upgrades | Agent |
+| RK-17 | **Small-team asset production speed.** Trucks and building kits take time even with readymade bases | 4 | 4 | 16 | Kit-bashing, modular cabs and bodies, CC0 bases, procedural decals, re-use across regions with regional variants | Asset burn-down behind schedule | Agent + User |
+| RK-18 | **Web asset extraction.** Paid asset licences may forbid easily extractable distribution | 3 | 3 | 9 | Prefer original/CC0; check licence terms; encrypted/packed bundles as minimal protection where required | Licence review | Agent |
+| RK-19 | **Sensitive content.** Accidents, floods, protests, religion | 2 | 4 | 8 | Depict respectfully; no gore; neutral portrayal of protests; festival depictions reviewed | Reviewer flags | Agent + User |
+| RK-20 | **Context and continuity loss** across long multi-stage agent development | 3 | 3 | 9 | Docs as source of truth; stage reports; ADRs in `docs/technical/adr/`; tests encode decisions | Contradictions between docs and code | Agent |
+
+## Review cadence
+
+Updated at the end of every stage in the stage report, with new risks, closed risks and score changes.
