@@ -130,10 +130,10 @@ Skills are evaluated in Stage 1 and **adopted only if they demonstrably help**, 
 | `-navmesh` | Navigation mesh for depot yards and dhaba lots (on-foot areas) |
 | `-occ` / `-occonly` | Occluders for city blocks and walls (occlusion culling) |
 | `-noimp` | Exclude helper objects |
-| `-rigid`, `-vehicle`, `-wheel` | **Not used for trucks.** The trucks use a custom `RigidBody3D` architecture, not `VehicleBody3D` |
+| `-rigid`, `-vehicle`, `-wheel` | **Not used yet.** The vehicle-model choice is open (Stage 1 spike result and D-14); the validator rejects part names that end in `_wheel` etc., because `_teststr()` would treat them as these hints |
 | `-vcol`, `-alpha` | Material-hint usage evaluated in Stage 1 |
 
-**Preferred approach for production assets:** explicit per-node import options in the Advanced Import Settings (`generate/physics` = true + `physics/shape_type` ∈ Decompose Convex / Single Convex / Trimesh / Box / Sphere / Cylinder / Capsule / Automatic, verified enum). These are committed in `.import` files and are reviewable. Name hints are reserved for simple kit pieces. All behaviour is re-verified by a Stage 1 import probe (`tools/godot/probes/import_hints.gd`) before the convention is final.
+**Preferred approach for production assets:** explicit per-node import options in the Advanced Import Settings (`generate/physics` = true + `physics/shape_type` ∈ Decompose Convex / Single Convex / Trimesh / Box / Sphere / Cylinder / Capsule / Automatic, verified enum). These are committed in `.import` files and are reviewable. Name hints are reserved for simple kit pieces. **Stage 1 result:** behaviour verified at runtime by `game/Tests/Unit/Assets/test_import_hints.gd` (the planned `tools/godot/probes/` became GUT tests so they run on every `tools/test.sh`). Results are in §5.3.6.
 
 #### 5.3.3 Import settings (Godot side)
 
@@ -157,12 +157,41 @@ The validator records these and fails the asset when a budget in 5.2 is exceeded
 
 Indian truck cabs (per fictional OEM), interiors (RHD), chassis (by wheelbase), wheels and tyres (by size), bodies (half-body, high-side, tipper, container, tanker, reefer, car carrier), trailers, road segment kits (by road class and cross-section), highway infrastructure (barriers, signs, gantries, lamps), bridges, toll plazas, dhabas, fuel stations, industrial buildings, warehouses, village buildings (regional kits), props, vegetation (with impostor billboards), traffic vehicles and environmental objects.
 
+#### 5.3.6 Stage 1 pipeline verification (round trip)
+
+Round trip proven in the sandbox (bpy 5.3.0 → GLB → Godot 4.7.2 headless import):
+
+1. `tools/blender/export_glb.py --sample {milestone,truck_greybox,road_straight} <out.glb>` builds three scripted greybox assets and exports them with the §5.3 naming:
+   - `game/Assets/Probes/milestone/prop_milestone.glb` (prop; exercises every collision/nav/noimp hint);
+   - `game/Assets/Trucks/truck_lp1109/truck_lp1109.glb` (truck_exterior; 4 materials, 7 surfaces);
+   - `game/Assets/Roads/road_nh2lane_straight20/road_nh2lane_straight20.glb` (road_kit; `-colonly` proxy and a `surface` extra).
+2. `tools/blender/validate_asset.py --all game/Assets` implements the §5.3.4 gate: naming, per-category triangle/material/texture budgets, power-of-two textures, surfaces (draw-call estimate), collision shape count and convex vertex count, VRAM estimate. `tools/blender/test_validate_asset.py` proves it rejects 9 kinds of bad asset. Both run in `tools/test.sh`.
+3. `game/Tests/Unit/Assets/test_import_hints.gd` (9 tests) checks the imported scenes in Godot.
+
+**Verified import results (4.7.2, runtime):**
+
+| Item | Result |
+|---|---|
+| `-col` / `-convcol` | `MeshInstance3D` + `StaticBody3D` child with a trimesh / convex shape |
+| `-colonly` / `-convcolonly` | `StaticBody3D` only |
+| `-navmesh` / `-noimp` | `NavigationRegion3D` / node excluded |
+| Names | Hint suffixes are stripped; material names survive unchanged |
+| Axes | Blender −Y front, +Z up → Godot +Z front, +Y up |
+| Custom properties | Blender custom properties → glTF `extras` → Godot meta `"extras"` on the **visual `MeshInstance3D`, not on the generated `StaticBody3D`**. Gameplay lookups therefore go through `SurfaceTags.surface_of()` (`game/Game/World/surface_tags.gd`), which checks the collider and then its parent |
+
+**Not verified in Stage 1** (headless limits or not yet needed): `-occ`/`-occonly` (occlusion is a rendering feature), `-vcol`/`-alpha` visual effect, LOD reduction ratios (generated LODs need visual review), streaming-tile suitability (no tiles before Stage 2), real textures (the greybox samples have none; texture checks are proven by the negative tests).
+
+**Open points:**
+
+- **`road_kit` budget is an assumption.** §5.2 has no road-kit row; the validator uses the building-kit budget (8k triangles, 2 materials, 1024 px). To be confirmed with the user before Stage 2 road production.
+- **Milestone cap convex hull: 1,104 vertices** (above the 256-vertex warning). Deliberately kept: the probe asset exercises the warning path, and the validator reports it as a warning, not a failure. Production props must stay at or below 256 (use fewer segments or a primitive shape).
+
 **Blender availability (RK-07):**
 
 - `bpy` 5.3.0 needs Python 3.13 (the sandbox has 3.11, T3), and the Blender binary download from GitHub is blocked (T1).
-- **Plan A:** build CPython 3.13 from source (GitHub, allowed) and `pip install bpy`. Untested.
-- **Plan B:** an allow-list change for download.blender.org.
-- **Plan C:** author on the user's machine and commit the sources.
+- **Plan A (Stage 1: works).** CPython 3.13 built from source plus the `bpy` 5.3.0 wheel from PyPI. Missing system X11/GL libraries are replaced by link stubs (`tools/blender/build_x11_stubs.sh`), and `_ctypes` is built by `tools/blender/build_ctypes.sh`. Setup: `tools/blender/setup_bpy.sh`. Exports work headless; the Draco and MeshOptimizer "ERROR" lines printed at start-up are harmless (those optional libraries are absent, and they are not used).
+- **Plan B:** an allow-list change for download.blender.org (not needed now).
+- **Plan C:** author on the user's machine and commit the sources (still the route for real art; the sandbox route is for scripted greybox assets and validation).
 
 ## 6. Audio strategy
 

@@ -1,0 +1,65 @@
+extends Node
+## Autoload "SimHost": owns the active SimWorld, runs the fixed 10 Hz gameplay
+## tick and re-emits SimEvents as signals (architecture §6.1). Presentation
+## talks to the simulation only through execute() and read-only queries.
+
+signal world_replaced
+signal sim_event(event: SimEvent)
+signal command_failed(error_key: StringName, error_args: Dictionary)
+
+const TICK_HZ: int = 10
+## Game seconds per real second (GDD: 1 real minute = 20 game minutes).
+const TIME_SCALE: int = 20
+
+var world: SimWorld = null
+var paused: bool = true
+var _accumulator: float = 0.0
+var _game_seconds_debt: float = 0.0
+
+
+func has_world() -> bool:
+	return world != null
+
+
+func new_world(seed_value: int, starting_capital_paise: int) -> SimWorld:
+	world = SimWorld.new(seed_value, 6 * SimClock.SECONDS_PER_HOUR)
+	var r: SimResult = world.execute(LedgerCommands.InjectCapital.new(starting_capital_paise))
+	if not r.ok:
+		push_error("SimHost.new_world: capital injection failed: %s" % r.error_key)
+		command_failed.emit(r.error_key, r.error_args)
+	world_replaced.emit()
+	return world
+
+
+func replace_world(w: SimWorld) -> void:
+	world = w
+	world_replaced.emit()
+
+
+func execute(cmd: SimCommand) -> SimResult:
+	if world == null:
+		var r: SimResult = SimResult.failure(&"ERR_NO_ACTIVE_CAREER")
+		command_failed.emit(r.error_key, r.error_args)
+		return r
+	var result: SimResult = world.execute(cmd)
+	if result.ok:
+		for e: SimEvent in result.events:
+			sim_event.emit(e)
+	else:
+		command_failed.emit(result.error_key, result.error_args)
+	return result
+
+
+func _process(delta: float) -> void:
+	if world == null or paused:
+		return
+	_accumulator += delta
+	var step: float = 1.0 / TICK_HZ
+	while _accumulator >= step:
+		_accumulator -= step
+		_game_seconds_debt += step * TIME_SCALE
+		var whole: int = int(_game_seconds_debt)
+		if whole > 0:
+			_game_seconds_debt -= whole
+			for e: SimEvent in world.tick(whole):
+				sim_event.emit(e)

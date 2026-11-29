@@ -1,0 +1,6 @@
+keys,en,hi,_context_note,_max_length,_translator_note
+WORLD_SIGN_DHARASHIV,Dharashiv,,Road direction sign (IRC green board) on the verification area apron,20,"Signs in Maharashtra are typically bilingual (Marathi/Hindi + English); hi subtitle column filled only in Stage L."
+WORLD_SIGN_GHAT_SECTION_AHEAD,Ghat section ahead — use low gear,,Warning sign before the 6% climb,40,
+WORLD_SIGN_SPEED_BREAKER,Speed breaker ahead,,Warning sign before the hump,24,
+WORLD_SIGN_LOADING_BAY,Loading bay,,Board above the docking bay,20,
+WORLD_TRUCK_ART_HORN_OK_PLEASE,Horn OK Please,,Painted on the back of trucks; cultural signature,20,Iconic Indian truck-art phrase; subtitles keep the English original.

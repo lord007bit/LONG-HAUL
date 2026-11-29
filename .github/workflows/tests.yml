@@ -1,0 +1,69 @@
+# LONG HAUL headless test gate (decision D-3; qa/testing-strategy.md).
+# Runs the same tools/test.sh as the sandbox, on the OFFICIAL Godot 4.7.2-stable
+# Linux editor binary, verified against the release's SHA512-SUMS.txt.
+name: tests
+
+on:
+  push:
+    branches: [main, "arena/**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GODOT_VERSION: 4.7.2-stable
+  GODOT_ZIP: Godot_v4.7.2-stable_linux.x86_64.zip
+
+jobs:
+  headless:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache Godot binary
+        id: cache-godot
+        uses: actions/cache@v4
+        with:
+          path: ~/godot
+          key: godot-${{ env.GODOT_VERSION }}-linux-x86_64
+
+      - name: Download and verify Godot ${{ env.GODOT_VERSION }}
+        if: steps.cache-godot.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          mkdir -p ~/godot && cd ~/godot
+          base="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}"
+          curl -fsSL --retry 3 -o "$GODOT_ZIP" "$base/$GODOT_ZIP"
+          curl -fsSL --retry 3 -o SHA512-SUMS.txt "$base/SHA512-SUMS.txt"
+          grep " ${GODOT_ZIP}\$" SHA512-SUMS.txt | sha512sum -c -
+          unzip -q "$GODOT_ZIP"
+          mv "${GODOT_ZIP%.zip}" godot
+          chmod +x godot
+          rm "$GODOT_ZIP"
+
+      - name: Engine version must be exactly 4.7.2.stable
+        run: |
+          v="$(~/godot/godot --headless --version)"
+          echo "$v"
+          case "$v" in 4.7.2.stable.*) ;; *) echo "::error::unexpected Godot version $v"; exit 1;; esac
+
+      - name: Fetch pinned reference repos and verify vendored copies
+        run: tools/fetch_resources.sh
+
+      - name: Headless test suite (lints, assets, import, compile, GUT, smoke)
+        run: GODOT="$HOME/godot/godot" tools/test.sh
+
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-out
+          path: .test-out/
+          if-no-files-found: warn

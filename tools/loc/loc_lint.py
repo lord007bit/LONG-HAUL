@@ -1,0 +1,180 @@
+#!/usr/bin/env python3
+"""LONG HAUL localization lint (localization-architecture §9).
+
+Checks game/Data/Localization/MasterText.csv and WorldText.csv against the
+code base:
+  * file is UTF-8 without BOM; exact header; unique, well-formed keys
+  * every String ID used in GDScript (&"KEY" literals + declared dynamic
+    families) exists in the master file          -> error
+  * keys in the file but never referenced         -> warning (or --strict error)
+  * no empty English text (except META_ rows); no 'hi' column in MasterText
+    before Stage L; WorldText 'hi' cells empty before Stage L
+  * placeholders are {snake_case}; BBCode tags balanced; _max_length respected
+Exit code 1 on any error. Usage: tools/loc/loc_lint.py [--strict] [--list-used]
+"""
+from __future__ import annotations
+
+import csv
+import io
+import os
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+GAME = ROOT / "game"
+LOC = GAME / "Data" / "Localization"
+MASTER = LOC / "MasterText.csv"
+WORLD = LOC / "WorldText.csv"
+MASTER_HEADER = ["keys", "en", "_context_note", "_speaker", "_tone", "_max_length", "_translator_note"]
+WORLD_HEADER = ["keys", "en", "hi", "_context_note", "_max_length", "_translator_note"]
+KEY_RE = re.compile(r"^[A-Z][A-Z0-9]*(_[A-Z0-9]+)+$")
+LITERAL_RE = re.compile(r'&"([A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+)"')
+PLACEHOLDER_RE = re.compile(r"\{([^{}]*)\}")
+TAG_RE = re.compile(r"\[(/?)([a-z_]+)(=[^\]]*)?\]")
+STAGE_L = os.environ.get("LH_STAGE_L") == "1"
+
+# Dynamic key families built at runtime as PREFIX + suffix.upper(). Keep in
+# sync with the code sites listed (the lint fails if a site's family is
+# missing a key, so additions are caught).
+DYNAMIC = {
+    "UI_COMMON_SEVERITY_": ["OK", "WARN", "ERROR", "INFO"],            # toast.gd, component_gallery.gd
+    "SET_LANGUAGE_NAME_": ["EN", "PSEUDO"],                             # settings_screen.gd
+    "SET_GRAPHICS_TIER_": ["LOW", "MEDIUM", "HIGH", "ULTRA"],           # SettingsService.GRAPHICS_TIERS
+    "SET_AUDIO_": ["MASTER", "MUSIC", "SFX"],                           # SettingsService.AUDIO_BUSES
+    "SET_ACTION_": ["ACCELERATE", "BRAKE", "STEER_LEFT", "STEER_RIGHT", "SHIFT_UP", "SHIFT_DOWN", "HANDBRAKE",
+                    "HORN", "CAMERA_NEXT", "RESET_VEHICLE", "TOGGLE_PERF_HUD", "PAUSE_MENU"],  # InputSetup.ACTIONS
+    "HUD_SURFACE_": ["ASPHALT_DRY", "CONCRETE_DRY", "ASPHALT_WORN", "ASPHALT_WET", "GRAVEL", "EARTH_DRY", "MUD", "OIL"],  # TyreModel.SURFACE_MU
+}
+
+
+def gd_files() -> list[Path]:
+    out = []
+    for p in GAME.rglob("*.gd"):
+        rel = p.relative_to(GAME).as_posix()
+        if rel.startswith("addons/") or rel.startswith("Tests/"):
+            continue
+        out.append(p)
+    return sorted(out)
+
+
+def used_keys() -> dict[str, list[str]]:
+    used: dict[str, list[str]] = {}
+    for p in gd_files():
+        for n, line in enumerate(p.read_text(encoding="utf-8").splitlines(), 1):
+            for m in LITERAL_RE.finditer(line):
+                used.setdefault(m.group(1), []).append(f"{p.relative_to(ROOT)}:{n}")
+    for prefix, suffixes in DYNAMIC.items():
+        for s in suffixes:
+            used.setdefault(prefix + s, []).append(f"<dynamic {prefix}*>")
+    return used
+
+
+def read_table(path: Path, header: list[str], errors: list[str]) -> list[dict[str, str]]:
+    raw = path.read_bytes()
+    if raw.startswith(b"\xef\xbb\xbf"):
+        errors.append(f"{path.name}: has a UTF-8 BOM")
+        raw = raw[3:]
+    try:
+        text = raw.decode("utf-8")
+    except UnicodeDecodeError as e:
+        errors.append(f"{path.name}: not valid UTF-8 ({e})")
+        return []
+    rows = list(csv.reader(io.StringIO(text, newline="")))
+    if not rows:
+        errors.append(f"{path.name}: empty")
+        return []
+    if rows[0] != header:
+        errors.append(f"{path.name}: header {rows[0]} != expected {header}")
+        return []
+    out = []
+    for i, r in enumerate(rows[1:], 2):
+        if not r or (len(r) == 1 and not r[0]):
+            continue
+        if len(r) != len(header):
+            errors.append(f"{path.name}:{i}: {len(r)} columns, expected {len(header)}")
+            continue
+        d = dict(zip(header, r))
+        d["_line"] = str(i)
+        out.append(d)
+    return out
+
+
+def check_text(name: str, key: str, text: str, max_len: str, errors: list[str]) -> None:
+    for m in PLACEHOLDER_RE.finditer(text):
+        if not re.fullmatch(r"[a-z][a-z0-9_]*", m.group(1)):
+            errors.append(f"{name}: {key}: bad placeholder {{{m.group(1)}}} (use {{snake_case}})")
+    if text.count("{") != text.count("}"):
+        errors.append(f"{name}: {key}: unbalanced braces")
+    stack: list[str] = []
+    for m in TAG_RE.finditer(text):
+        if m.group(1):
+            if not stack or stack.pop() != m.group(2):
+                errors.append(f"{name}: {key}: unbalanced BBCode [/{m.group(2)}]")
+        else:
+            stack.append(m.group(2))
+    if stack:
+        errors.append(f"{name}: {key}: unclosed BBCode {stack}")
+    if max_len:
+        visible = PLACEHOLDER_RE.sub("", TAG_RE.sub("", text))
+        if not max_len.isdigit():
+            errors.append(f"{name}: {key}: _max_length '{max_len}' not an integer")
+        elif len(visible) > int(max_len):
+            errors.append(f"{name}: {key}: {len(visible)} chars > _max_length {max_len}")
+
+
+def main() -> int:
+    strict = "--strict" in sys.argv
+    errors: list[str] = []
+    warnings: list[str] = []
+    used = used_keys()
+    if "--list-used" in sys.argv:
+        for k in sorted(used):
+            print(k)
+        return 0
+    defined: dict[str, str] = {}
+    for path, header in ((MASTER, MASTER_HEADER), (WORLD, WORLD_HEADER)):
+        if not path.exists():
+            errors.append(f"missing {path.relative_to(ROOT)}")
+            continue
+        for d in read_table(path, header, errors):
+            k = d["keys"]
+            where = f"{path.name}:{d['_line']}"
+            if not KEY_RE.match(k):
+                errors.append(f"{where}: malformed key '{k}'")
+                continue
+            if k in defined:
+                errors.append(f"{where}: duplicate key {k} (also {defined[k]})")
+                continue
+            defined[k] = where
+            if k.startswith("META_"):
+                if d["en"]:
+                    errors.append(f"{where}: META_ rows must have empty 'en' so they are not imported")
+                continue
+            if not d["en"].strip():
+                errors.append(f"{where}: {k} has empty English text")
+            if d["en"] != d["en"].strip():
+                errors.append(f"{where}: {k} has leading/trailing whitespace")
+            check_text(where, k, d["en"], d.get("_max_length", ""), errors)
+            if path == WORLD and d["hi"] and not STAGE_L:
+                errors.append(f"{where}: {k}: 'hi' must stay empty until INITIATE LOCALIZATION STAGE")
+    if MASTER.exists():
+        first = MASTER.read_text(encoding="utf-8").splitlines()[1:2]
+        if not first or not first[0].startswith("META_WORLD_TEXT_TABLE,"):
+            errors.append("MasterText.csv: first data row must be META_WORLD_TEXT_TABLE (D-13 link)")
+    for k, sites in sorted(used.items()):
+        if k not in defined:
+            errors.append(f"missing key {k} used at {sites[0]}" + (f" (+{len(sites)-1})" if len(sites) > 1 else ""))
+    for k, where in sorted(defined.items()):
+        if k not in used and not k.startswith("META_") and not k.startswith("WORLD_"):
+            (errors if strict else warnings).append(f"{where}: {k} defined but not referenced in code")
+    for w in warnings:
+        print("WARN ", w)
+    for e in errors:
+        print("ERROR", e)
+    print(f"loc_lint: {len(defined)} keys defined, {len(used)} referenced, {len(errors)} errors, {len(warnings)} warnings")
+    return 1 if errors else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

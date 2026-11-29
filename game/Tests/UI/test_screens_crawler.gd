@@ -1,0 +1,111 @@
+extends GutTest
+## "No dead controls" crawler (ui-ux-plan §5.4): every visible, enabled
+## interactive control on every Stage 1 screen must be wired to behaviour;
+## every label must render translated text (never a raw String ID); no key
+## may be missing. Also runs once under the pseudo-locale.
+
+const KEY_RE: String = "^[A-Z][A-Z0-9]*(_[A-Z0-9]+)+$"
+var _key_re: RegEx = RegEx.create_from_string(KEY_RE)
+
+
+func _host() -> Control:
+	var root: Control = Control.new()
+	root.theme = ThemeFactory.build(UiTokens.Variant.DARK)
+	root.size = Vector2(1600, 900)
+	add_child_autofree(root)
+	return root
+
+
+func _connections(o: Object, sig: StringName) -> int:
+	return o.get_signal_connection_list(sig).size() if o.has_signal(sig) else 0
+
+
+func _crawl(node: Node, problems: PackedStringArray, counts: Dictionary) -> void:
+	for c: Node in node.get_children():
+		_crawl(c, problems, counts)
+	var ctl: Control = node as Control
+	if ctl == null or not ctl.is_visible_in_tree():
+		return
+	var scr: Script = ctl.get_script() as Script
+	var path: String = str(ctl.get_path()).get_file() + " (" + ctl.get_class() + "/" + (String(scr.get_global_name()) if scr != null else "") + ")"
+	if ctl is BaseButton and not (ctl as BaseButton).disabled:
+		counts["buttons"] = int(counts.get("buttons", 0)) + 1
+		var n: int = _connections(ctl, &"pressed") + _connections(ctl, &"toggled") + _connections(ctl, &"item_selected")
+		if n == 0:
+			problems.append("dead button: " + path)
+	elif ctl is Range and not (ctl is ScrollBar) and not (ctl is ProgressBar):
+		counts["ranges"] = int(counts.get("ranges", 0)) + 1
+		if _connections(ctl, &"value_changed") == 0:
+			problems.append("dead range: " + path)
+	elif ctl is LineEdit and (ctl as LineEdit).editable:
+		counts["inputs"] = int(counts.get("inputs", 0)) + 1
+		if _connections(ctl, &"text_changed") + _connections(ctl, &"text_submitted") == 0:
+			problems.append("dead input: " + path)
+	if ctl is Label:
+		var t: String = (ctl as Label).text
+		if _key_re.search(t) != null:
+			problems.append("untranslated key shown: %s in %s" % [t, path])
+	if ctl is Button:
+		var bt: String = (ctl as Button).text
+		if _key_re.search(bt) != null:
+			problems.append("untranslated key shown: %s in %s" % [bt, path])
+
+
+func _check_screen(make: Callable, name: String) -> void:
+	LocaleService.missing_keys.clear()
+	var host: Control = _host()
+	var s: Control = make.call()
+	host.add_child(s)
+	await wait_process_frames(3)
+	var problems: PackedStringArray = PackedStringArray()
+	var counts: Dictionary = {}
+	_crawl(s, problems, counts)
+	gut.p("%s: %s" % [name, counts])
+	assert_eq(problems.size(), 0, "%s problems:\n%s" % [name, "\n".join(problems)])
+	assert_eq(LocaleService.missing_keys.size(), 0, "%s missing keys: %s" % [name, LocaleService.missing_keys.keys()])
+	assert_gt(int(counts.get("buttons", 0)), 0, "%s has interactive controls" % name)
+
+
+func test_main_menu() -> void:
+	await _check_screen(func() -> Control: return MainMenuScreen.new(), "MainMenu")
+
+
+func test_settings() -> void:
+	await _check_screen(func() -> Control: return SettingsScreen.new(), "Settings")
+
+
+func test_component_gallery() -> void:
+	await _check_screen(func() -> Control: return ComponentGallery.new(), "ComponentGallery")
+
+
+func test_ledger_prototype() -> void:
+	await _check_screen(func() -> Control: return LedgerScreen.new(), "LedgerPrototype")
+
+
+func test_gallery_under_pseudo_locale() -> void:
+	SettingsService.set_language("pseudo")
+	await _check_screen(func() -> Control: return ComponentGallery.new(), "ComponentGallery[pseudo]")
+	SettingsService.set_language("en")
+
+
+func test_gallery_contains_every_component() -> void:
+	var host: Control = _host()
+	var g: ComponentGallery = ComponentGallery.new()
+	host.add_child(g)
+	var required: PackedStringArray = ["DataTable", "SortableHeader", "TransactionRow", "InfoCard", "StatCard", "FinancialSummaryCard",
+		"StatusBadge", "ProgressMeter", "KeyValueRow", "LedgerCard", "RevenueExpenseSummary", "FleetVehicleCard", "DriverCard",
+		"DepotCard", "ContractCard", "ReportChart", "AttributeRow", "XpBar", "SkillTreeCanvas", "SkillNode", "SkillLink",
+		"UnlockIndicator", "AchievementCard", "ReputationMeter", "MapPin", "LocationMarker", "MapTooltip", "RoutePanel",
+		"ConfirmPanel", "KitDialog", "TabNav", "Dropdown", "FilterBar", "SearchField", "NotificationStack", "Toast", "Tooltip",
+		"ScrollList", "EmptyState"]
+	for r: String in required:
+		assert_true(g.components.has(r), "gallery shows %s" % r)
+
+
+func test_gallery_interaction_produces_feedback() -> void:
+	var host: Control = _host()
+	var g: ComponentGallery = ComponentGallery.new()
+	host.add_child(g)
+	await wait_process_frames(2)
+	(g.components["ContractCard"] as ContractCard).accept_button.pressed.emit()
+	assert_gt(g.stack.visible_count(), 0, "accept shows a toast")

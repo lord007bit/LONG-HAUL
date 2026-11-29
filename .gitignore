@@ -1,0 +1,15 @@
+# Godot
+game/.godot/
+game/**/*.translation
+*.tmp
+# Build outputs / caches
+/test-results/
+/build/
+__pycache__/
+*.pyc
+# Large reference clones fetched by tools/fetch_resources.sh (pinned; see docs/production/cloned-repos.md)
+/.github-resources/*/
+!/.github-resources/README.md
+# Blender autosaves
+*.blend1
+.test-out/

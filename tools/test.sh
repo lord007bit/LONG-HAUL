@@ -1,0 +1,68 @@
+#!/usr/bin/env bash
+# LONG HAUL headless test runner (testing-strategy §3). Exit non-zero on any
+# failure, including script/parse errors that Godot itself does not turn
+# into an exit code.
+#   GODOT=/path/to/godot tools/test.sh [gut args...]
+set -uo pipefail
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+GAME="$ROOT/game"
+GODOT="${GODOT:-$(command -v godot || echo /tmp/gdbuild/godot-4.7.2-stable/bin/godot.linuxbsd.editor.x86_64)}"
+OUT="${TEST_OUT:-$ROOT/.test-out}"
+mkdir -p "$OUT"
+fail=0
+step() { printf '\n=== %s\n' "$*"; }
+scan() { # fail on engine/script errors in a log
+  if grep -nE 'SCRIPT ERROR|Parse Error|^ERROR:|Failed to load script|Compile Error' "$1" | grep -vE 'Condition "!FileAccess::exists|res://Tests/.*expected_error' ; then
+    echo "!! errors found in $1"; return 1; fi; return 0; }
+scan_scripts() { # GUT already fails tests on unexpected push_error/engine errors
+  # (and lets tests assert expected ones), so only script failures matter here.
+  if grep -nE 'SCRIPT ERROR|Parse Error|Failed to load script|Compile Error' "$1"; then
+    echo "!! script errors found in $1"; return 1; fi; return 0; }
+
+"$GODOT" --version || { echo "godot not found at $GODOT"; exit 2; }
+
+step "lint: localization"
+python3 "$ROOT/tools/loc/loc_lint.py" || fail=1
+python3 "$ROOT/tools/loc/hardcoded_lint.py" || fail=1
+step "lint: boundaries + deprecated API"
+python3 "$ROOT/tools/lint/boundary_lint.py" || fail=1
+python3 "$ROOT/tools/lint/deprecated_api_lint.py" || fail=1
+step "lint: .skills/godot-4.7.2-api notes (verified content only)"
+GODOT_SRC="${GODOT_SRC:-$( [ -d "$ROOT/.github-resources/godot/core" ] && echo "$ROOT/.github-resources/godot" || echo /tmp/gdbuild/godot-4.7.2-stable)}"
+if [ -d "$GODOT_SRC/core" ]; then
+  python3 "$ROOT/tools/godot/verify_api_notes.py" --src "$GODOT_SRC" || fail=1
+else
+  python3 "$ROOT/tools/godot/verify_api_notes.py" || fail=1
+fi
+python3 "$ROOT/tools/godot/test_verify_api_notes.py" >/dev/null || { echo "!! verify_api_notes negative tests failed"; fail=1; }
+step "assets: validator + its negative tests"
+python3 "$ROOT/tools/blender/validate_asset.py" --all "$GAME/Assets" --json "$OUT/assets.json" || fail=1
+python3 "$ROOT/tools/blender/test_validate_asset.py" || fail=1
+
+step "import"
+"$GODOT" --headless --path "$GAME" --import >"$OUT/import.log" 2>&1
+scan "$OUT/import.log" || fail=1
+
+step "generate theme"
+"$GODOT" --headless --path "$GAME" -s "$ROOT/tools/godot/gen_theme.gd" >"$OUT/theme.log" 2>&1 || fail=1
+scan "$OUT/theme.log" || fail=1
+
+step "compile every script (warnings as errors)"
+"$GODOT" --headless --path "$GAME" -s "$ROOT/tools/godot/compile_all.gd" >"$OUT/compile.log" 2>&1 || { grep -E "compile_all|FAILED|SCRIPT ERROR" -A1 "$OUT/compile.log"; fail=1; }
+grep -E "^compile_all" "$OUT/compile.log"
+
+step "GUT"
+"$GODOT" --headless --path "$GAME" -s res://addons/gut/gut_cmdln.gd \
+  -gdir=res://Tests -ginclude_subdirs -gprefix=test_ -gsuffix=.gd -gexit -glog=1 \
+  -gjunit_xml_file="$OUT/junit.xml" "$@" >"$OUT/gut.log" 2>&1
+gut_rc=$?
+tail -n 40 "$OUT/gut.log"
+[ $gut_rc -eq 0 ] || { echo "!! GUT exit $gut_rc"; fail=1; }
+scan_scripts "$OUT/gut.log" || fail=1
+
+step "smoke: main scene 300 frames"
+"$GODOT" --headless --path "$GAME" --quit-after 300 >"$OUT/smoke.log" 2>&1
+scan "$OUT/smoke.log" || fail=1
+
+echo; [ $fail -eq 0 ] && echo "ALL CHECKS PASSED" || echo "CHECKS FAILED"
+exit $fail
