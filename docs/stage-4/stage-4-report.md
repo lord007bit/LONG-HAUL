@@ -170,7 +170,7 @@ Command: `tools/balance/balance_runner.gd -- --careers=N --hours=12`. The runner
 
 ## 10. CI status (D-3)
 
-Stage 4 is in its own PR to `main`. The CI result is in the PR checks.
+Stage 4 is in **PR #6** to `main`. `15d17d2` (all Stage 4 code and this report): PR run **46291432000 passed** on a cold checkout with the official 4.7.2 binary (lints, assets, import, compile, GUT, smoke). Later docs-only commits are checked in the PR checks.
 
 ## 11. Not verified in the sandbox (needs your hardware)
 
