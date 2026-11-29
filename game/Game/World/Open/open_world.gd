@@ -165,6 +165,7 @@ func _start_playing() -> void:
 	truck.auto_shift = true
 	add_child(truck)
 	truck.global_transform = Transform3D(spawn_game.basis, streamer.to_scene(spawn_game.origin))
+	TruckAudio.attach(truck)
 	_add_headlights()
 	camera = ChaseCamera.new()
 	camera.target = truck

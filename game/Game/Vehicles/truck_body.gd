@@ -605,6 +605,11 @@ func telemetry() -> Dictionary:
 		"mass_kg": spec.total_mass(), "wheel_locked": rig.any_locked()}
 
 
+## Driver's eye point in the truck's local frame (cockpit camera).
+func cab_eye_local() -> Vector3:
+	return (_visual.transform * _visual.cab_eye) if _visual != null else Vector3(-0.55, 1.0, 2.2)
+
+
 func reset_to(xform: Transform3D) -> void:
 	linear_velocity = Vector3.ZERO
 	angular_velocity = Vector3.ZERO

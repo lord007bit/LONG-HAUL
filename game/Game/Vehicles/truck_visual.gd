@@ -38,6 +38,13 @@ static func glb_path(id: StringName) -> String:
 	return "res://Assets/Trucks/truck_%s/truck_%s.glb" % [id, id]
 
 
+## Driver's eye in the visual's frame (cab camera), set by _interior().
+var cab_eye: Vector3 = Vector3(-0.55, 1.0, 2.2)
+var steering_wheel: MeshInstance3D = null
+const STEERING_RATIO: float = 20.0      # hand-wheel turns per road-wheel angle (typical HCV)
+const WHEEL_TILT_RAD: float = deg_to_rad(65.0)
+
+
 static func build(spec: TruckSpec, paint: Color = Color("c4623a")) -> TruckVisual:
 	var v: TruckVisual = TruckVisual.new()
 	v.name = &"Visual"
@@ -155,6 +162,7 @@ func _box(n: StringName, size: Vector3, pos: Vector3, c: Color) -> MeshInstance3
 func _interior(spec: TruckSpec, front_z: float, g: float) -> void:
 	# Right-hand drive: the driver sits right of centre (-X).
 	var s: Vector3 = Vector3(-spec.seat_offset.x, g + spec.seat_offset.y, front_z - spec.seat_offset.z)
+	cab_eye = s + Vector3(0, 0.12, 0.05)
 	_box(&"Seat", Vector3(0.5, 0.12, 0.5), s + Vector3(0, -0.45, -0.1), DARK)
 	_box(&"SeatBack", Vector3(0.5, 0.6, 0.1), s + Vector3(0, -0.1, -0.38), DARK)
 	_box(&"Dashboard", Vector3(spec.width_m * 0.85, 0.3, 0.35), Vector3(0, s.y - 0.25, front_z - 0.35), DARK)
@@ -168,6 +176,7 @@ func _interior(spec: TruckSpec, front_z: float, g: float) -> void:
 	wheel.rotation = Vector3(deg_to_rad(65.0), 0, 0)
 	wheel.name = &"SteeringWheel"
 	add_child(wheel)
+	steering_wheel = wheel
 
 
 func _load_body(bd: Dictionary, length: float, width: float, deck_y: float, center_z: float, paint: Color) -> void:
@@ -230,7 +239,11 @@ func _wheel(center: Vector3, r: float, tyre_w: float, dual: bool) -> void:
 
 
 ## Places and spins the wheels from the rig state.
-func update_wheels(rig: WheelRig, _steer: float, delta: float) -> void:
+func update_wheels(rig: WheelRig, steer: float, delta: float) -> void:
+	if steering_wheel != null:
+		# Road-wheel angle × steering ratio; +steer is a right turn, which
+		# turns the hand wheel clockwise as seen by the driver.
+		steering_wheel.basis = Basis(Vector3.RIGHT, WHEEL_TILT_RAD) * Basis(Vector3.UP, -steer * STEERING_RATIO)
 	for i: int in mini(wheel_nodes.size(), rig.wheels.size()):
 		var w: WheelRig.Wheel = rig.wheels[i]
 		var p: Node3D = wheel_nodes[i]
