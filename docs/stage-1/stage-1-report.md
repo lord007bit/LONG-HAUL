@@ -232,7 +232,11 @@ Re-run after D-16 (28.5 t validation truck; LP1109 figures are in the spike doc)
   that attempt let it through. The final version was proven both ways on a cold clone: clean assets pass (rc = 0),
   and a truncated GLB fails at import (rc = 1).
 - **Artifact upload.** `upload-artifact@v4` skips dot-directories, so `include-hidden-files: true` was added for `.test-out/`.
-- **Second run:** see the PR checks for the commit after `08992e2`. Its result is stated in the PR conversation.
+- **Second run (`8119a41`): PASSED.** Push run 46240631230 and PR run 46240636343 both succeeded.
+- **Post-decision run (`a1a74d2`, 2026-11-29): PASSED.** Push run 46245641008 and PR run 46245645208 both
+  succeeded on a cold CI checkout with the official 4.7.2 binary. This covers the D-16 model, the road budget, the
+  hybrid UI scenes, `ui_scene_lint` and all 126 tests.
+- Later commits that only touch docs get their CI result from the PR checks. This section is not rewritten for each one.
 
 ## 10. Not verified in the sandbox (needs your hardware)
 
