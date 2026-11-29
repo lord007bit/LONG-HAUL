@@ -136,23 +136,40 @@ def build_milestone() -> None:
 
 
 def build_truck_greybox() -> None:
-    """Greybox of the starter rigid truck (Sahyadri LP 1109 proportions from
-    TruckSpec: wheelbase 4.2 m, track 1.9 m, wheel r 0.49 m). Blender -Y is
-    the truck's front so that it faces +Z in Godot (glTF +Y-up conversion maps
-    Blender -Y to glTF +Z). Visual wheels only; physics wheels are ray contacts."""
+    """Greybox cab + chassis of the starter rigid truck at real scale: Tata
+    LPT 1109 (4200 wb) brochure, the same numbers as trucks.json lp1109 -
+    L 7575, W 2270, H 2527 mm, front overhang 1180, cab 1750, track
+    1800 (front) / 1690 (rear, duals), wheel r 0.49 m, deck height 1.25 m.
+    Origin: ground level at mid-wheelbase (TruckBody's axle frame; TruckVisual
+    drops it to the ground). Blender -Y is the truck's front so that it faces
+    +Z in Godot (glTF +Y-up conversion maps Blender -Y to glTF +Z).
+    Node names are a contract with TruckVisual and test_import_hints: _cab
+    takes the paint, _wheel_* and the hull are stripped (physics wheels are
+    ray contacts), _deck is replaced by the spec-driven body when one is
+    fitted."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
     paint = _mat("M_paint_orange", (0.77, 0.38, 0.23))
     metal = _mat("M_metal_dark", (0.12, 0.12, 0.13))
     deck = _mat("M_wood_deck", (0.12, 0.42, 0.27))
     rubber = _mat("M_rubber_black", (0.03, 0.03, 0.03))
-    wb, track, r = 4.2, 1.9, 0.49
-    _cube("truck_lp1109_cab", (2.3, 1.8, 2.0), (0, -(wb / 2 + 0.6), r + 1.3), paint)
-    _cube("truck_lp1109_chassis", (0.9, wb + 2.6, 0.25), (0, 0.2, r + 0.1), metal)
-    _cube("truck_lp1109_deck", (2.3, wb + 0.4, 1.0), (0, 0.9, r + 0.75), deck)
-    for side, x in (("l", -track / 2), ("r", track / 2)):
-        _cyl(f"truck_lp1109_wheel_f{side}", r, 0.3, (x, -wb / 2, r), rubber)
-        _cyl(f"truck_lp1109_wheel_r{side}", r, 0.55, (x, wb / 2, r), rubber)
-    _cube("truck_lp1109_hull-convcolonly", (2.3, wb + 2.6, 2.2), (0, 0.2, r + 1.1))   # convex physics hull
+    wb, r = 4.2, 0.49
+    length, width, height = 7.575, 2.27, 2.527
+    front_oh, cab_len, deck_h, body_len = 1.18, 1.75, 1.25, 5.1
+    track_f, track_r = 1.80, 1.69
+    front_y = -(wb / 2 + front_oh)                    # bumper (Blender -Y = front)
+    rear_y = front_y + length
+    cab_floor = 0.65
+    _cube("truck_lp1109_cab", (width, cab_len, height - cab_floor),
+          (0, front_y + cab_len / 2, (height + cab_floor) / 2), paint)
+    rail_top = deck_h - 0.14
+    _cube("truck_lp1109_chassis", (0.86, length - 0.2, 0.26), (0, (front_y + 0.2 + rear_y) / 2, rail_top - 0.13), metal)
+    body_front = rear_y - body_len
+    _cube("truck_lp1109_deck", (width, body_len, 0.12), (0, (body_front + rear_y) / 2, deck_h - 0.06), deck)
+    for side, sx in (("l", -1.0), ("r", 1.0)):
+        _cyl(f"truck_lp1109_wheel_f{side}", r, 0.24, (sx * track_f / 2, -wb / 2, r), rubber)
+        _cyl(f"truck_lp1109_wheel_r{side}", r, 0.50, (sx * track_r / 2, wb / 2, r), rubber)
+    _cube("truck_lp1109_hull-convcolonly", (width, length, height - 0.3),
+          (0, (front_y + rear_y) / 2, (height + 0.3) / 2))   # convex physics hull
 
 
 def build_road_straight() -> None:

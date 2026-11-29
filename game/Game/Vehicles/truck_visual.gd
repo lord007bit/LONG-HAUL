@@ -57,6 +57,8 @@ static func build(spec: TruckSpec, paint: Color = Color("c4623a")) -> TruckVisua
 		# collision bodies (-colonly hulls would collide with the truck).
 		var drop: Array[Node] = inst.find_children("*_wheel_*", "", true, false)
 		drop.append_array(inst.find_children("*", "CollisionObject3D", true, false))
+		if spec.body_id != &"" or spec.is_tractor():
+			drop.append_array(inst.find_children("*_deck", "", true, false))   # the fitted body replaces it
 		for n: Node in drop:
 			if is_instance_valid(n) and n.get_parent() != null:
 				n.get_parent().remove_child(n)
@@ -65,7 +67,9 @@ static func build(spec: TruckSpec, paint: Color = Color("c4623a")) -> TruckVisua
 			var mi: MeshInstance3D = n
 			if String(mi.name).ends_with("_cab"):
 				mi.material_override = mat(paint)
+		inst.position = Vector3(0, g, 0)               # GLB origin is ground level at mid-wheelbase
 		v.add_child(inst)
+		v._interior(spec, front_z, g)
 	else:
 		var cab_floor: float = g + spec.wheel_radius_m + 0.15
 		v._box(&"Cab", Vector3(w, cab_h - (cab_floor - g), cab_len), Vector3(0, (cab_floor + g + cab_h) * 0.5, front_z - cab_len * 0.5), paint)

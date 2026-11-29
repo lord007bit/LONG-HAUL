@@ -103,3 +103,20 @@ func test_world_generation_sources_use_no_unseeded_randomness() -> void:
 			var code: String = line.split("#")[0]
 			for banned: String in BANNED:
 				assert_false(code.contains(banned), "%s uses %s: %s" % [path, banned, line.strip_edges()])
+
+
+## Golden pins for the shipped world (seed 7, salt 0). Any change to world
+## data or generators that moves these is a deliberate world change: update
+## the pins in the same commit and say so in the stage report.
+const PINNED_RELIEF_SHA256: String = "82ae6f324e29142ed4be328767348ebd7ef4204e7b05bf1c5675eb33055f943e"
+const PINNED_NETWORK_FINGERPRINT: String = "0fdb70a52435189461b58ec981bcc41c7f51189e6ef6ed27b8d74d2472901001"
+
+
+func test_shipped_world_matches_golden_pins() -> void:
+	var bytes: PackedByteArray = FileAccess.get_file_as_bytes(MacroRelief.BIN_PATH)
+	var ctx: HashingContext = HashingContext.new()
+	ctx.start(HashingContext.HASH_SHA256)
+	ctx.update(bytes)
+	assert_eq(ctx.finish().hex_encode(), PINNED_RELIEF_SHA256, "macro_relief.bin (raw file sha256)")
+	assert_eq(RoadNetwork.shared().fingerprint(), PINNED_NETWORK_FINGERPRINT, "road network fingerprint")
+	assert_eq(WorldData.SHIPPED_GEN_SEED, 7)

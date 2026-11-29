@@ -128,6 +128,47 @@ func test_truck_greybox_axes_and_hull() -> void:
 	t.free()
 
 
+## The LP1109 greybox is built at brochure scale (Tata LPT 1109, 4200 wb) and
+## agrees with the catalog spec the physics uses: turning-clearance and
+## collision tests depend on it (Stage 2 decision: real-world scale).
+func test_truck_greybox_real_world_scale_matches_catalog() -> void:
+	var t: Node = _load("res://Assets/Trucks/truck_lp1109/truck_lp1109.glb")
+	if t == null:
+		return
+	var s: TruckSpec = TruckCatalog.shared().spec(&"lp1109", 0.0)
+	var box: AABB = AABB()
+	var first: bool = true
+	for n: Node in _all(t, []):
+		var mi: MeshInstance3D = n as MeshInstance3D
+		if mi == null:
+			continue
+		var b: AABB = _global_xform(mi) * mi.mesh.get_aabb()
+		box = b if first else box.merge(b)
+		first = false
+	assert_almost_eq(box.size.z, s.length_m, 0.05, "overall length %.3f m" % box.size.z)
+	assert_almost_eq(box.size.x, s.width_m, 0.03, "overall width %.3f m" % box.size.x)
+	assert_almost_eq(box.size.y, s.cab_height_m, 0.05, "cab roof height %.3f m (body adds the rest)" % box.size.y)
+	assert_almost_eq(box.position.y, 0.0, 0.01, "origin at ground level")
+	assert_almost_eq(box.end.z, s.wheelbase_m * 0.5 + s.front_overhang_m, 0.03, "front overhang from mid-wheelbase")
+	assert_lte(box.size.x, 2.6, "CMVR width")
+	for pair: Array in [["truck_lp1109_wheel_fl", s.wheelbase_m * 0.5, s.axles[0].track_m], ["truck_lp1109_wheel_rl", -s.wheelbase_m * 0.5, s.axles[1].track_m]]:
+		var w: Node3D = _first(t, String(pair[0])) as Node3D
+		var p: Vector3 = _global_xform(w).origin
+		assert_almost_eq(p.z, float(pair[1]), 0.02, "%s on its axle line" % pair[0])
+		assert_almost_eq(p.y, s.wheel_radius_m, 0.02, "%s centre at wheel radius" % pair[0])
+		assert_almost_eq(absf(p.x) * 2.0, float(pair[2]), 0.02, "%s track" % pair[0])
+	t.free()
+
+
+func _global_xform(n: Node) -> Transform3D:
+	var x: Transform3D = Transform3D.IDENTITY
+	var cur: Node = n
+	while cur != null and cur is Node3D:
+		x = (cur as Node3D).transform * x
+		cur = cur.get_parent()
+	return x
+
+
 ## Blender custom properties arrive as node metadata "extras"
 ## (gltf_document.cpp merge_meta_from). Record which node receives it when
 ## the -col hint splits the node, because TruckBody reads the surface from the
