@@ -1,0 +1,68 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://UI/Components/Business/driver_card.gd" id="1"]
+[ext_resource type="PackedScene" path="res://UI/Components/Base/loc_label.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://UI/Components/Data/status_badge.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://UI/Components/Data/progress_meter.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://UI/Components/Data/key_value_row.tscn" id="5"]
+[ext_resource type="PackedScene" path="res://UI/Components/Base/loc_button.tscn" id="6"]
+
+[node name="DriverCard" type="PanelContainer" node_paths=PackedStringArray("name_label", "status_badge", "skill_label", "fatigue", "wage_row", "assign_button", "profile_button")]
+script = ExtResource("1")
+theme_type_variation = &"PanelCard"
+name_label = NodePath("VBox/Head/Name")
+status_badge = NodePath("VBox/Head/Status")
+skill_label = NodePath("VBox/Skill")
+fatigue = NodePath("VBox/Fatigue")
+wage_row = NodePath("VBox/Wage")
+assign_button = NodePath("VBox/Buttons/Assign")
+profile_button = NodePath("VBox/Buttons/Profile")
+
+[node name="VBox" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Head" type="HBoxContainer" parent="VBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Name" parent="VBox/Head" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelHeading"
+size_flags_horizontal = 3
+
+[node name="Status" parent="VBox/Head" instance=ExtResource("3")]
+layout_mode = 2
+
+[node name="Skill" parent="VBox" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelCaption"
+
+[node name="Fatigue" parent="VBox" instance=ExtResource("4")]
+layout_mode = 2
+label_key = &"BIZ_DRIVER_FATIGUE"
+max_value = 1000.0
+warn_below = 600.0
+error_below = 850.0
+invert = true
+
+[node name="Wage" parent="VBox" instance=ExtResource("5")]
+layout_mode = 2
+label_key = &"BIZ_DRIVER_WAGE_PER_DAY"
+
+[node name="Buttons" type="HBoxContainer" parent="VBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Assign" parent="VBox/Buttons" instance=ExtResource("6")]
+layout_mode = 2
+theme_type_variation = &"ButtonPrimary"
+key = &"BIZ_DRIVER_ASSIGN"
+
+[node name="Profile" parent="VBox/Buttons" instance=ExtResource("6")]
+layout_mode = 2
+theme_type_variation = &"ButtonSecondary"
+key = &"BIZ_DRIVER_PROFILE"
+
+[connection signal="pressed" from="VBox/Buttons/Assign" to="." method="_on_assign_pressed"]
+[connection signal="pressed" from="VBox/Buttons/Profile" to="." method="_on_profile_pressed"]

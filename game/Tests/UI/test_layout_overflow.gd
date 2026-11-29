@@ -64,19 +64,19 @@ func _check(make: Callable, name: String) -> void:
 
 
 func test_main_menu_fits() -> void:
-	await _check(func() -> Control: return MainMenuScreen.new(), "MainMenu")
+	await _check(func() -> Control: return MainMenuScreen.create(), "MainMenu")
 
 
 func test_settings_fits() -> void:
-	await _check(func() -> Control: return SettingsScreen.new(), "Settings")
+	await _check(func() -> Control: return SettingsScreen.create(), "Settings")
 
 
 func test_ledger_fits() -> void:
-	await _check(func() -> Control: return LedgerScreen.new(), "Ledger")
+	await _check(func() -> Control: return LedgerScreen.create(), "Ledger")
 
 
 func test_gallery_fits() -> void:
-	await _check(func() -> Control: return ComponentGallery.new(), "ComponentGallery")
+	await _check(func() -> Control: return ComponentGallery.create(), "ComponentGallery")
 
 
 ## The detector itself must fire on a layout that cannot fit.

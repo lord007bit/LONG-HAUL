@@ -6,49 +6,25 @@ extends PanelContainer
 signal accept_requested(contract_id: StringName)
 signal details_requested(contract_id: StringName)
 
+const SCENE: String = "res://UI/Components/Business/contract_card.tscn"
+
 var contract_id: StringName
-var cargo_label: LocLabel
-var route_label: LocLabel
-var weight_row: KeyValueRow
-var distance_row: KeyValueRow
-var deadline_row: KeyValueRow
-var reward_label: LocLabel
-var reason_badge: StatusBadge
-var accept_button: LocButton
-var details_button: LocButton
+@export var cargo_label: LocLabel
+@export var route_label: LocLabel
+@export var weight_row: KeyValueRow
+@export var distance_row: KeyValueRow
+@export var deadline_row: KeyValueRow
+@export var reward_label: LocLabel
+@export var reason_badge: StatusBadge
+@export var accept_button: LocButton
+@export var details_button: LocButton
 
 
-func _init(vm: Dictionary = {}) -> void:
-	theme_type_variation = &"PanelCard"
-	var v: VBoxContainer = Kit.vbox()
-	add_child(v)
-	var head: HBoxContainer = Kit.hbox()
-	v.add_child(head)
-	cargo_label = LocLabel.new(&"", {}, &"LabelHeading")
-	Kit.expand(cargo_label)
-	head.add_child(cargo_label)
-	reward_label = Kit.money_label(0)
-	head.add_child(reward_label)
-	route_label = LocLabel.new()
-	v.add_child(route_label)
-	weight_row = KeyValueRow.new(&"CON_WEIGHT")
-	distance_row = KeyValueRow.new(&"CON_DISTANCE")
-	deadline_row = KeyValueRow.new(&"CON_DEADLINE")
-	for r: KeyValueRow in [weight_row, distance_row, deadline_row]:
-		v.add_child(r)
-	reason_badge = StatusBadge.new(StatusBadge.Status.WARN)
-	reason_badge.visible = false
-	v.add_child(reason_badge)
-	var buttons: HBoxContainer = Kit.hbox()
-	v.add_child(buttons)
-	accept_button = LocButton.new(&"UI_CONTRACT_ACCEPT", &"ButtonPrimary")
-	accept_button.pressed.connect(func() -> void: accept_requested.emit(contract_id))
-	buttons.add_child(accept_button)
-	details_button = LocButton.new(&"UI_COMMON_DETAILS", &"ButtonSecondary")
-	details_button.pressed.connect(func() -> void: details_requested.emit(contract_id))
-	buttons.add_child(details_button)
+static func create(vm: Dictionary = {}) -> ContractCard:
+	var c: ContractCard = Kit.instantiate(SCENE) as ContractCard
 	if not vm.is_empty():
-		bind(vm)
+		c.bind(vm)
+	return c
 
 
 func bind(vm: Dictionary) -> void:
@@ -64,3 +40,11 @@ func bind(vm: Dictionary) -> void:
 	reason_badge.visible = not eligible
 	if not eligible:
 		reason_badge.set_status(StatusBadge.Status.WARN, StringName(vm.get("reason_key", &"CON_NOT_ELIGIBLE")))
+
+
+func _on_accept_pressed() -> void:
+	accept_requested.emit(contract_id)
+
+
+func _on_details_pressed() -> void:
+	details_requested.emit(contract_id)

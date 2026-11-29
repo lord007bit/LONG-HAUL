@@ -1,6 +1,48 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3]
 
 [ext_resource type="Script" path="res://Game/App/app_root.gd" id="1"]
+[ext_resource type="Theme" path="res://UI/Theme/long_haul_theme.tres" id="2"]
+[ext_resource type="PackedScene" path="res://UI/Components/General/notification_stack.tscn" id="3"]
 
-[node name="Main" type="Node"]
+[node name="Main" type="Node" node_paths=PackedStringArray("ui_layer", "screen_host", "notifications")]
 script = ExtResource("1")
+ui_layer = NodePath("UiLayer")
+screen_host = NodePath("UiLayer/ScreenHost")
+notifications = NodePath("ToastLayer/ToastRoot/Notifications")
+
+[node name="UiLayer" type="CanvasLayer" parent="."]
+layer = 1
+
+[node name="ScreenHost" type="Control" parent="UiLayer"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("2")
+
+[node name="ToastLayer" type="CanvasLayer" parent="."]
+layer = 10
+
+[node name="ToastRoot" type="Control" parent="ToastLayer"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme = ExtResource("2")
+
+[node name="Notifications" parent="ToastLayer/ToastRoot" instance=ExtResource("3")]
+custom_minimum_size = Vector2(400, 0)
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -420.0
+offset_top = 16.0
+offset_right = -20.0
+offset_bottom = 16.0
+grow_horizontal = 0

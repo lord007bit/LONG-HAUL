@@ -1,30 +1,21 @@
 class_name AchievementCard
 extends PanelContainer
 ## VM: {id, title_key, desc_key, progress:int, target:int, unlocked_day:int (-1 = locked)}
+## Scene: achievement_card.tscn.
 
-var title_label: LocLabel
-var desc_label: LocLabel
-var progress: ProgressMeter
-var state_badge: StatusBadge
+const SCENE: String = "res://UI/Components/Rpg/achievement_card.tscn"
+
+@export var title_label: LocLabel
+@export var desc_label: LocLabel
+@export var progress: ProgressMeter
+@export var state_badge: StatusBadge
 
 
-func _init(vm: Dictionary = {}) -> void:
-	theme_type_variation = &"PanelCard"
-	var v: VBoxContainer = Kit.vbox()
-	add_child(v)
-	var head: HBoxContainer = Kit.hbox()
-	v.add_child(head)
-	title_label = LocLabel.new(&"", {}, &"LabelHeading")
-	Kit.expand(title_label)
-	head.add_child(title_label)
-	state_badge = StatusBadge.new()
-	head.add_child(state_badge)
-	desc_label = LocLabel.new(&"", {}, &"LabelCaption")
-	v.add_child(desc_label)
-	progress = ProgressMeter.new(&"RPG_ACHIEVEMENT_PROGRESS")
-	v.add_child(progress)
+static func create(vm: Dictionary = {}) -> AchievementCard:
+	var c: AchievementCard = Kit.instantiate(SCENE) as AchievementCard
 	if not vm.is_empty():
-		bind(vm)
+		c.bind(vm)
+	return c
 
 
 func bind(vm: Dictionary) -> void:

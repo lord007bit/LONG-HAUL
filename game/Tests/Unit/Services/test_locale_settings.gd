@@ -49,7 +49,7 @@ func test_pseudo_text_protects_tokens() -> void:
 
 
 func test_pseudo_locale_switch_live_and_back() -> void:
-	var label: LocLabel = LocLabel.new(&"UI_MAIN_NEW_CAREER")
+	var label: LocLabel = LocLabel.create(&"UI_MAIN_NEW_CAREER")
 	add_child_autofree(label)
 	assert_eq(label.text, "New Career")
 	assert_true(SettingsService.set_language("pseudo"))

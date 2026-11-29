@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+
+[node name="DataTableRow" type="PanelContainer"]
+theme_type_variation = &"PanelInset"
+mouse_filter = 0
+
+[node name="Cells" type="HBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 0

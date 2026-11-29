@@ -2,61 +2,26 @@ class_name MainMenuScreen
 extends ScreenBase
 ## Main menu (ui-ux-plan §5.3): New career, Continue, Load, Settings, Quit,
 ## plus developer entries in debug builds. Continue/Load use real save slots.
+## Scene: main_menu.tscn (layout, captions and button wiring); the saved
+## careers in the load dialog are runtime content.
 
-var title: LocLabel
-var subtitle: LocLabel
-var new_button: LocButton
-var continue_button: LocButton
-var load_button: LocButton
-var settings_button: LocButton
-var quit_button: LocButton
-var gallery_button: LocButton
-var ledger_button: LocButton
-var load_dialog: KitDialog
-var careers_list: ScrollList
+const SCENE: String = "res://UI/Screens/main_menu.tscn"
+
+@export var title: LocLabel
+@export var subtitle: LocLabel
+@export var new_button: LocButton
+@export var continue_button: LocButton
+@export var load_button: LocButton
+@export var settings_button: LocButton
+@export var quit_button: LocButton
+@export var gallery_button: LocButton
+@export var ledger_button: LocButton
+@export var load_dialog: KitDialog
+@export var careers_list: ScrollList
 
 
-func _init() -> void:
-	super()
-	var center: CenterContainer = CenterContainer.new()
-	set_body(center)
-	var card: PanelContainer = PanelContainer.new()
-	card.theme_type_variation = &"PanelCard"
-	card.custom_minimum_size = Vector2(420, 0)
-	center.add_child(card)
-	var v: VBoxContainer = Kit.vbox(10)
-	card.add_child(v)
-	title = LocLabel.new(&"UI_GAME_TITLE", {}, &"LabelTitle")
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(title)
-	subtitle = LocLabel.new(&"UI_GAME_SUBTITLE", {}, &"LabelCaption")
-	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(subtitle)
-	new_button = LocButton.new(&"UI_MAIN_NEW_CAREER", &"ButtonPrimary")
-	continue_button = LocButton.new(&"UI_MAIN_CONTINUE", &"ButtonSecondary")
-	load_button = LocButton.new(&"UI_MAIN_LOAD", &"ButtonSecondary")
-	settings_button = LocButton.new(&"UI_MAIN_SETTINGS", &"ButtonSecondary")
-	quit_button = LocButton.new(&"UI_MAIN_QUIT", &"ButtonGhost")
-	for b: LocButton in [new_button, continue_button, load_button, settings_button, quit_button]:
-		v.add_child(b)
-	new_button.pressed.connect(func() -> void: go(&"new_career"))
-	continue_button.pressed.connect(_on_continue)
-	load_button.pressed.connect(_open_load)
-	settings_button.pressed.connect(func() -> void: go(&"settings"))
-	quit_button.pressed.connect(func() -> void: go(&"quit"))
-	gallery_button = LocButton.new(&"UI_DEV_COMPONENT_GALLERY", &"ButtonGhost")
-	ledger_button = LocButton.new(&"UI_DEV_LEDGER_PROTOTYPE", &"ButtonGhost")
-	gallery_button.pressed.connect(func() -> void: go(&"gallery"))
-	ledger_button.pressed.connect(func() -> void: go(&"ledger"))
-	v.add_child(HSeparator.new())
-	v.add_child(gallery_button)
-	v.add_child(ledger_button)
-	load_dialog = KitDialog.new(&"UI_LOAD_TITLE")
-	careers_list = ScrollList.new(&"UI_LOAD_EMPTY_TITLE", &"UI_LOAD_EMPTY_BODY")
-	careers_list.custom_minimum_size = Vector2(0, 200)
-	load_dialog.content.add_child(careers_list)
-	load_dialog.add_button(KitDialog.RESULT_CANCEL, &"UI_COMMON_CANCEL")
-	center.add_child(load_dialog)
+static func create() -> MainMenuScreen:
+	return Kit.instantiate(SCENE) as MainMenuScreen
 
 
 func _ready() -> void:
@@ -70,7 +35,27 @@ func refresh() -> void:
 	load_button.disabled = careers.is_empty()
 
 
-func _on_continue() -> void:
+func _on_new_pressed() -> void:
+	go(&"new_career")
+
+
+func _on_settings_pressed() -> void:
+	go(&"settings")
+
+
+func _on_quit_pressed() -> void:
+	go(&"quit")
+
+
+func _on_gallery_pressed() -> void:
+	go(&"gallery")
+
+
+func _on_ledger_pressed() -> void:
+	go(&"ledger")
+
+
+func _on_continue_pressed() -> void:
 	var careers: PackedStringArray = SaveService.list_careers()
 	if careers.is_empty():
 		return
@@ -87,11 +72,11 @@ func _on_continue() -> void:
 	go(&"load_career", {"career": best})
 
 
-func _open_load() -> void:
+func _on_load_pressed() -> void:
 	careers_list.clear_items()
 	for c: String in SaveService.list_careers():
 		var meta: Dictionary = SaveService.career_meta(c)
-		var b: LocButton = LocButton.new(&"UI_LOAD_CAREER_ENTRY", &"ButtonSecondary",
+		var b: LocButton = LocButton.create(&"UI_LOAD_CAREER_ENTRY", &"ButtonSecondary",
 			{"name": c, "day": int(meta.get("game_seconds", 0)) / SimClock.SECONDS_PER_DAY})
 		b.pressed.connect(func() -> void:
 			load_dialog.close(&"loaded")

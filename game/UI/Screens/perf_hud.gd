@@ -1,8 +1,10 @@
 class_name PerfHud
 extends PanelContainer
 ## Performance overlay (F3): Godot Performance monitors (verified enum names).
+## Scene: perf_hud.tscn holds one KeyValueRow per monitor, in MONITORS order,
+## under `rows_box`; this script samples and writes the values.
 
-var rows: Dictionary = {}
+const SCENE: String = "res://UI/Screens/perf_hud.tscn"
 const MONITORS: Array[Array] = [
 	[&"PERF_FPS", Performance.TIME_FPS],
 	[&"PERF_FRAME_MS", Performance.TIME_PROCESS],
@@ -13,20 +15,12 @@ const MONITORS: Array[Array] = [
 	[&"PERF_STATIC_MEM_MB", Performance.MEMORY_STATIC],
 ]
 
+@export var rows_box: VBoxContainer
+var rows: Dictionary = {}
 
-func _init() -> void:
-	theme_type_variation = &"PanelHud"
-	set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	position = Vector2(-280, 12)
-	custom_minimum_size = Vector2(260, 0)
-	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	visible = false
-	var v: VBoxContainer = Kit.vbox(2)
-	add_child(v)
-	for m: Array in MONITORS:
-		var r: KeyValueRow = KeyValueRow.new(m[0])
-		rows[m[0]] = r
-		v.add_child(r)
+
+static func create() -> PerfHud:
+	return Kit.instantiate(SCENE) as PerfHud
 
 
 func sample() -> Dictionary:
@@ -47,3 +41,12 @@ func _process(_delta: float) -> void:
 	var s: Dictionary = sample()
 	for k: StringName in s.keys():
 		(rows[k] as KeyValueRow).set_value(&"UI_COMMON_DECIMAL_VALUE", {"value": "%.1f" % float(s[k])})
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_SCENE_INSTANTIATED:
+		# The scene's rows must match MONITORS one-to-one (checked by test_components).
+		for r: Node in rows_box.get_children():
+			var row: KeyValueRow = r as KeyValueRow
+			if row != null:
+				rows[row.label_key] = row

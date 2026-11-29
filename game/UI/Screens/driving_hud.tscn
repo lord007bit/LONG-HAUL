@@ -1,0 +1,63 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://UI/Screens/driving_hud.gd" id="1"]
+[ext_resource type="PackedScene" path="res://UI/Components/Data/key_value_row.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://UI/Components/Base/loc_label.tscn" id="3"]
+
+[node name="DrivingHud" type="MarginContainer" node_paths=PackedStringArray("panel", "speed_row", "rpm_row", "gear_row", "surface_row", "brake_row", "model_row", "hint")]
+script = ExtResource("1")
+layout_mode = 3
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+grow_vertical = 0
+mouse_filter = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_bottom = 16
+panel = NodePath("Panel")
+speed_row = NodePath("Panel/Rows/Speed")
+rpm_row = NodePath("Panel/Rows/Rpm")
+gear_row = NodePath("Panel/Rows/Gear")
+surface_row = NodePath("Panel/Rows/Surface")
+brake_row = NodePath("Panel/Rows/BrakeTemp")
+model_row = NodePath("Panel/Rows/PhysicsModel")
+hint = NodePath("Panel/Rows/Hint")
+
+[node name="Panel" type="PanelContainer" parent="."]
+layout_mode = 2
+theme_type_variation = &"PanelHud"
+custom_minimum_size = Vector2(300, 0)
+mouse_filter = 2
+
+[node name="Rows" type="VBoxContainer" parent="Panel"]
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="Speed" parent="Panel/Rows" instance=ExtResource("2")]
+layout_mode = 2
+label_key = &"HUD_SPEED"
+
+[node name="Rpm" parent="Panel/Rows" instance=ExtResource("2")]
+layout_mode = 2
+label_key = &"HUD_RPM"
+
+[node name="Gear" parent="Panel/Rows" instance=ExtResource("2")]
+layout_mode = 2
+label_key = &"HUD_GEAR"
+
+[node name="Surface" parent="Panel/Rows" instance=ExtResource("2")]
+layout_mode = 2
+label_key = &"HUD_SURFACE"
+
+[node name="BrakeTemp" parent="Panel/Rows" instance=ExtResource("2")]
+layout_mode = 2
+label_key = &"HUD_BRAKE_TEMP"
+
+[node name="PhysicsModel" parent="Panel/Rows" instance=ExtResource("2")]
+layout_mode = 2
+label_key = &"HUD_PHYSICS_MODEL"
+
+[node name="Hint" parent="Panel/Rows" instance=ExtResource("3")]
+layout_mode = 2
+theme_type_variation = &"LabelCaption"
+key = &"HUD_CONTROLS_HINT"

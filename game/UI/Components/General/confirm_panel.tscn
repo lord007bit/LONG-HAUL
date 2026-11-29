@@ -1,0 +1,33 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://UI/Components/General/dialog.tscn" id="1"]
+[ext_resource type="Script" path="res://UI/Components/General/confirm_panel.gd" id="2"]
+[ext_resource type="PackedScene" path="res://UI/Components/Base/loc_label.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://UI/Components/Base/loc_button.tscn" id="4"]
+
+[node name="ConfirmPanel" node_paths=PackedStringArray("body_label", "consequence_box", "confirm_button") instance=ExtResource("1")]
+script = ExtResource("2")
+body_label = NodePath("VBox/Content/Body")
+consequence_box = NodePath("VBox/Content/Consequences")
+confirm_button = NodePath("VBox/Buttons/Confirm")
+
+[node name="Body" parent="VBox/Content" index="0" instance=ExtResource("3")]
+layout_mode = 2
+
+[node name="Consequences" type="VBoxContainer" parent="VBox/Content" index="1"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Cancel" parent="VBox/Buttons" index="0" instance=ExtResource("4")]
+layout_mode = 2
+theme_type_variation = &"ButtonSecondary"
+key = &"UI_COMMON_CANCEL"
+metadata/dialog_result = &"cancel"
+
+[node name="Confirm" parent="VBox/Buttons" index="1" instance=ExtResource("4")]
+layout_mode = 2
+theme_type_variation = &"ButtonPrimary"
+key = &"UI_COMMON_CONFIRM"
+metadata/dialog_result = &"confirm"
+
+[connection signal="closed" from="." to="." method="_on_closed"]

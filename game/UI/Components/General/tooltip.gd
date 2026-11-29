@@ -1,26 +1,29 @@
 class_name Tooltip
 extends PanelContainer
 ## Themed rich tooltip body: title + lines (String IDs). Used by controls via
-## _make_custom_tooltip() or shown directly by MapPin.
+## _make_custom_tooltip() or shown directly by MapPin. Scene: tooltip.tscn;
+## lines are runtime content.
 
-var title_label: LocLabel
-var lines_box: VBoxContainer
+const SCENE: String = "res://UI/Components/General/tooltip.tscn"
 
-
-func _init(title_key: StringName = &"", lines: Array[Dictionary] = []) -> void:
-	theme_type_variation = &"PanelInset"
-	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var v: VBoxContainer = Kit.vbox(2)
-	add_child(v)
-	title_label = LocLabel.new(title_key, {}, &"LabelHeading")
-	v.add_child(title_label)
-	lines_box = Kit.vbox(2)
-	v.add_child(lines_box)
-	set_lines(lines)
+@export var title_label: LocLabel
+@export var lines_box: VBoxContainer
+@export var title_key: StringName = &"":
+	set(v):
+		title_key = v
+		if title_label != null and v != &"":
+			title_label.key = v
 
 
-func set_content(title_key: StringName, lines: Array[Dictionary], title_args: Dictionary = {}) -> void:
-	title_label.set_key(title_key, title_args)
+static func create(p_title_key: StringName = &"", lines: Array[Dictionary] = []) -> Tooltip:
+	var t: Tooltip = Kit.instantiate(SCENE) as Tooltip
+	t.title_key = p_title_key
+	t.set_lines(lines)
+	return t
+
+
+func set_content(p_title_key: StringName, lines: Array[Dictionary], title_args: Dictionary = {}) -> void:
+	title_label.set_key(p_title_key, title_args)
 	set_lines(lines)
 
 
@@ -29,8 +32,13 @@ func set_lines(lines: Array[Dictionary]) -> void:   # [{key, args}]
 		c.queue_free()
 		lines_box.remove_child(c)
 	for l: Dictionary in lines:
-		lines_box.add_child(LocLabel.new(l["key"], l.get("args", {}), &"LabelCaption"))
+		lines_box.add_child(LocLabel.create(l["key"], l.get("args", {}), &"LabelCaption"))
 
 
 func line_count() -> int:
 	return lines_box.get_child_count()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_SCENE_INSTANTIATED:
+		title_key = title_key

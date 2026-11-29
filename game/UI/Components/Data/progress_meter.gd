@@ -2,32 +2,37 @@ class_name ProgressMeter
 extends VBoxContainer
 ## Labelled progress bar with warn/error thresholds (fuel, condition, capacity).
 ## Values are integers (e.g. per-mille, litres) supplied by view-models.
+## Scene: progress_meter.tscn; label, range and thresholds are Inspector properties.
 
 signal threshold_crossed(level: StatusBadge.Status)
 
-var label: LocLabel
-var bar: ProgressBar
-var value_label: LocLabel
-var warn_below: float = -INF
-var error_below: float = -INF
-var invert: bool = false   # true: high values are bad (fatigue, utilisation)
+const SCENE: String = "res://UI/Components/Data/progress_meter.tscn"
+
+@export var label: LocLabel
+@export var bar: ProgressBar
+@export var value_label: LocLabel
+@export var label_key: StringName = &"":
+	set(v):
+		label_key = v
+		if label != null:
+			label.key = v
+@export var max_value: float = 100.0:
+	set(v):
+		max_value = v
+		if bar != null:
+			bar.max_value = v
+@export var warn_below: float = -INF
+@export var error_below: float = -INF
+## true: high values are bad (fatigue, utilisation).
+@export var invert: bool = false
 var level: StatusBadge.Status = StatusBadge.Status.OK
 
 
-func _init(p_key: StringName = &"", max_value: float = 100.0) -> void:
-	var head: HBoxContainer = Kit.hbox()
-	add_child(head)
-	label = LocLabel.new(p_key, {}, &"LabelCaption")
-	Kit.expand(label)
-	head.add_child(label)
-	value_label = LocLabel.new(&"", {}, &"LabelCaption")
-	value_label.autowrap_mode = TextServer.AUTOWRAP_OFF
-	head.add_child(value_label)
-	bar = ProgressBar.new()
-	bar.show_percentage = false
-	bar.max_value = max_value
-	bar.custom_minimum_size = Vector2(0, 8)
-	add_child(bar)
+static func create(p_key: StringName = &"", p_max_value: float = 100.0) -> ProgressMeter:
+	var m: ProgressMeter = Kit.instantiate(SCENE) as ProgressMeter
+	m.label_key = p_key
+	m.max_value = p_max_value
+	return m
 
 
 func set_thresholds(p_warn: float, p_error: float, p_invert: bool = false) -> void:
@@ -75,3 +80,10 @@ func _update_level() -> void:
 	if new_level != level:
 		level = new_level
 		threshold_crossed.emit(level)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_SCENE_INSTANTIATED:
+		label_key = label_key
+		max_value = max_value
+		_update_level()

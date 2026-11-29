@@ -5,35 +5,22 @@ extends PanelContainer
 
 signal manage_requested(depot_id: StringName)
 
+const SCENE: String = "res://UI/Components/Business/depot_card.tscn"
+
 var depot_id: StringName
-var name_label: LocLabel
-var city_label: LocLabel
-var capacity: ProgressMeter
-var cost_row: KeyValueRow
-var modules_row: KeyValueRow
-var manage_button: LocButton
+@export var name_label: LocLabel
+@export var city_label: LocLabel
+@export var capacity: ProgressMeter
+@export var cost_row: KeyValueRow
+@export var modules_row: KeyValueRow
+@export var manage_button: LocButton
 
 
-func _init(vm: Dictionary = {}) -> void:
-	theme_type_variation = &"PanelCard"
-	var v: VBoxContainer = Kit.vbox()
-	add_child(v)
-	name_label = LocLabel.new(&"", {}, &"LabelHeading")
-	v.add_child(name_label)
-	city_label = LocLabel.new(&"", {}, &"LabelCaption")
-	v.add_child(city_label)
-	capacity = ProgressMeter.new(&"BIZ_DEPOT_CAPACITY")
-	capacity.set_thresholds(85.0, 100.0, true)
-	v.add_child(capacity)
-	cost_row = KeyValueRow.new(&"BIZ_DEPOT_COST_PER_DAY")
-	v.add_child(cost_row)
-	modules_row = KeyValueRow.new(&"BIZ_DEPOT_MODULES")
-	v.add_child(modules_row)
-	manage_button = LocButton.new(&"BIZ_DEPOT_MANAGE", &"ButtonSecondary")
-	manage_button.pressed.connect(func() -> void: manage_requested.emit(depot_id))
-	v.add_child(manage_button)
+static func create(vm: Dictionary = {}) -> DepotCard:
+	var c: DepotCard = Kit.instantiate(SCENE) as DepotCard
 	if not vm.is_empty():
-		bind(vm)
+		c.bind(vm)
+	return c
 
 
 func bind(vm: Dictionary) -> void:
@@ -45,3 +32,7 @@ func bind(vm: Dictionary) -> void:
 	capacity.set_value(float(used) * 100.0 / float(total), &"BIZ_DEPOT_SLOTS_VALUE", {"used": used, "total": total})
 	cost_row.set_money(-int(vm.get("cost_paise_per_day", 0)))
 	modules_row.set_value(&"UI_COMMON_INT_VALUE", {"value": int(vm.get("modules", 0))})
+
+
+func _on_manage_pressed() -> void:
+	manage_requested.emit(depot_id)

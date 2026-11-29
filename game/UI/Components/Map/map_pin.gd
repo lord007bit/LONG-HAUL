@@ -21,23 +21,24 @@ const COLOR_NAME: Dictionary = {
 	PinType.DHABA: &"ok", PinType.WORKSHOP: &"text_muted", PinType.TOLL: &"error",
 }
 
-var pin_id: StringName
-var pin_type: PinType = PinType.CITY
-var name_key: StringName
+const SCENE: String = "res://UI/Components/Map/map_pin.tscn"
+
+@export var pin_id: StringName
+@export var pin_type: PinType = PinType.CITY:
+	set(v):
+		pin_type = v
+		text = GLYPH[pin_type]
+		add_theme_color_override("font_color", ThemeFactory.color(self, COLOR_NAME[pin_type]))
+@export var name_key: StringName
 var detail_lines: Array[Dictionary] = []
 var tooltip_panel: Tooltip
 
 
-func _init(p_id: StringName = &"", p_type: PinType = PinType.CITY, p_name_key: StringName = &"") -> void:
-	theme_type_variation = &"ButtonGhost"
-	auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	focus_mode = Control.FOCUS_ALL
-	pressed.connect(func() -> void: pin_selected.emit(pin_id, pin_type))
-	mouse_entered.connect(show_tooltip)
-	mouse_exited.connect(hide_tooltip)
-	focus_entered.connect(show_tooltip)
-	focus_exited.connect(hide_tooltip)
-	configure(p_id, p_type, p_name_key)
+## Scene: map_pin.tscn (press, hover and focus signals wired there).
+static func create(p_id: StringName = &"", p_type: PinType = PinType.CITY, p_name_key: StringName = &"") -> MapPin:
+	var p: MapPin = Kit.instantiate(SCENE) as MapPin
+	p.configure(p_id, p_type, p_name_key)
+	return p
 
 
 ## Reused by the map's pin pool: reconfigure instead of re-instantiating.
@@ -46,13 +47,11 @@ func configure(p_id: StringName, p_type: PinType, p_name_key: StringName, lines:
 	pin_type = p_type
 	name_key = p_name_key
 	detail_lines = lines
-	text = GLYPH[pin_type]
-	add_theme_color_override("font_color", ThemeFactory.color(self, COLOR_NAME[pin_type]))
 
 
 func show_tooltip() -> void:
 	if tooltip_panel == null:
-		tooltip_panel = Tooltip.new()
+		tooltip_panel = Tooltip.create()
 		tooltip_panel.position = Vector2(size.x + 4, 0)
 		tooltip_panel.z_index = 10
 		add_child(tooltip_panel)
@@ -69,3 +68,12 @@ func hide_tooltip() -> void:
 
 func is_tooltip_visible() -> bool:
 	return tooltip_panel != null and tooltip_panel.visible
+
+
+func _on_pressed() -> void:
+	pin_selected.emit(pin_id, pin_type)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_SCENE_INSTANTIATED:
+		pin_type = pin_type

@@ -67,30 +67,30 @@ func _check_screen(make: Callable, name: String) -> void:
 
 
 func test_main_menu() -> void:
-	await _check_screen(func() -> Control: return MainMenuScreen.new(), "MainMenu")
+	await _check_screen(func() -> Control: return MainMenuScreen.create(), "MainMenu")
 
 
 func test_settings() -> void:
-	await _check_screen(func() -> Control: return SettingsScreen.new(), "Settings")
+	await _check_screen(func() -> Control: return SettingsScreen.create(), "Settings")
 
 
 func test_component_gallery() -> void:
-	await _check_screen(func() -> Control: return ComponentGallery.new(), "ComponentGallery")
+	await _check_screen(func() -> Control: return ComponentGallery.create(), "ComponentGallery")
 
 
 func test_ledger_prototype() -> void:
-	await _check_screen(func() -> Control: return LedgerScreen.new(), "LedgerPrototype")
+	await _check_screen(func() -> Control: return LedgerScreen.create(), "LedgerPrototype")
 
 
 func test_gallery_under_pseudo_locale() -> void:
 	SettingsService.set_language("pseudo")
-	await _check_screen(func() -> Control: return ComponentGallery.new(), "ComponentGallery[pseudo]")
+	await _check_screen(func() -> Control: return ComponentGallery.create(), "ComponentGallery[pseudo]")
 	SettingsService.set_language("en")
 
 
 func test_gallery_contains_every_component() -> void:
 	var host: Control = _host()
-	var g: ComponentGallery = ComponentGallery.new()
+	var g: ComponentGallery = ComponentGallery.create()
 	host.add_child(g)
 	var required: PackedStringArray = ["DataTable", "SortableHeader", "TransactionRow", "InfoCard", "StatCard", "FinancialSummaryCard",
 		"StatusBadge", "ProgressMeter", "KeyValueRow", "LedgerCard", "RevenueExpenseSummary", "FleetVehicleCard", "DriverCard",
@@ -104,7 +104,7 @@ func test_gallery_contains_every_component() -> void:
 
 func test_gallery_interaction_produces_feedback() -> void:
 	var host: Control = _host()
-	var g: ComponentGallery = ComponentGallery.new()
+	var g: ComponentGallery = ComponentGallery.create()
 	host.add_child(g)
 	await wait_process_frames(2)
 	(g.components["ContractCard"] as ContractCard).accept_button.pressed.emit()

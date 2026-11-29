@@ -1,0 +1,30 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://UI/Components/Data/progress_meter.gd" id="1"]
+[ext_resource type="PackedScene" path="res://UI/Components/Base/loc_label.tscn" id="2"]
+
+[node name="ProgressMeter" type="VBoxContainer" node_paths=PackedStringArray("label", "value_label", "bar")]
+script = ExtResource("1")
+theme_override_constants/separation = 6
+label = NodePath("Head/Label")
+value_label = NodePath("Head/Value")
+bar = NodePath("Bar")
+
+[node name="Head" type="HBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Label" parent="Head" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelCaption"
+size_flags_horizontal = 3
+
+[node name="Value" parent="Head" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelCaption"
+autowrap_mode = 0
+
+[node name="Bar" type="ProgressBar" parent="."]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 8)
+show_percentage = false

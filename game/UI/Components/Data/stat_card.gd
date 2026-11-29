@@ -1,24 +1,23 @@
 class_name StatCard
 extends PanelContainer
-## KPI card: caption, big value, and a trend badge.
+## KPI card: caption, big value, and a trend badge. Scene: stat_card.tscn.
 
-var caption: LocLabel
-var value_label: LocLabel
-var trend: StatusBadge
+const SCENE: String = "res://UI/Components/Data/stat_card.tscn"
+
+@export var caption: LocLabel
+@export var value_label: LocLabel
+@export var trend: StatusBadge
+@export var caption_key: StringName = &"":
+	set(v):
+		caption_key = v
+		if caption != null:
+			caption.key = v
 
 
-func _init(caption_key: StringName = &"") -> void:
-	theme_type_variation = &"PanelCard"
-	var v: VBoxContainer = Kit.vbox(4)
-	add_child(v)
-	caption = LocLabel.new(caption_key, {}, &"LabelCaption")
-	v.add_child(caption)
-	value_label = LocLabel.new(&"", {}, &"LabelTitle")
-	value_label.autowrap_mode = TextServer.AUTOWRAP_OFF
-	v.add_child(value_label)
-	trend = StatusBadge.new()
-	trend.visible = false
-	v.add_child(trend)
+static func create(p_caption_key: StringName = &"") -> StatCard:
+	var c: StatCard = Kit.instantiate(SCENE) as StatCard
+	c.caption_key = p_caption_key
+	return c
 
 
 ## value_key + args render the value (e.g. FMT_MONEY_VALUE / UI_COMMON_INT_VALUE).
@@ -33,3 +32,8 @@ func set_stat(value_key: StringName, value_args: Dictionary, trend_bp: int = 0, 
 			st = StatusBadge.Status.INFO
 		var key: StringName = &"UI_COMMON_TREND_UP" if trend_bp > 0 else (&"UI_COMMON_TREND_DOWN" if trend_bp < 0 else &"UI_COMMON_TREND_FLAT")
 		trend.set_status(st, key, {"percent": "%.1f" % (absf(trend_bp) / 100.0)})
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_SCENE_INSTANTIATED:
+		caption_key = caption_key

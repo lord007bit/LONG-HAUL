@@ -1,0 +1,38 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://UI/Components/Rpg/achievement_card.gd" id="1"]
+[ext_resource type="PackedScene" path="res://UI/Components/Base/loc_label.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://UI/Components/Data/status_badge.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://UI/Components/Data/progress_meter.tscn" id="4"]
+
+[node name="AchievementCard" type="PanelContainer" node_paths=PackedStringArray("title_label", "state_badge", "desc_label", "progress")]
+script = ExtResource("1")
+theme_type_variation = &"PanelCard"
+title_label = NodePath("VBox/Head/Title")
+state_badge = NodePath("VBox/Head/State")
+desc_label = NodePath("VBox/Desc")
+progress = NodePath("VBox/Progress")
+
+[node name="VBox" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Head" type="HBoxContainer" parent="VBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Title" parent="VBox/Head" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelHeading"
+size_flags_horizontal = 3
+
+[node name="State" parent="VBox/Head" instance=ExtResource("3")]
+layout_mode = 2
+
+[node name="Desc" parent="VBox" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelCaption"
+
+[node name="Progress" parent="VBox" instance=ExtResource("4")]
+layout_mode = 2
+label_key = &"RPG_ACHIEVEMENT_PROGRESS"

@@ -22,7 +22,7 @@ func test_status_badge_pairs_glyph_with_colour() -> void:
 	var root: Control = _theme_root()
 	var glyphs: Dictionary = {}
 	for st: StatusBadge.Status in [StatusBadge.Status.OK, StatusBadge.Status.WARN, StatusBadge.Status.ERROR, StatusBadge.Status.INFO]:
-		var b: StatusBadge = StatusBadge.new(st, &"UI_COMMON_SEVERITY_OK")
+		var b: StatusBadge = StatusBadge.create(st, &"UI_COMMON_SEVERITY_OK")
 		root.add_child(b)
 		glyphs[b.glyph_label.text] = true
 	assert_eq(glyphs.size(), 4, "each severity has a distinct shape")
@@ -30,7 +30,7 @@ func test_status_badge_pairs_glyph_with_colour() -> void:
 
 func test_progress_meter_thresholds() -> void:
 	var root: Control = _theme_root()
-	var m: ProgressMeter = ProgressMeter.new(&"BIZ_VEHICLE_FUEL")
+	var m: ProgressMeter = ProgressMeter.create(&"BIZ_VEHICLE_FUEL")
 	root.add_child(m)
 	m.set_thresholds(25.0, 10.0)
 	m.set_value(80.0)
@@ -43,7 +43,7 @@ func test_progress_meter_thresholds() -> void:
 
 func test_data_table_sort_filter_select_virtualise() -> void:
 	var root: Control = _theme_root()
-	var t: DataTable = DataTable.new()
+	var t: DataTable = DataTable.create()
 	t.size = Vector2(800, 300)
 	root.add_child(t)
 	t.set_columns([
@@ -73,7 +73,7 @@ func test_data_table_sort_filter_select_virtualise() -> void:
 
 func test_search_field_debounces() -> void:
 	var root: Control = _theme_root()
-	var s: SearchField = SearchField.new()
+	var s: SearchField = SearchField.create()
 	root.add_child(s)
 	watch_signals(s)
 	s.line_edit.text = "pu"
@@ -88,7 +88,7 @@ func test_search_field_debounces() -> void:
 
 func test_confirm_panel_defaults_to_cancel() -> void:
 	var root: Control = _theme_root()
-	var c: ConfirmPanel = ConfirmPanel.new(&"UI_DEV_CONFIRM_TITLE", &"UI_DEV_CONFIRM_BODY", &"UI_COMMON_CONFIRM", true)
+	var c: ConfirmPanel = ConfirmPanel.create(&"UI_DEV_CONFIRM_TITLE", &"UI_DEV_CONFIRM_BODY", &"UI_COMMON_CONFIRM", true)
 	root.add_child(c)
 	c.open()
 	await wait_process_frames(2)
@@ -102,7 +102,7 @@ func test_confirm_panel_defaults_to_cancel() -> void:
 
 func test_notification_stack_limits_visible() -> void:
 	var root: Control = _theme_root()
-	var n: NotificationStack = NotificationStack.new()
+	var n: NotificationStack = NotificationStack.create()
 	root.add_child(n)
 	for i: int in 6:
 		n.push(&"SYSTEM_TRUCK_DAMAGED", {}, StatusBadge.Status.WARN, 30.0)
@@ -114,7 +114,7 @@ func test_driver_card_blocks_assign_when_exhausted() -> void:
 	var root: Control = _theme_root()
 	var vm: Dictionary = GalleryFixtures.driver()
 	vm["fatigue_pm"] = 950
-	var d: DriverCard = DriverCard.new(vm)
+	var d: DriverCard = DriverCard.create(vm)
 	root.add_child(d)
 	assert_true(d.assign_button.disabled)
 	vm["fatigue_pm"] = 200
@@ -127,14 +127,14 @@ func test_contract_card_ineligible() -> void:
 	var vm: Dictionary = GalleryFixtures.contract()
 	vm["eligible"] = false
 	vm["reason_key"] = &"CON_NOT_ELIGIBLE"
-	var c: ContractCard = ContractCard.new(vm)
+	var c: ContractCard = ContractCard.create(vm)
 	root.add_child(c)
 	assert_true(c.accept_button.disabled)
 
 
 func test_attribute_row_allocation_limits() -> void:
 	var root: Control = _theme_root()
-	var a: AttributeRow = AttributeRow.new(&"endurance", &"RPG_ATTR_ENDURANCE")
+	var a: AttributeRow = AttributeRow.create(&"endurance", &"RPG_ATTR_ENDURANCE")
 	root.add_child(a)
 	a.setup(4, 10, 2)
 	a.plus_button.pressed.emit()
@@ -147,7 +147,7 @@ func test_attribute_row_allocation_limits() -> void:
 
 func test_skill_tree_canvas_nodes_links_zoom() -> void:
 	var root: Control = _theme_root()
-	var c: SkillTreeCanvas = SkillTreeCanvas.new()
+	var c: SkillTreeCanvas = SkillTreeCanvas.create()
 	c.size = Vector2(500, 300)
 	root.add_child(c)
 	c.set_tree(GalleryFixtures.skill_tree())
@@ -162,7 +162,7 @@ func test_skill_tree_canvas_nodes_links_zoom() -> void:
 
 func test_reputation_tiers() -> void:
 	var root: Control = _theme_root()
-	var r: ReputationMeter = ReputationMeter.new(&"RPG_REP_CEMENT_INDUSTRY")
+	var r: ReputationMeter = ReputationMeter.create(&"RPG_REP_CEMENT_INDUSTRY")
 	root.add_child(r)
 	for case: Array in [[-100, &"RPG_REP_TIER_BLACKLISTED"], [-40, &"RPG_REP_TIER_DISTRUSTED"], [0, &"RPG_REP_TIER_NEUTRAL"], [20, &"RPG_REP_TIER_RELIABLE"], [57, &"RPG_REP_TIER_TRUSTED"], [80, &"RPG_REP_TIER_PREFERRED"]]:
 		r.set_value(case[0])
@@ -171,7 +171,7 @@ func test_reputation_tiers() -> void:
 
 func test_route_panel_shows_sim_total() -> void:
 	var root: Control = _theme_root()
-	var p: RoutePanel = RoutePanel.new(GalleryFixtures.route())
+	var p: RoutePanel = RoutePanel.create(GalleryFixtures.route())
 	root.add_child(p)
 	assert_eq(p.stop_count(), 1)
 	assert_true(p.total_row.value_label.text.contains("₹"))
@@ -182,7 +182,7 @@ func test_route_panel_shows_sim_total() -> void:
 
 func test_map_pin_tooltip_on_focus() -> void:
 	var root: Control = _theme_root()
-	var pin: MapPin = MapPin.new(&"p1", MapPin.PinType.FUEL, &"MAP_CITY_LATUR")
+	var pin: MapPin = MapPin.create(&"p1", MapPin.PinType.FUEL, &"MAP_CITY_LATUR")
 	root.add_child(pin)
 	pin.grab_focus()
 	assert_true(pin.is_tooltip_visible())

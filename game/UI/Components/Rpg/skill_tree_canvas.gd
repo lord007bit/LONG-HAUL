@@ -9,7 +9,9 @@ signal allocate_requested(node_id: StringName)
 const ZOOM_MIN: float = 0.5
 const ZOOM_MAX: float = 2.0
 
-var layer: Control
+const SCENE: String = "res://UI/Components/Rpg/skill_tree_canvas.tscn"
+
+@export var layer: Control
 var zoom: float = 1.0
 var nodes: Dictionary = {}   # id -> SkillNode
 var links: Array[SkillLink] = []
@@ -17,13 +19,9 @@ var _link_pairs: Array[Array] = []
 var _dragging: bool = false
 
 
-func _init() -> void:
-	clip_contents = true
-	custom_minimum_size = Vector2(400, 260)
-	mouse_filter = Control.MOUSE_FILTER_STOP
-	layer = Control.new()
-	layer.mouse_filter = Control.MOUSE_FILTER_PASS
-	add_child(layer)
+## Scene: skill_tree_canvas.tscn. Nodes and links are runtime content.
+static func create() -> SkillTreeCanvas:
+	return Kit.instantiate(SCENE) as SkillTreeCanvas
 
 
 func set_tree(data: Dictionary) -> void:
@@ -34,7 +32,7 @@ func set_tree(data: Dictionary) -> void:
 	links.clear()
 	_link_pairs.clear()
 	for nd: Dictionary in data.get("nodes", []):
-		var n: SkillNode = SkillNode.new(nd["id"], nd["name_key"], int(nd.get("max_rank", 1)))
+		var n: SkillNode = SkillNode.create(nd["id"], nd["name_key"], int(nd.get("max_rank", 1)))
 		n.position = nd.get("pos", Vector2.ZERO)
 		n.set_state(nd.get("state", SkillNode.State.LOCKED), int(nd.get("rank", 0)))
 		n.allocate_requested.connect(func(id: StringName) -> void: allocate_requested.emit(id))
@@ -45,7 +43,7 @@ func set_tree(data: Dictionary) -> void:
 		if a == null or b == null:
 			push_warning("SkillTreeCanvas: link to unknown node")
 			continue
-		var l: SkillLink = SkillLink.new(a.position + a.custom_minimum_size * Vector2(1.0, 0.5), b.position + b.custom_minimum_size * Vector2(0.0, 0.5))
+		var l: SkillLink = SkillLink.create(a.position + a.custom_minimum_size * Vector2(1.0, 0.5), b.position + b.custom_minimum_size * Vector2(0.0, 0.5))
 		layer.add_child(l)
 		links.append(l)
 		_link_pairs.append([ld["from"], ld["to"]])

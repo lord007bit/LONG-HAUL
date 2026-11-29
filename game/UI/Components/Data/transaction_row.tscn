@@ -1,0 +1,38 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://UI/Components/Data/transaction_row.gd" id="1"]
+[ext_resource type="PackedScene" path="res://UI/Components/Base/loc_label.tscn" id="2"]
+
+[node name="TransactionRow" type="PanelContainer" node_paths=PackedStringArray("day_label", "memo_label", "account_label", "amount_label")]
+script = ExtResource("1")
+theme_type_variation = &"PanelInset"
+day_label = NodePath("Row/Day")
+memo_label = NodePath("Row/Mid/Memo")
+account_label = NodePath("Row/Mid/Account")
+amount_label = NodePath("Row/Amount")
+
+[node name="Row" type="HBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Day" parent="Row" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelCaption"
+autowrap_mode = 0
+
+[node name="Mid" type="VBoxContainer" parent="Row"]
+layout_mode = 2
+theme_override_constants/separation = 0
+size_flags_horizontal = 3
+
+[node name="Memo" parent="Row/Mid" instance=ExtResource("2")]
+layout_mode = 2
+
+[node name="Account" parent="Row/Mid" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelCaption"
+
+[node name="Amount" parent="Row" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelMoney"
+autowrap_mode = 0

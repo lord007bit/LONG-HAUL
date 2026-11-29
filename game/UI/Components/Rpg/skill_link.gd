@@ -1,15 +1,19 @@
 class_name SkillLink
 extends Control
 ## Curved prerequisite link between two skill nodes, drawn in _draw().
+## Scene: skill_link.tscn (draw-only root).
+
+const SCENE: String = "res://UI/Components/Rpg/skill_link.tscn"
 
 var from_point: Vector2
 var to_point: Vector2
 var active: bool = false
 
 
-func _init(p_from: Vector2 = Vector2.ZERO, p_to: Vector2 = Vector2.ZERO) -> void:
-	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	set_points(p_from, p_to)
+static func create(p_from: Vector2 = Vector2.ZERO, p_to: Vector2 = Vector2.ZERO) -> SkillLink:
+	var l: SkillLink = Kit.instantiate(SCENE) as SkillLink
+	l.set_points(p_from, p_to)
+	return l
 
 
 func set_points(p_from: Vector2, p_to: Vector2) -> void:

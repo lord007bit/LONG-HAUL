@@ -2,28 +2,32 @@ class_name SortableHeader
 extends Button
 ## Column header: click cycles none → ascending → descending → ascending ...
 ## Emits sort_changed; the table (or provider) performs the sort.
+## Scene: sortable_header.tscn (pressed is connected in the scene).
 
 signal sort_changed(column_id: StringName, ascending: bool)
 
 enum SortState { NONE, ASC, DESC }
+const SCENE: String = "res://UI/Components/Data/sortable_header.tscn"
 
-var column_id: StringName
-var title_key: StringName
-var sortable: bool = true
+@export var column_id: StringName
+@export var title_key: StringName:
+	set(v):
+		title_key = v
+		_render()
+@export var sortable: bool = true:
+	set(v):
+		sortable = v
+		disabled = not sortable
+		focus_mode = Control.FOCUS_ALL if sortable else Control.FOCUS_NONE
 var state: SortState = SortState.NONE
 
 
-func _init(p_column: StringName = &"", p_title_key: StringName = &"", p_sortable: bool = true) -> void:
-	column_id = p_column
-	title_key = p_title_key
-	sortable = p_sortable
-	theme_type_variation = &"ButtonGhost"
-	auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	alignment = HORIZONTAL_ALIGNMENT_LEFT
-	disabled = not sortable
-	focus_mode = Control.FOCUS_ALL if sortable else Control.FOCUS_NONE
-	pressed.connect(_on_pressed)
-	_render()
+static func create(p_column: StringName = &"", p_title_key: StringName = &"", p_sortable: bool = true) -> SortableHeader:
+	var h: SortableHeader = Kit.instantiate(SCENE) as SortableHeader
+	h.column_id = p_column
+	h.sortable = p_sortable
+	h.title_key = p_title_key
+	return h
 
 
 func _on_pressed() -> void:
@@ -40,6 +44,8 @@ func set_state(s: SortState) -> void:
 
 
 func _render() -> void:
+	if title_key == &"":
+		return
 	var arrow: String = ""
 	if state == SortState.ASC:
 		arrow = " ▲"

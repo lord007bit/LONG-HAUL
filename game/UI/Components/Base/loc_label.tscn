@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://UI/Components/Base/loc_label.gd" id="1"]
+
+[node name="LocLabel" type="Label"]
+script = ExtResource("1")
+auto_translate_mode = 2
+autowrap_mode = 3

@@ -1,0 +1,470 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://UI/Screens/Dev/component_gallery.gd" id="1"]
+[ext_resource type="PackedScene" path="res://UI/Components/Base/loc_label.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://UI/Components/Base/loc_button.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://UI/Components/Data/data_table.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://UI/Components/Data/sortable_header.tscn" id="5"]
+[ext_resource type="PackedScene" path="res://UI/Components/Data/transaction_row.tscn" id="6"]
+[ext_resource type="PackedScene" path="res://UI/Components/Data/info_card.tscn" id="7"]
+[ext_resource type="PackedScene" path="res://UI/Components/Data/stat_card.tscn" id="8"]
+[ext_resource type="PackedScene" path="res://UI/Components/Data/financial_summary_card.tscn" id="9"]
+[ext_resource type="PackedScene" path="res://UI/Components/Data/status_badge.tscn" id="10"]
+[ext_resource type="PackedScene" path="res://UI/Components/Data/progress_meter.tscn" id="11"]
+[ext_resource type="PackedScene" path="res://UI/Components/Data/key_value_row.tscn" id="12"]
+[ext_resource type="PackedScene" path="res://UI/Components/Business/ledger_card.tscn" id="13"]
+[ext_resource type="PackedScene" path="res://UI/Components/Business/revenue_expense_summary.tscn" id="14"]
+[ext_resource type="PackedScene" path="res://UI/Components/Business/fleet_vehicle_card.tscn" id="15"]
+[ext_resource type="PackedScene" path="res://UI/Components/Business/driver_card.tscn" id="16"]
+[ext_resource type="PackedScene" path="res://UI/Components/Business/depot_card.tscn" id="17"]
+[ext_resource type="PackedScene" path="res://UI/Components/Business/contract_card.tscn" id="18"]
+[ext_resource type="PackedScene" path="res://UI/Components/Business/report_chart.tscn" id="19"]
+[ext_resource type="PackedScene" path="res://UI/Components/Rpg/attribute_row.tscn" id="20"]
+[ext_resource type="PackedScene" path="res://UI/Components/Rpg/xp_bar.tscn" id="21"]
+[ext_resource type="PackedScene" path="res://UI/Components/Rpg/skill_tree_canvas.tscn" id="22"]
+[ext_resource type="PackedScene" path="res://UI/Components/Rpg/unlock_indicator.tscn" id="23"]
+[ext_resource type="PackedScene" path="res://UI/Components/Rpg/achievement_card.tscn" id="24"]
+[ext_resource type="PackedScene" path="res://UI/Components/Rpg/reputation_meter.tscn" id="25"]
+[ext_resource type="PackedScene" path="res://UI/Components/Map/map_pin.tscn" id="26"]
+[ext_resource type="PackedScene" path="res://UI/Components/Map/location_marker.tscn" id="27"]
+[ext_resource type="PackedScene" path="res://UI/Components/Map/map_tooltip.tscn" id="28"]
+[ext_resource type="PackedScene" path="res://UI/Components/Map/route_panel.tscn" id="29"]
+[ext_resource type="PackedScene" path="res://UI/Components/General/confirm_panel.tscn" id="30"]
+[ext_resource type="PackedScene" path="res://UI/Components/General/tab_nav.tscn" id="31"]
+[ext_resource type="PackedScene" path="res://UI/Components/General/dropdown.tscn" id="32"]
+[ext_resource type="PackedScene" path="res://UI/Components/General/filter_bar.tscn" id="33"]
+[ext_resource type="PackedScene" path="res://UI/Components/General/search_field.tscn" id="34"]
+[ext_resource type="PackedScene" path="res://UI/Components/General/tooltip.tscn" id="35"]
+[ext_resource type="PackedScene" path="res://UI/Components/General/scroll_list.tscn" id="36"]
+[ext_resource type="PackedScene" path="res://UI/Components/General/empty_state.tscn" id="37"]
+[ext_resource type="PackedScene" path="res://UI/Components/General/notification_stack.tscn" id="38"]
+
+[node name="ComponentGallery" type="MarginContainer" node_paths=PackedStringArray("back_button", "sections", "table", "transaction_row", "stat_card", "financial_card", "meter", "kv_row", "ledger_card", "breakdown", "vehicle_card", "driver_card", "depot_card", "contract_card", "chart", "attribute_row", "xp_bar", "skill_tree", "achievement_card", "marker", "map_tooltip", "route_panel", "confirm", "tabs", "dropdown", "filter_bar", "tooltip", "scroll_list", "stack")]
+script = ExtResource("1")
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"ScreenMargin"
+back_button = NodePath("BodyRoot/Head/Back")
+sections = NodePath("BodyRoot/Scroll/Sections")
+table = NodePath("BodyRoot/Scroll/Sections/Data/DataTable")
+transaction_row = NodePath("BodyRoot/Scroll/Sections/Data/TransactionRow")
+stat_card = NodePath("BodyRoot/Scroll/Sections/Data/StatCard")
+financial_card = NodePath("BodyRoot/Scroll/Sections/Data/FinancialSummaryCard")
+meter = NodePath("BodyRoot/Scroll/Sections/Data/ProgressMeter")
+kv_row = NodePath("BodyRoot/Scroll/Sections/Data/KeyValueRow")
+ledger_card = NodePath("BodyRoot/Scroll/Sections/Business/LedgerCard")
+breakdown = NodePath("BodyRoot/Scroll/Sections/Business/RevenueExpenseSummary")
+vehicle_card = NodePath("BodyRoot/Scroll/Sections/Business/FleetVehicleCard")
+driver_card = NodePath("BodyRoot/Scroll/Sections/Business/DriverCard")
+depot_card = NodePath("BodyRoot/Scroll/Sections/Business/DepotCard")
+contract_card = NodePath("BodyRoot/Scroll/Sections/Business/ContractCard")
+chart = NodePath("BodyRoot/Scroll/Sections/Business/ReportChart")
+attribute_row = NodePath("BodyRoot/Scroll/Sections/Rpg/AttributeRow")
+xp_bar = NodePath("BodyRoot/Scroll/Sections/Rpg/XpBar")
+skill_tree = NodePath("BodyRoot/Scroll/Sections/Rpg/SkillTreeCanvas")
+achievement_card = NodePath("BodyRoot/Scroll/Sections/Rpg/AchievementCard")
+marker = NodePath("BodyRoot/Scroll/Sections/Map/LocationMarker")
+map_tooltip = NodePath("BodyRoot/Scroll/Sections/Map/MapTooltip")
+route_panel = NodePath("BodyRoot/Scroll/Sections/Map/RoutePanel")
+confirm = NodePath("BodyRoot/Scroll/Sections/General/DialogBox/Confirm")
+tabs = NodePath("BodyRoot/Scroll/Sections/General/TabNav")
+dropdown = NodePath("BodyRoot/Scroll/Sections/General/Dropdown")
+filter_bar = NodePath("BodyRoot/Scroll/Sections/General/FilterBar")
+tooltip = NodePath("BodyRoot/Scroll/Sections/General/Tooltip")
+scroll_list = NodePath("BodyRoot/Scroll/Sections/General/ScrollList")
+stack = NodePath("Stack")
+
+[node name="BodyRoot" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 10
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="Head" type="HBoxContainer" parent="BodyRoot"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Title" parent="BodyRoot/Head" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelTitle"
+size_flags_horizontal = 3
+key = &"UI_DEV_COMPONENT_GALLERY"
+
+[node name="Back" parent="BodyRoot/Head" instance=ExtResource("3")]
+layout_mode = 2
+theme_type_variation = &"ButtonSecondary"
+key = &"UI_COMMON_BACK"
+
+[node name="Scroll" type="ScrollContainer" parent="BodyRoot"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="Sections" type="VBoxContainer" parent="BodyRoot/Scroll"]
+layout_mode = 2
+theme_override_constants/separation = 18
+size_flags_horizontal = 3
+
+[node name="DataTitle" parent="BodyRoot/Scroll/Sections" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelHeading"
+key = &"UI_DEV_SECTION_DATA"
+
+[node name="Data" type="HFlowContainer" parent="BodyRoot/Scroll/Sections"]
+layout_mode = 2
+theme_override_constants/h_separation = 12
+theme_override_constants/v_separation = 12
+
+[node name="DataTable" parent="BodyRoot/Scroll/Sections/Data" instance=ExtResource("4")]
+layout_mode = 2
+custom_minimum_size = Vector2(560, 220)
+metadata/gallery_name = "DataTable"
+
+[node name="SortableHeader" parent="BodyRoot/Scroll/Sections/Data" instance=ExtResource("5")]
+layout_mode = 2
+column_id = &"demo"
+title_key = &"FIN_COL_AMOUNT"
+custom_minimum_size = Vector2(160, 0)
+metadata/gallery_name = "SortableHeader"
+
+[node name="TransactionRow" parent="BodyRoot/Scroll/Sections/Data" instance=ExtResource("6")]
+layout_mode = 2
+custom_minimum_size = Vector2(280, 0)
+metadata/gallery_name = "TransactionRow"
+
+[node name="InfoCard" parent="BodyRoot/Scroll/Sections/Data" instance=ExtResource("7")]
+layout_mode = 2
+title_key = &"UI_DEV_INFO_TITLE"
+body_key = &"UI_DEV_INFO_BODY"
+custom_minimum_size = Vector2(280, 0)
+metadata/gallery_name = "InfoCard"
+
+[node name="StatCard" parent="BodyRoot/Scroll/Sections/Data" instance=ExtResource("8")]
+layout_mode = 2
+caption_key = &"FIN_SUMMARY_INCOME"
+custom_minimum_size = Vector2(200, 0)
+metadata/gallery_name = "StatCard"
+
+[node name="FinancialSummaryCard" parent="BodyRoot/Scroll/Sections/Data" instance=ExtResource("9")]
+layout_mode = 2
+custom_minimum_size = Vector2(280, 0)
+metadata/gallery_name = "FinancialSummaryCard"
+
+[node name="Badges" type="HBoxContainer" parent="BodyRoot/Scroll/Sections/Data"]
+layout_mode = 2
+theme_override_constants/separation = 8
+custom_minimum_size = Vector2(280, 0)
+metadata/gallery_name = "StatusBadge"
+
+[node name="Ok" parent="BodyRoot/Scroll/Sections/Data/Badges" instance=ExtResource("10")]
+layout_mode = 2
+status = 0
+text_key = &"UI_COMMON_SEVERITY_OK"
+
+[node name="Warn" parent="BodyRoot/Scroll/Sections/Data/Badges" instance=ExtResource("10")]
+layout_mode = 2
+status = 1
+text_key = &"UI_COMMON_SEVERITY_WARN"
+
+[node name="Error" parent="BodyRoot/Scroll/Sections/Data/Badges" instance=ExtResource("10")]
+layout_mode = 2
+status = 2
+text_key = &"UI_COMMON_SEVERITY_ERROR"
+
+[node name="Info" parent="BodyRoot/Scroll/Sections/Data/Badges" instance=ExtResource("10")]
+layout_mode = 2
+status = 3
+text_key = &"UI_COMMON_SEVERITY_INFO"
+
+[node name="ProgressMeter" parent="BodyRoot/Scroll/Sections/Data" instance=ExtResource("11")]
+layout_mode = 2
+label_key = &"BIZ_VEHICLE_FUEL"
+warn_below = 25.0
+error_below = 10.0
+custom_minimum_size = Vector2(280, 0)
+metadata/gallery_name = "ProgressMeter"
+
+[node name="KeyValueRow" parent="BodyRoot/Scroll/Sections/Data" instance=ExtResource("12")]
+layout_mode = 2
+label_key = &"CON_DISTANCE"
+custom_minimum_size = Vector2(280, 0)
+metadata/gallery_name = "KeyValueRow"
+
+[node name="BusinessTitle" parent="BodyRoot/Scroll/Sections" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelHeading"
+key = &"UI_DEV_SECTION_BUSINESS"
+
+[node name="Business" type="HFlowContainer" parent="BodyRoot/Scroll/Sections"]
+layout_mode = 2
+theme_override_constants/h_separation = 12
+theme_override_constants/v_separation = 12
+
+[node name="LedgerCard" parent="BodyRoot/Scroll/Sections/Business" instance=ExtResource("13")]
+layout_mode = 2
+custom_minimum_size = Vector2(320, 0)
+metadata/gallery_name = "LedgerCard"
+
+[node name="RevenueExpenseSummary" parent="BodyRoot/Scroll/Sections/Business" instance=ExtResource("14")]
+layout_mode = 2
+custom_minimum_size = Vector2(320, 0)
+metadata/gallery_name = "RevenueExpenseSummary"
+
+[node name="FleetVehicleCard" parent="BodyRoot/Scroll/Sections/Business" instance=ExtResource("15")]
+layout_mode = 2
+custom_minimum_size = Vector2(280, 0)
+metadata/gallery_name = "FleetVehicleCard"
+
+[node name="DriverCard" parent="BodyRoot/Scroll/Sections/Business" instance=ExtResource("16")]
+layout_mode = 2
+custom_minimum_size = Vector2(280, 0)
+metadata/gallery_name = "DriverCard"
+
+[node name="DepotCard" parent="BodyRoot/Scroll/Sections/Business" instance=ExtResource("17")]
+layout_mode = 2
+custom_minimum_size = Vector2(280, 0)
+metadata/gallery_name = "DepotCard"
+
+[node name="ContractCard" parent="BodyRoot/Scroll/Sections/Business" instance=ExtResource("18")]
+layout_mode = 2
+custom_minimum_size = Vector2(280, 0)
+metadata/gallery_name = "ContractCard"
+
+[node name="ReportChart" parent="BodyRoot/Scroll/Sections/Business" instance=ExtResource("19")]
+layout_mode = 2
+custom_minimum_size = Vector2(360, 140)
+metadata/gallery_name = "ReportChart"
+
+[node name="RpgTitle" parent="BodyRoot/Scroll/Sections" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelHeading"
+key = &"UI_DEV_SECTION_RPG"
+
+[node name="Rpg" type="HFlowContainer" parent="BodyRoot/Scroll/Sections"]
+layout_mode = 2
+theme_override_constants/h_separation = 12
+theme_override_constants/v_separation = 12
+
+[node name="AttributeRow" parent="BodyRoot/Scroll/Sections/Rpg" instance=ExtResource("20")]
+layout_mode = 2
+attribute_id = &"endurance"
+name_key = &"RPG_ATTR_ENDURANCE"
+custom_minimum_size = Vector2(280, 0)
+metadata/gallery_name = "AttributeRow"
+
+[node name="XpBar" parent="BodyRoot/Scroll/Sections/Rpg" instance=ExtResource("21")]
+layout_mode = 2
+custom_minimum_size = Vector2(280, 0)
+metadata/gallery_name = "XpBar"
+
+[node name="SkillTreeCanvas" parent="BodyRoot/Scroll/Sections/Rpg" instance=ExtResource("22")]
+layout_mode = 2
+custom_minimum_size = Vector2(440, 200)
+metadata/gallery_name = "SkillTreeCanvas"
+
+[node name="UnlockIndicator" parent="BodyRoot/Scroll/Sections/Rpg" instance=ExtResource("23")]
+layout_mode = 2
+required_level = 15
+custom_minimum_size = Vector2(200, 0)
+metadata/gallery_name = "UnlockIndicator"
+
+[node name="AchievementCard" parent="BodyRoot/Scroll/Sections/Rpg" instance=ExtResource("24")]
+layout_mode = 2
+custom_minimum_size = Vector2(280, 0)
+metadata/gallery_name = "AchievementCard"
+
+[node name="ReputationMeter" parent="BodyRoot/Scroll/Sections/Rpg" instance=ExtResource("25")]
+layout_mode = 2
+name_key = &"RPG_REP_CEMENT_INDUSTRY"
+value = 57
+custom_minimum_size = Vector2(280, 0)
+metadata/gallery_name = "ReputationMeter"
+
+[node name="MapTitle" parent="BodyRoot/Scroll/Sections" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelHeading"
+key = &"UI_DEV_SECTION_MAP"
+
+[node name="Map" type="HFlowContainer" parent="BodyRoot/Scroll/Sections"]
+layout_mode = 2
+theme_override_constants/h_separation = 12
+theme_override_constants/v_separation = 12
+
+[node name="Pins" type="HBoxContainer" parent="BodyRoot/Scroll/Sections/Map"]
+layout_mode = 2
+theme_override_constants/separation = 8
+custom_minimum_size = Vector2(300, 0)
+metadata/gallery_name = "MapPin"
+
+[node name="City" parent="BodyRoot/Scroll/Sections/Map/Pins" instance=ExtResource("26")]
+layout_mode = 2
+pin_id = &"pin_0"
+pin_type = 0
+name_key = &"MAP_CITY_DHARASHIV"
+
+[node name="Contract" parent="BodyRoot/Scroll/Sections/Map/Pins" instance=ExtResource("26")]
+layout_mode = 2
+pin_id = &"pin_1"
+pin_type = 1
+name_key = &"MAP_CITY_DHARASHIV"
+
+[node name="Depot" parent="BodyRoot/Scroll/Sections/Map/Pins" instance=ExtResource("26")]
+layout_mode = 2
+pin_id = &"pin_2"
+pin_type = 2
+name_key = &"MAP_CITY_DHARASHIV"
+
+[node name="Fuel" parent="BodyRoot/Scroll/Sections/Map/Pins" instance=ExtResource("26")]
+layout_mode = 2
+pin_id = &"pin_3"
+pin_type = 3
+name_key = &"MAP_CITY_DHARASHIV"
+
+[node name="Dhaba" parent="BodyRoot/Scroll/Sections/Map/Pins" instance=ExtResource("26")]
+layout_mode = 2
+pin_id = &"pin_4"
+pin_type = 4
+name_key = &"MAP_CITY_DHARASHIV"
+
+[node name="Workshop" parent="BodyRoot/Scroll/Sections/Map/Pins" instance=ExtResource("26")]
+layout_mode = 2
+pin_id = &"pin_5"
+pin_type = 5
+name_key = &"MAP_CITY_DHARASHIV"
+
+[node name="Toll" parent="BodyRoot/Scroll/Sections/Map/Pins" instance=ExtResource("26")]
+layout_mode = 2
+pin_id = &"pin_6"
+pin_type = 6
+name_key = &"MAP_CITY_DHARASHIV"
+
+[node name="LocationMarker" parent="BodyRoot/Scroll/Sections/Map" instance=ExtResource("27")]
+layout_mode = 2
+custom_minimum_size = Vector2(40, 22.5)
+metadata/gallery_name = "LocationMarker"
+
+[node name="MapTooltip" parent="BodyRoot/Scroll/Sections/Map" instance=ExtResource("28")]
+layout_mode = 2
+custom_minimum_size = Vector2(200, 0)
+metadata/gallery_name = "MapTooltip"
+
+[node name="RoutePanel" parent="BodyRoot/Scroll/Sections/Map" instance=ExtResource("29")]
+layout_mode = 2
+custom_minimum_size = Vector2(320, 0)
+metadata/gallery_name = "RoutePanel"
+
+[node name="GeneralTitle" parent="BodyRoot/Scroll/Sections" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelHeading"
+key = &"UI_DEV_SECTION_GENERAL"
+
+[node name="General" type="HFlowContainer" parent="BodyRoot/Scroll/Sections"]
+layout_mode = 2
+theme_override_constants/h_separation = 12
+theme_override_constants/v_separation = 12
+
+[node name="DialogBox" type="VBoxContainer" parent="BodyRoot/Scroll/Sections/General"]
+layout_mode = 2
+theme_override_constants/separation = 6
+custom_minimum_size = Vector2(280, 0)
+metadata/gallery_name = "ConfirmPanel"
+
+[node name="OpenConfirm" parent="BodyRoot/Scroll/Sections/General/DialogBox" instance=ExtResource("3")]
+layout_mode = 2
+theme_type_variation = &"ButtonSecondary"
+key = &"UI_DEV_OPEN_CONFIRM"
+
+[node name="Confirm" parent="BodyRoot/Scroll/Sections/General/DialogBox" instance=ExtResource("30")]
+layout_mode = 2
+title_key = &"UI_DEV_CONFIRM_TITLE"
+body_key = &"UI_DEV_CONFIRM_BODY"
+danger = true
+
+[node name="TabNav" parent="BodyRoot/Scroll/Sections/General" instance=ExtResource("31")]
+layout_mode = 2
+custom_minimum_size = Vector2(280, 0)
+metadata/gallery_name = "TabNav"
+
+[node name="Dropdown" parent="BodyRoot/Scroll/Sections/General" instance=ExtResource("32")]
+layout_mode = 2
+custom_minimum_size = Vector2(200, 0)
+metadata/gallery_name = "Dropdown"
+
+[node name="FilterBar" parent="BodyRoot/Scroll/Sections/General" instance=ExtResource("33")]
+layout_mode = 2
+custom_minimum_size = Vector2(420, 0)
+metadata/gallery_name = "FilterBar"
+
+[node name="SearchField" parent="BodyRoot/Scroll/Sections/General" instance=ExtResource("34")]
+layout_mode = 2
+custom_minimum_size = Vector2(280, 0)
+metadata/gallery_name = "SearchField"
+
+[node name="PushToast" parent="BodyRoot/Scroll/Sections/General" instance=ExtResource("3")]
+layout_mode = 2
+theme_type_variation = &"ButtonSecondary"
+key = &"UI_DEV_PUSH_TOAST"
+custom_minimum_size = Vector2(200, 0)
+metadata/gallery_name = "NotificationStack"
+
+[node name="Tooltip" parent="BodyRoot/Scroll/Sections/General" instance=ExtResource("35")]
+layout_mode = 2
+title_key = &"MAP_CITY_LATUR"
+custom_minimum_size = Vector2(200, 0)
+metadata/gallery_name = "Tooltip"
+
+[node name="ScrollList" parent="BodyRoot/Scroll/Sections/General" instance=ExtResource("36")]
+layout_mode = 2
+custom_minimum_size = Vector2(280, 120)
+metadata/gallery_name = "ScrollList"
+
+[node name="EmptyState" parent="BodyRoot/Scroll/Sections/General" instance=ExtResource("37")]
+layout_mode = 2
+title_key = &"FIN_LEDGER_EMPTY_TITLE"
+body_key = &"FIN_LEDGER_EMPTY_BODY"
+action_key = &"UI_DEV_EMPTY_ACTION"
+custom_minimum_size = Vector2(280, 0)
+metadata/gallery_name = "EmptyState"
+
+[node name="Stack" parent="." instance=ExtResource("38")]
+layout_mode = 2
+custom_minimum_size = Vector2(400, 240)
+
+[connection signal="pin_selected" from="BodyRoot/Scroll/Sections/Map/Pins/City" to="." method="_on_pin"]
+[connection signal="pin_selected" from="BodyRoot/Scroll/Sections/Map/Pins/Contract" to="." method="_on_pin"]
+[connection signal="pin_selected" from="BodyRoot/Scroll/Sections/Map/Pins/Depot" to="." method="_on_pin"]
+[connection signal="pin_selected" from="BodyRoot/Scroll/Sections/Map/Pins/Fuel" to="." method="_on_pin"]
+[connection signal="pin_selected" from="BodyRoot/Scroll/Sections/Map/Pins/Dhaba" to="." method="_on_pin"]
+[connection signal="pin_selected" from="BodyRoot/Scroll/Sections/Map/Pins/Workshop" to="." method="_on_pin"]
+[connection signal="pin_selected" from="BodyRoot/Scroll/Sections/Map/Pins/Toll" to="." method="_on_pin"]
+[connection signal="pressed" from="BodyRoot/Head/Back" to="." method="_on_back_pressed"]
+[connection signal="row_selected" from="BodyRoot/Scroll/Sections/Data/DataTable" to="." method="_on_row_selected"]
+[connection signal="sort_requested" from="BodyRoot/Scroll/Sections/Data/DataTable" to="." method="_on_sorted"]
+[connection signal="sort_changed" from="BodyRoot/Scroll/Sections/Data/SortableHeader" to="." method="_on_sorted"]
+[connection signal="threshold_crossed" from="BodyRoot/Scroll/Sections/Data/ProgressMeter" to="." method="_on_threshold"]
+[connection signal="open_requested" from="BodyRoot/Scroll/Sections/Business/LedgerCard" to="." method="_on_open_ledger"]
+[connection signal="assign_requested" from="BodyRoot/Scroll/Sections/Business/FleetVehicleCard" to="." method="_on_assign"]
+[connection signal="details_requested" from="BodyRoot/Scroll/Sections/Business/FleetVehicleCard" to="." method="_on_details"]
+[connection signal="assign_requested" from="BodyRoot/Scroll/Sections/Business/DriverCard" to="." method="_on_assign"]
+[connection signal="profile_requested" from="BodyRoot/Scroll/Sections/Business/DriverCard" to="." method="_on_details"]
+[connection signal="manage_requested" from="BodyRoot/Scroll/Sections/Business/DepotCard" to="." method="_on_details"]
+[connection signal="accept_requested" from="BodyRoot/Scroll/Sections/Business/ContractCard" to="." method="_on_accept"]
+[connection signal="details_requested" from="BodyRoot/Scroll/Sections/Business/ContractCard" to="." method="_on_details"]
+[connection signal="point_hovered" from="BodyRoot/Scroll/Sections/Business/ReportChart" to="." method="_on_point"]
+[connection signal="allocation_changed" from="BodyRoot/Scroll/Sections/Rpg/AttributeRow" to="." method="_on_allocation"]
+[connection signal="allocate_requested" from="BodyRoot/Scroll/Sections/Rpg/SkillTreeCanvas" to="." method="_on_skill"]
+[connection signal="route_confirmed" from="BodyRoot/Scroll/Sections/Map/RoutePanel" to="." method="_on_route_confirmed"]
+[connection signal="route_cancelled" from="BodyRoot/Scroll/Sections/Map/RoutePanel" to="." method="_on_cancelled"]
+[connection signal="pressed" from="BodyRoot/Scroll/Sections/General/DialogBox/OpenConfirm" to="." method="_on_open_confirm_pressed"]
+[connection signal="confirmed" from="BodyRoot/Scroll/Sections/General/DialogBox/Confirm" to="." method="_on_confirmed"]
+[connection signal="cancelled" from="BodyRoot/Scroll/Sections/General/DialogBox/Confirm" to="." method="_on_cancelled"]
+[connection signal="tab_changed" from="BodyRoot/Scroll/Sections/General/TabNav" to="." method="_on_tab"]
+[connection signal="value_changed" from="BodyRoot/Scroll/Sections/General/Dropdown" to="." method="_on_dropdown"]
+[connection signal="filters_changed" from="BodyRoot/Scroll/Sections/General/FilterBar" to="." method="_on_filter"]
+[connection signal="search_changed" from="BodyRoot/Scroll/Sections/General/SearchField" to="." method="_on_search"]
+[connection signal="pressed" from="BodyRoot/Scroll/Sections/General/PushToast" to="." method="_on_push_toast"]
+[connection signal="action_pressed" from="BodyRoot/Scroll/Sections/General/EmptyState" to="." method="_on_empty_action"]

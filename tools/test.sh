@@ -27,6 +27,9 @@ python3 "$ROOT/tools/loc/hardcoded_lint.py" || fail=1
 step "lint: boundaries + deprecated API"
 python3 "$ROOT/tools/lint/boundary_lint.py" || fail=1
 python3 "$ROOT/tools/lint/deprecated_api_lint.py" || fail=1
+step "lint: UI hybrid pattern (layouts in .tscn, code only for dynamic content)"
+python3 "$ROOT/tools/lint/ui_scene_lint.py" || fail=1
+python3 "$ROOT/tools/lint/ui_scene_lint.py" --self-test || fail=1
 step "lint: .skills/godot-4.7.2-api notes (verified content only)"
 GODOT_SRC="${GODOT_SRC:-$( [ -d "$ROOT/.github-resources/godot/core" ] && echo "$ROOT/.github-resources/godot" || echo /tmp/gdbuild/godot-4.7.2-stable)}"
 if [ -d "$GODOT_SRC/core" ]; then

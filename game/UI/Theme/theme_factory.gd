@@ -12,7 +12,7 @@ const FONT_DEVANAGARI: String = "res://Assets/Fonts/NotoSansDevanagari-Variable.
 const VARIATIONS: PackedStringArray = [
 	"PanelCard", "PanelInset", "PanelHud", "ButtonPrimary", "ButtonSecondary", "ButtonGhost", "ButtonDanger",
 	"LabelTitle", "LabelHeading", "LabelCaption", "LabelMoney", "LabelMoneyNegative",
-	"BadgeOk", "BadgeWarn", "BadgeError", "BadgeInfo", "InputField",
+	"BadgeOk", "BadgeWarn", "BadgeError", "BadgeInfo", "InputField", "ScreenMargin",
 ]
 
 
@@ -129,6 +129,11 @@ static func build(variant: UiTokens.Variant = UiTokens.Variant.DARK) -> Theme:
 	t.set_color("font_color", "TooltipLabel", c[&"text"])
 	t.set_stylebox("panel", "PopupMenu", _box(c[&"surface"], c[&"border"], r))
 	t.set_color("font_color", "PopupMenu", c[&"text"])
+
+	# Screen safe margins (screen scenes set theme_type_variation = ScreenMargin)
+	t.set_type_variation("ScreenMargin", "MarginContainer")
+	for side: String in ["left", "right", "top", "bottom"]:
+		t.set_constant("margin_" + side, "ScreenMargin", UiTokens.SPACE[&"xl"])
 
 	# Palette also exposed as theme colours so _draw() components stay themed.
 	for k: StringName in c.keys():

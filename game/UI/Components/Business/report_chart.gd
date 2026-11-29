@@ -7,17 +7,23 @@ signal point_hovered(index: int, value: int)
 
 enum Mode { BAR, LINE }
 
-var mode: Mode = Mode.BAR
+const SCENE: String = "res://UI/Components/Business/report_chart.tscn"
+
+@export var mode: Mode = Mode.BAR:
+	set(v):
+		mode = v
+		queue_redraw()
 var values: PackedInt64Array = PackedInt64Array()
 var labels: PackedStringArray = PackedStringArray()
 var hovered: int = -1
 var padding: float = 24.0
 
 
-func _init(p_mode: Mode = Mode.BAR) -> void:
-	mode = p_mode
-	custom_minimum_size = Vector2(240, 140)
-	mouse_filter = Control.MOUSE_FILTER_STOP
+## Scene: report_chart.tscn (draw-only root).
+static func create(p_mode: Mode = Mode.BAR) -> ReportChart:
+	var c: ReportChart = Kit.instantiate(SCENE) as ReportChart
+	c.mode = p_mode
+	return c
 
 
 func set_series(p_values: PackedInt64Array, p_labels: PackedStringArray = PackedStringArray()) -> void:

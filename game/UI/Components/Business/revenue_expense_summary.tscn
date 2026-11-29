@@ -1,0 +1,32 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://UI/Components/Business/revenue_expense_summary.gd" id="1"]
+[ext_resource type="PackedScene" path="res://UI/Components/Base/loc_label.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://UI/Components/Data/progress_meter.tscn" id="3"]
+
+[node name="RevenueExpenseSummary" type="PanelContainer" node_paths=PackedStringArray("title", "ratio_meter", "lines_box")]
+script = ExtResource("1")
+theme_type_variation = &"PanelCard"
+title = NodePath("VBox/Title")
+ratio_meter = NodePath("VBox/Ratio")
+lines_box = NodePath("VBox/Lines")
+
+[node name="VBox" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Title" parent="VBox" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelHeading"
+key = &"FIN_BREAKDOWN_TITLE"
+
+[node name="Ratio" parent="VBox" instance=ExtResource("3")]
+layout_mode = 2
+label_key = &"FIN_BREAKDOWN_EXPENSE_RATIO"
+warn_below = 80.0
+error_below = 100.0
+invert = true
+
+[node name="Lines" type="VBoxContainer" parent="VBox"]
+layout_mode = 2
+theme_override_constants/separation = 4

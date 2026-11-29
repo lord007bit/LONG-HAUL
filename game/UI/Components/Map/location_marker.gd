@@ -4,20 +4,28 @@ extends Control
 
 enum Kind { PLAYER, DESTINATION, FLEET_TRUCK }
 
-var kind: Kind = Kind.PLAYER
-var heading_rad: float = 0.0
+const SCENE: String = "res://UI/Components/Map/location_marker.tscn"
+
+@export var kind: Kind = Kind.PLAYER:
+	set(v):
+		kind = v
+		queue_redraw()
+@export var heading_rad: float = 0.0:
+	set(v):
+		heading_rad = wrapf(v, -PI, PI)
+		queue_redraw()
 var radius: float = 9.0
 
 
-func _init(p_kind: Kind = Kind.PLAYER) -> void:
-	kind = p_kind
-	custom_minimum_size = Vector2(radius * 2.5, radius * 2.5)
-	mouse_filter = Control.MOUSE_FILTER_IGNORE
+## Scene: location_marker.tscn (draw-only root).
+static func create(p_kind: Kind = Kind.PLAYER) -> LocationMarker:
+	var m: LocationMarker = Kit.instantiate(SCENE) as LocationMarker
+	m.kind = p_kind
+	return m
 
 
 func set_heading(rad: float) -> void:
-	heading_rad = wrapf(rad, -PI, PI)
-	queue_redraw()
+	heading_rad = rad
 
 
 func arrow_points() -> PackedVector2Array:

@@ -3,24 +3,18 @@ extends PanelContainer
 ## Breakdown of income and expense by account with proportional bars.
 ## VM: {income:int, expense:int, lines:Array[{account_key, amount:int (signed)}]}
 
-var title: LocLabel
-var lines_box: VBoxContainer
-var ratio_meter: ProgressMeter
+const SCENE: String = "res://UI/Components/Business/revenue_expense_summary.tscn"
+
+@export var title: LocLabel
+@export var lines_box: VBoxContainer
+@export var ratio_meter: ProgressMeter
 
 
-func _init(vm: Dictionary = {}) -> void:
-	theme_type_variation = &"PanelCard"
-	var v: VBoxContainer = Kit.vbox()
-	add_child(v)
-	title = LocLabel.new(&"FIN_BREAKDOWN_TITLE", {}, &"LabelHeading")
-	v.add_child(title)
-	ratio_meter = ProgressMeter.new(&"FIN_BREAKDOWN_EXPENSE_RATIO")
-	ratio_meter.set_thresholds(80.0, 100.0, true)
-	v.add_child(ratio_meter)
-	lines_box = Kit.vbox(4)
-	v.add_child(lines_box)
+static func create(vm: Dictionary = {}) -> RevenueExpenseSummary:
+	var c: RevenueExpenseSummary = Kit.instantiate(SCENE) as RevenueExpenseSummary
 	if not vm.is_empty():
-		bind(vm)
+		c.bind(vm)
+	return c
 
 
 func bind(vm: Dictionary) -> void:
@@ -32,7 +26,7 @@ func bind(vm: Dictionary) -> void:
 		lines_box.remove_child(c)
 		c.queue_free()
 	for line: Dictionary in vm.get("lines", []):
-		var row: KeyValueRow = KeyValueRow.new(StringName(line["account_key"]))
+		var row: KeyValueRow = KeyValueRow.create(StringName(line["account_key"]))
 		row.set_money(int(line["amount"]))
 		lines_box.add_child(row)
 

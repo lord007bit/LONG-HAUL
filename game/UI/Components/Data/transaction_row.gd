@@ -1,32 +1,21 @@
 class_name TransactionRow
 extends PanelContainer
-## One ledger posting for compact lists (LedgerCard). View-model keys:
-##   {day:int, memo_key:StringName, account_key:StringName, amount:int(paise, signed)}
+## One ledger posting for compact lists (LedgerCard). Scene: transaction_row.tscn.
+## View-model keys: {day:int, memo_key:StringName, account_key:StringName, amount:int(paise, signed)}
 
-var day_label: LocLabel
-var memo_label: LocLabel
-var account_label: LocLabel
-var amount_label: LocLabel
+const SCENE: String = "res://UI/Components/Data/transaction_row.tscn"
+
+@export var day_label: LocLabel
+@export var memo_label: LocLabel
+@export var account_label: LocLabel
+@export var amount_label: LocLabel
 
 
-func _init(vm: Dictionary = {}) -> void:
-	theme_type_variation = &"PanelInset"
-	var h: HBoxContainer = Kit.hbox()
-	add_child(h)
-	day_label = LocLabel.new(&"", {}, &"LabelCaption")
-	day_label.autowrap_mode = TextServer.AUTOWRAP_OFF
-	h.add_child(day_label)
-	var mid: VBoxContainer = Kit.vbox(0)
-	Kit.expand(mid)
-	h.add_child(mid)
-	memo_label = LocLabel.new()
-	mid.add_child(memo_label)
-	account_label = LocLabel.new(&"", {}, &"LabelCaption")
-	mid.add_child(account_label)
-	amount_label = Kit.money_label(0)
-	h.add_child(amount_label)
+static func create(vm: Dictionary = {}) -> TransactionRow:
+	var r: TransactionRow = Kit.instantiate(SCENE) as TransactionRow
 	if not vm.is_empty():
-		bind(vm)
+		r.bind(vm)
+	return r
 
 
 func bind(vm: Dictionary) -> void:

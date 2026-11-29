@@ -1,29 +1,22 @@
 class_name FinancialSummaryCard
 extends PanelContainer
-## Income / expense / profit for a period. VM: {period_key, income, expense, profit} (paise).
+## Income / expense / profit for a period. Scene: financial_summary_card.tscn.
+## VM: {period_key, income, expense, profit} (paise).
 
-var title: LocLabel
-var income_row: KeyValueRow
-var expense_row: KeyValueRow
-var profit_row: KeyValueRow
-var margin_badge: StatusBadge
+const SCENE: String = "res://UI/Components/Data/financial_summary_card.tscn"
+
+@export var title: LocLabel
+@export var income_row: KeyValueRow
+@export var expense_row: KeyValueRow
+@export var profit_row: KeyValueRow
+@export var margin_badge: StatusBadge
 
 
-func _init(vm: Dictionary = {}) -> void:
-	theme_type_variation = &"PanelCard"
-	var v: VBoxContainer = Kit.vbox()
-	add_child(v)
-	title = LocLabel.new(&"FIN_SUMMARY_TITLE", {}, &"LabelHeading")
-	v.add_child(title)
-	income_row = KeyValueRow.new(&"FIN_SUMMARY_INCOME")
-	expense_row = KeyValueRow.new(&"FIN_SUMMARY_EXPENSE")
-	profit_row = KeyValueRow.new(&"FIN_SUMMARY_PROFIT")
-	for r: KeyValueRow in [income_row, expense_row, profit_row]:
-		v.add_child(r)
-	margin_badge = StatusBadge.new()
-	v.add_child(margin_badge)
+static func create(vm: Dictionary = {}) -> FinancialSummaryCard:
+	var c: FinancialSummaryCard = Kit.instantiate(SCENE) as FinancialSummaryCard
 	if not vm.is_empty():
-		bind(vm)
+		c.bind(vm)
+	return c
 
 
 func bind(vm: Dictionary) -> void:

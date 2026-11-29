@@ -1,0 +1,117 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://UI/Screens/ledger_screen.gd" id="1"]
+[ext_resource type="PackedScene" path="res://UI/Components/Base/loc_label.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://UI/Components/Data/status_badge.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://UI/Components/Base/loc_button.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://UI/Components/Data/financial_summary_card.tscn" id="5"]
+[ext_resource type="PackedScene" path="res://UI/Components/Business/ledger_card.tscn" id="6"]
+[ext_resource type="PackedScene" path="res://UI/Components/Business/revenue_expense_summary.tscn" id="7"]
+[ext_resource type="PackedScene" path="res://UI/Components/Business/report_chart.tscn" id="8"]
+[ext_resource type="PackedScene" path="res://UI/Components/General/filter_bar.tscn" id="9"]
+[ext_resource type="PackedScene" path="res://UI/Components/Data/data_table.tscn" id="10"]
+
+[node name="LedgerScreen" type="MarginContainer" node_paths=PackedStringArray("clock_label", "reconcile_badge", "back_button", "summary", "cash_card", "breakdown", "chart", "filters", "fuel_button", "income_button", "table")]
+script = ExtResource("1")
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"ScreenMargin"
+clock_label = NodePath("BodyScroll/Root/Head/Clock")
+reconcile_badge = NodePath("BodyScroll/Root/Head/Reconcile")
+back_button = NodePath("BodyScroll/Root/Head/Back")
+summary = NodePath("BodyScroll/Root/Top/Summary")
+cash_card = NodePath("BodyScroll/Root/Top/CashCard")
+breakdown = NodePath("BodyScroll/Root/Top/Breakdown")
+chart = NodePath("BodyScroll/Root/Chart")
+filters = NodePath("BodyScroll/Root/Actions/Filters")
+fuel_button = NodePath("BodyScroll/Root/Actions/BuyDiesel")
+income_button = NodePath("BodyScroll/Root/Actions/RecordFreight")
+table = NodePath("BodyScroll/Root/Table")
+
+[node name="BodyScroll" type="ScrollContainer" parent="."]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+vertical_scroll_mode = 1
+
+[node name="Root" type="VBoxContainer" parent="BodyScroll"]
+layout_mode = 2
+theme_override_constants/separation = 12
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="Head" type="HBoxContainer" parent="BodyScroll/Root"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Title" parent="BodyScroll/Root/Head" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelTitle"
+size_flags_horizontal = 3
+key = &"FIN_LEDGER_TITLE"
+
+[node name="Clock" parent="BodyScroll/Root/Head" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelCaption"
+
+[node name="Reconcile" parent="BodyScroll/Root/Head" instance=ExtResource("3")]
+layout_mode = 2
+
+[node name="Back" parent="BodyScroll/Root/Head" instance=ExtResource("4")]
+layout_mode = 2
+theme_type_variation = &"ButtonSecondary"
+key = &"UI_COMMON_BACK"
+
+[node name="Top" type="HFlowContainer" parent="BodyScroll/Root"]
+layout_mode = 2
+theme_override_constants/h_separation = 12
+theme_override_constants/v_separation = 12
+
+[node name="Summary" parent="BodyScroll/Root/Top" instance=ExtResource("5")]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="CashCard" parent="BodyScroll/Root/Top" instance=ExtResource("6")]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Breakdown" parent="BodyScroll/Root/Top" instance=ExtResource("7")]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Chart" parent="BodyScroll/Root" instance=ExtResource("8")]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 140)
+
+[node name="Actions" type="HFlowContainer" parent="BodyScroll/Root"]
+layout_mode = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+
+[node name="Filters" parent="BodyScroll/Root/Actions" instance=ExtResource("9")]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="BuyDiesel" parent="BodyScroll/Root/Actions" instance=ExtResource("4")]
+layout_mode = 2
+theme_type_variation = &"ButtonSecondary"
+key = &"FIN_ACTION_BUY_DIESEL"
+
+[node name="RecordFreight" parent="BodyScroll/Root/Actions" instance=ExtResource("4")]
+layout_mode = 2
+theme_type_variation = &"ButtonPrimary"
+key = &"FIN_ACTION_RECORD_FREIGHT"
+
+[node name="Table" parent="BodyScroll/Root" instance=ExtResource("10")]
+layout_mode = 2
+size_flags_vertical = 3
+
+[connection signal="pressed" from="BodyScroll/Root/Head/Back" to="." method="_on_back_pressed"]
+[connection signal="filters_changed" from="BodyScroll/Root/Actions/Filters" to="." method="_on_filters_changed"]
+[connection signal="pressed" from="BodyScroll/Root/Actions/BuyDiesel" to="." method="_on_fuel_pressed"]
+[connection signal="pressed" from="BodyScroll/Root/Actions/RecordFreight" to="." method="_on_income_pressed"]

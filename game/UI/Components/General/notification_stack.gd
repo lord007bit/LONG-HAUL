@@ -1,16 +1,18 @@
 class_name NotificationStack
 extends VBoxContainer
 ## Queue of toasts; at most max_visible on screen, the rest wait.
+## Scene: notification_stack.tscn; toasts are runtime content (toast.tscn).
 
 signal notification_shown(key: StringName)
 
-var max_visible: int = 3
+const SCENE: String = "res://UI/Components/General/notification_stack.tscn"
+
+@export var max_visible: int = 3
 var _queue: Array[Dictionary] = []
 
 
-func _init() -> void:
-	alignment = BoxContainer.ALIGNMENT_END
-	mouse_filter = Control.MOUSE_FILTER_IGNORE
+static func create() -> NotificationStack:
+	return Kit.instantiate(SCENE) as NotificationStack
 
 
 func push(key: StringName, args: Dictionary = {}, severity: StatusBadge.Status = StatusBadge.Status.INFO, lifetime: float = 4.0) -> void:
@@ -33,7 +35,7 @@ func queued_count() -> int:
 func _pump() -> void:
 	while visible_count() < max_visible and not _queue.is_empty():
 		var d: Dictionary = _queue.pop_front()
-		var t: Toast = Toast.new(d["key"], d["args"], d["severity"], d["lifetime"])
+		var t: Toast = Toast.create(d["key"], d["args"], d["severity"], d["lifetime"])
 		t.dismissed.connect(func() -> void: _pump.call_deferred())
 		add_child(t)
 		notification_shown.emit(d["key"])

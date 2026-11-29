@@ -1,38 +1,22 @@
 class_name DrivingHud
 extends MarginContainer
-## Driving HUD for the verification area (kit components only).
+## Driving HUD for the verification area. Scene: driving_hud.tscn (layout and
+## row captions); this script only writes telemetry values.
 
-var panel: PanelContainer
-var speed_row: KeyValueRow
-var rpm_row: KeyValueRow
-var gear_row: KeyValueRow
-var surface_row: KeyValueRow
-var brake_row: KeyValueRow
-var model_row: KeyValueRow
-var hint: LocLabel
+const SCENE: String = "res://UI/Screens/driving_hud.tscn"
+
+@export var panel: PanelContainer
+@export var speed_row: KeyValueRow
+@export var rpm_row: KeyValueRow
+@export var gear_row: KeyValueRow
+@export var surface_row: KeyValueRow
+@export var brake_row: KeyValueRow
+@export var model_row: KeyValueRow
+@export var hint: LocLabel
 
 
-func _init() -> void:
-	set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
-	add_theme_constant_override("margin_left", 16)
-	add_theme_constant_override("margin_bottom", 16)
-	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	panel = PanelContainer.new()
-	panel.theme_type_variation = &"PanelHud"
-	panel.custom_minimum_size = Vector2(300, 0)
-	add_child(panel)
-	var v: VBoxContainer = Kit.vbox(2)
-	panel.add_child(v)
-	speed_row = KeyValueRow.new(&"HUD_SPEED")
-	rpm_row = KeyValueRow.new(&"HUD_RPM")
-	gear_row = KeyValueRow.new(&"HUD_GEAR")
-	surface_row = KeyValueRow.new(&"HUD_SURFACE")
-	brake_row = KeyValueRow.new(&"HUD_BRAKE_TEMP")
-	model_row = KeyValueRow.new(&"HUD_PHYSICS_MODEL")
-	for r: KeyValueRow in [speed_row, rpm_row, gear_row, surface_row, brake_row, model_row]:
-		v.add_child(r)
-	hint = LocLabel.new(&"HUD_CONTROLS_HINT", {}, &"LabelCaption")
-	v.add_child(hint)
+static func create() -> DrivingHud:
+	return Kit.instantiate(SCENE) as DrivingHud
 
 
 func show_telemetry(t: Dictionary, model_key: StringName) -> void:

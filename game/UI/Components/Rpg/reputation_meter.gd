@@ -1,7 +1,9 @@
 class_name ReputationMeter
 extends VBoxContainer
 ## Reputation −100..100 mapped to named tiers (rpg-progression §7).
+## Scene: reputation_meter.tscn.
 
+const SCENE: String = "res://UI/Components/Rpg/reputation_meter.tscn"
 const TIERS: Array[Dictionary] = [
 	{"min": -100, "key": &"RPG_REP_TIER_BLACKLISTED"},
 	{"min": -40, "key": &"RPG_REP_TIER_DISTRUSTED"},
@@ -11,28 +13,26 @@ const TIERS: Array[Dictionary] = [
 	{"min": 80, "key": &"RPG_REP_TIER_PREFERRED"},
 ]
 
-var name_label: LocLabel
-var tier_label: LocLabel
-var bar: ProgressBar
-var value: int = 0
+@export var name_label: LocLabel
+@export var tier_label: LocLabel
+@export var bar: ProgressBar
+@export var name_key: StringName = &"":
+	set(v):
+		name_key = v
+		if name_label != null:
+			name_label.key = v
+@export_range(-100, 100) var value: int = 0:
+	set(v):
+		value = clampi(v, -100, 100)
+		if bar != null:
+			bar.value = value
+			tier_label.set_key(tier_key(value))
 
 
-func _init(name_key: StringName = &"") -> void:
-	var head: HBoxContainer = Kit.hbox()
-	add_child(head)
-	name_label = LocLabel.new(name_key)
-	Kit.expand(name_label)
-	head.add_child(name_label)
-	tier_label = LocLabel.new(&"", {}, &"LabelCaption")
-	tier_label.autowrap_mode = TextServer.AUTOWRAP_OFF
-	head.add_child(tier_label)
-	bar = ProgressBar.new()
-	bar.min_value = -100
-	bar.max_value = 100
-	bar.show_percentage = false
-	bar.custom_minimum_size = Vector2(0, 8)
-	add_child(bar)
-	set_value(0)
+static func create(p_name_key: StringName = &"") -> ReputationMeter:
+	var r: ReputationMeter = Kit.instantiate(SCENE) as ReputationMeter
+	r.name_key = p_name_key
+	return r
 
 
 static func tier_key(v: int) -> StringName:
@@ -44,6 +44,10 @@ static func tier_key(v: int) -> StringName:
 
 
 func set_value(v: int) -> void:
-	value = clampi(v, -100, 100)
-	bar.value = value
-	tier_label.set_key(tier_key(value))
+	value = v
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_SCENE_INSTANTIATED:
+		name_key = name_key
+		value = value

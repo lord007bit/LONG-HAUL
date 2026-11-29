@@ -35,9 +35,9 @@ func _ready() -> void:
 	add_child(camera)
 	ui_layer = CanvasLayer.new()
 	add_child(ui_layer)
-	hud = DrivingHud.new()
+	hud = DrivingHud.create()
 	ui_layer.add_child(hud)
-	perf = PerfHud.new()
+	perf = PerfHud.create()
 	ui_layer.add_child(perf)
 
 

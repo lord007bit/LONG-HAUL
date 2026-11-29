@@ -1,28 +1,19 @@
 class_name XpBar
 extends VBoxContainer
-## Level + XP progress. VM: {level:int, xp:int, xp_to_next:int}
+## Level + XP progress. VM: {level:int, xp:int, xp_to_next:int}. Scene: xp_bar.tscn.
 
 signal level_changed(level: int)
 
-var level_label: LocLabel
-var xp_label: LocLabel
-var bar: ProgressBar
+const SCENE: String = "res://UI/Components/Rpg/xp_bar.tscn"
+
+@export var level_label: LocLabel
+@export var xp_label: LocLabel
+@export var bar: ProgressBar
 var level: int = 0
 
 
-func _init() -> void:
-	var head: HBoxContainer = Kit.hbox()
-	add_child(head)
-	level_label = LocLabel.new(&"", {}, &"LabelHeading")
-	Kit.expand(level_label)
-	head.add_child(level_label)
-	xp_label = LocLabel.new(&"", {}, &"LabelCaption")
-	xp_label.autowrap_mode = TextServer.AUTOWRAP_OFF
-	head.add_child(xp_label)
-	bar = ProgressBar.new()
-	bar.show_percentage = false
-	bar.custom_minimum_size = Vector2(0, 10)
-	add_child(bar)
+static func create() -> XpBar:
+	return Kit.instantiate(SCENE) as XpBar
 
 
 func bind(vm: Dictionary) -> void:

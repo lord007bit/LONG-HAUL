@@ -3,9 +3,10 @@ extends Node
 ## Main scene: owns the current screen, the verification area, and the global
 ## notification stack. Screens request navigation by id; nothing else switches.
 
-var ui_layer: CanvasLayer
-var screen_host: Control
-var notifications: NotificationStack
+## Scene: main.tscn (UI layer + screen host, toast layer + notification stack).
+@export var ui_layer: CanvasLayer
+@export var screen_host: Control
+@export var notifications: NotificationStack
 var current_screen: Control
 var world_area: VerificationArea
 var history: Array[StringName] = []
@@ -13,39 +14,19 @@ var current_id: StringName = &""
 
 
 func _ready() -> void:
-	ui_layer = CanvasLayer.new()
-	ui_layer.layer = 1
-	add_child(ui_layer)
-	screen_host = Control.new()
-	screen_host.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	screen_host.theme = load(ThemeFactory.THEME_PATH) as Theme if ResourceLoader.exists(ThemeFactory.THEME_PATH) else ThemeFactory.build(UiTokens.Variant.DARK)
-	ui_layer.add_child(screen_host)
-	var toast_layer: CanvasLayer = CanvasLayer.new()
-	toast_layer.layer = 10
-	add_child(toast_layer)
-	var toast_root: Control = Control.new()
-	toast_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	toast_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	toast_root.theme = screen_host.theme
-	toast_layer.add_child(toast_root)
-	notifications = NotificationStack.new()
-	notifications.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	notifications.position = Vector2(-420, 16)
-	notifications.custom_minimum_size = Vector2(400, 0)
-	toast_root.add_child(notifications)
 	show_screen(&"main_menu")
 
 
 func make_screen(id: StringName) -> Control:
 	match id:
 		&"main_menu":
-			return MainMenuScreen.new()
+			return MainMenuScreen.create()
 		&"settings":
-			return SettingsScreen.new()
+			return SettingsScreen.create()
 		&"gallery":
-			return ComponentGallery.new()
+			return ComponentGallery.create()
 		&"ledger":
-			return LedgerScreen.new()
+			return LedgerScreen.create()
 	return null
 
 

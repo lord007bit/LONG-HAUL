@@ -1,22 +1,29 @@
 class_name ScrollList
 extends ScrollContainer
 ## Vertical scrolling list of arbitrary kit controls with an empty state.
+## Scene: scroll_list.tscn; items are runtime content.
 
-var list: VBoxContainer
-var empty_state: EmptyState
+const SCENE: String = "res://UI/Components/General/scroll_list.tscn"
+
+@export var list: VBoxContainer
+@export var empty_state: EmptyState
+@export var empty_title_key: StringName = &"UI_COMMON_EMPTY_TITLE":
+	set(v):
+		empty_title_key = v
+		if empty_state != null:
+			empty_state.title_key = v
+@export var empty_body_key: StringName = &"UI_COMMON_EMPTY_BODY":
+	set(v):
+		empty_body_key = v
+		if empty_state != null:
+			empty_state.body_key = v
 
 
-func _init(empty_title_key: StringName = &"UI_COMMON_EMPTY_TITLE", empty_body_key: StringName = &"UI_COMMON_EMPTY_BODY") -> void:
-	horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	size_flags_vertical = Control.SIZE_EXPAND_FILL
-	var root: VBoxContainer = Kit.vbox(8)
-	root.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	add_child(root)
-	list = Kit.vbox(8)
-	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	root.add_child(list)
-	empty_state = EmptyState.new(empty_title_key, empty_body_key)
-	root.add_child(empty_state)
+static func create(p_empty_title_key: StringName = &"UI_COMMON_EMPTY_TITLE", p_empty_body_key: StringName = &"UI_COMMON_EMPTY_BODY") -> ScrollList:
+	var s: ScrollList = Kit.instantiate(SCENE) as ScrollList
+	s.empty_title_key = p_empty_title_key
+	s.empty_body_key = p_empty_body_key
+	return s
 
 
 func add_item(c: Control) -> void:
@@ -34,3 +41,9 @@ func clear_items() -> void:
 
 func item_count() -> int:
 	return list.get_child_count()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_SCENE_INSTANTIATED:
+		empty_title_key = empty_title_key
+		empty_body_key = empty_body_key

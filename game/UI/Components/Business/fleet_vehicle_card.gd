@@ -6,50 +6,24 @@ extends PanelContainer
 signal assign_requested(vehicle_id: StringName)
 signal details_requested(vehicle_id: StringName)
 
+const SCENE: String = "res://UI/Components/Business/fleet_vehicle_card.tscn"
+
 var vehicle_id: StringName
-var name_label: LocLabel
-var plate_label: LocLabel
-var status_badge: StatusBadge
-var condition: ProgressMeter
-var fuel: ProgressMeter
-var location_label: LocLabel
-var assign_button: LocButton
-var details_button: LocButton
+@export var name_label: LocLabel
+@export var plate_label: LocLabel
+@export var status_badge: StatusBadge
+@export var condition: ProgressMeter
+@export var fuel: ProgressMeter
+@export var location_label: LocLabel
+@export var assign_button: LocButton
+@export var details_button: LocButton
 
 
-func _init(vm: Dictionary = {}) -> void:
-	theme_type_variation = &"PanelCard"
-	var v: VBoxContainer = Kit.vbox()
-	add_child(v)
-	var head: HBoxContainer = Kit.hbox()
-	v.add_child(head)
-	var names: VBoxContainer = Kit.vbox(0)
-	Kit.expand(names)
-	head.add_child(names)
-	name_label = LocLabel.new(&"", {}, &"LabelHeading")
-	names.add_child(name_label)
-	plate_label = LocLabel.new(&"", {}, &"LabelCaption")
-	names.add_child(plate_label)
-	status_badge = StatusBadge.new()
-	head.add_child(status_badge)
-	condition = ProgressMeter.new(&"BIZ_VEHICLE_CONDITION", 1000.0)
-	condition.set_thresholds(400.0, 200.0)
-	v.add_child(condition)
-	fuel = ProgressMeter.new(&"BIZ_VEHICLE_FUEL")
-	fuel.set_thresholds(25.0, 10.0)
-	v.add_child(fuel)
-	location_label = LocLabel.new(&"", {}, &"LabelCaption")
-	v.add_child(location_label)
-	var buttons: HBoxContainer = Kit.hbox()
-	v.add_child(buttons)
-	assign_button = LocButton.new(&"BIZ_VEHICLE_ASSIGN", &"ButtonPrimary")
-	assign_button.pressed.connect(func() -> void: assign_requested.emit(vehicle_id))
-	buttons.add_child(assign_button)
-	details_button = LocButton.new(&"UI_COMMON_DETAILS", &"ButtonSecondary")
-	details_button.pressed.connect(func() -> void: details_requested.emit(vehicle_id))
-	buttons.add_child(details_button)
+static func create(vm: Dictionary = {}) -> FleetVehicleCard:
+	var c: FleetVehicleCard = Kit.instantiate(SCENE) as FleetVehicleCard
 	if not vm.is_empty():
-		bind(vm)
+		c.bind(vm)
+	return c
 
 
 func bind(vm: Dictionary) -> void:
@@ -63,3 +37,11 @@ func bind(vm: Dictionary) -> void:
 	fuel.set_value(float(litres) * 100.0 / float(cap), &"BIZ_VEHICLE_FUEL_VALUE", {"litres": litres, "capacity": cap})
 	location_label.set_key(&"BIZ_VEHICLE_LOCATION", {"place": StringName(vm.get("location_key", &"MAP_CITY_DHARASHIV"))})
 	assign_button.disabled = vm.get("status", StatusBadge.Status.INFO) == StatusBadge.Status.ERROR
+
+
+func _on_assign_pressed() -> void:
+	assign_requested.emit(vehicle_id)
+
+
+func _on_details_pressed() -> void:
+	details_requested.emit(vehicle_id)

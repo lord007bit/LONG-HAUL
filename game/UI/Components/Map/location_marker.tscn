@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://UI/Components/Map/location_marker.gd" id="1"]
+
+[node name="LocationMarker" type="Control"]
+script = ExtResource("1")
+custom_minimum_size = Vector2(22.5, 22.5)
+mouse_filter = 2

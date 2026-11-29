@@ -10,14 +10,17 @@ signal row_selected(source_index: int, row: Dictionary)
 signal row_activated(source_index: int, row: Dictionary)
 
 const OVERSCAN: int = 2
+const SCENE: String = "res://UI/Components/Data/data_table.tscn"
+const ROW_SCENE: String = "res://UI/Components/Data/data_table_row.tscn"
+const CELL_SCENE: String = "res://UI/Components/Data/data_table_cell.tscn"
 
-var row_height: int = 34
+@export var header_row: HBoxContainer
+@export var scroll: ScrollContainer
+@export var content: Control
+@export var empty_state: EmptyState
+@export var row_height: int = 34
 var columns: Array[Dictionary] = []
 var sort_locally: bool = true
-var header_row: HBoxContainer
-var scroll: ScrollContainer
-var content: Control
-var empty_state: EmptyState
 var selected_source_index: int = -1
 var sort_column: StringName = &""
 var sort_ascending: bool = true
@@ -29,25 +32,22 @@ var _pool: Array[PanelContainer] = []
 var _first_visible: int = 0
 
 
-func _init() -> void:
-	add_theme_constant_override("separation", 0)
-	header_row = Kit.hbox(0)
-	add_child(header_row)
-	scroll = ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.custom_minimum_size = Vector2(0, 120)
-	add_child(scroll)
-	content = Control.new()
-	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	content.mouse_filter = Control.MOUSE_FILTER_PASS
-	scroll.add_child(content)
-	empty_state = EmptyState.new(&"UI_COMMON_EMPTY_TITLE", &"UI_COMMON_EMPTY_BODY")
-	empty_state.visible = false
-	add_child(empty_state)
-	scroll.get_v_scroll_bar().value_changed.connect(func(_v: float) -> void: _refresh_visible())
-	scroll.resized.connect(_refresh_visible)
-	focus_mode = Control.FOCUS_ALL
+## Scene: data_table.tscn. Columns, header buttons and pooled rows are
+## runtime content (one SortableHeader / data_table_row.tscn per column/row).
+static func create() -> DataTable:
+	return Kit.instantiate(SCENE) as DataTable
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_SCENE_INSTANTIATED:
+		# The internal scroll bar is not part of the scene, so it is wired here.
+		scroll.get_v_scroll_bar().value_changed.connect(func(_v: float) -> void: _refresh_visible())
+	elif what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
+		_refresh_visible(true)
+
+
+func _on_scroll_resized() -> void:
+	_refresh_visible()
 
 
 func set_columns(p_columns: Array[Dictionary]) -> void:
@@ -56,7 +56,7 @@ func set_columns(p_columns: Array[Dictionary]) -> void:
 		c.queue_free()
 		header_row.remove_child(c)
 	for col: Dictionary in columns:
-		var h: SortableHeader = SortableHeader.new(col["id"], col["title_key"], bool(col.get("sortable", true)))
+		var h: SortableHeader = SortableHeader.create(col["id"], col["title_key"], bool(col.get("sortable", true)))
 		h.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		h.size_flags_stretch_ratio = float(col.get("ratio", 1.0))
 		h.sort_changed.connect(_on_header_sort)
@@ -174,17 +174,10 @@ func _clear_pool() -> void:
 
 
 func _make_row() -> PanelContainer:
-	var p: PanelContainer = PanelContainer.new()
-	p.theme_type_variation = &"PanelInset"
-	p.mouse_filter = Control.MOUSE_FILTER_STOP
-	var h: HBoxContainer = Kit.hbox(0)
-	p.add_child(h)
+	var p: PanelContainer = Kit.instantiate(ROW_SCENE) as PanelContainer
+	var h: HBoxContainer = p.get_child(0) as HBoxContainer
 	for col: Dictionary in columns:
-		var l: Label = Label.new()
-		l.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-		l.clip_text = true
-		l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var l: Label = Kit.instantiate(CELL_SCENE) as Label
 		l.size_flags_stretch_ratio = float(col.get("ratio", 1.0))
 		if StringName(col.get("kind", &"raw")) in [&"money", &"int"]:
 			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -257,7 +250,3 @@ func _gui_input(event: InputEvent) -> void:
 		row_activated.emit(selected_source_index, _rows[selected_source_index])
 		accept_event()
 
-
-func _notification(what: int) -> void:
-	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
-		_refresh_visible(true)

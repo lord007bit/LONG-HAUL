@@ -1,0 +1,20 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://UI/Components/Data/key_value_row.gd" id="1"]
+[ext_resource type="PackedScene" path="res://UI/Components/Base/loc_label.tscn" id="2"]
+
+[node name="KeyValueRow" type="HBoxContainer" node_paths=PackedStringArray("key_label", "value_label")]
+script = ExtResource("1")
+theme_override_constants/separation = 8
+key_label = NodePath("Key")
+value_label = NodePath("Value")
+
+[node name="Key" parent="." instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelCaption"
+size_flags_horizontal = 3
+
+[node name="Value" parent="." instance=ExtResource("2")]
+layout_mode = 2
+autowrap_mode = 0
+horizontal_alignment = 2

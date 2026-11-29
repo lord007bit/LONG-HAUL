@@ -1,17 +1,18 @@
 class_name Dropdown
 extends OptionButton
 ## OptionButton whose items are String IDs with stable StringName ids.
-## Re-translates all items on language change.
+## Re-translates all items on language change. Scene: dropdown.tscn.
 
 signal value_changed(value_id: StringName)
+
+const SCENE: String = "res://UI/Components/General/dropdown.tscn"
 
 var _item_keys: Array[StringName] = []
 var _item_ids: Array[StringName] = []
 
 
-func _init() -> void:
-	auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	item_selected.connect(func(i: int) -> void: value_changed.emit(_item_ids[i]))
+static func create() -> Dropdown:
+	return Kit.instantiate(SCENE) as Dropdown
 
 
 func set_items(items: Array[Dictionary]) -> void:   # [{id, key}]
@@ -38,6 +39,10 @@ func selected_id() -> StringName:
 
 func item_ids() -> Array[StringName]:
 	return _item_ids.duplicate()
+
+
+func _on_item_selected(i: int) -> void:
+	value_changed.emit(_item_ids[i])
 
 
 func _notification(what: int) -> void:

@@ -7,45 +7,26 @@ extends PanelContainer
 signal route_confirmed
 signal route_cancelled
 
-var title: LocLabel
-var distance_row: KeyValueRow
-var time_row: KeyValueRow
-var toll_row: KeyValueRow
-var fuel_row: KeyValueRow
-var fuel_cost_row: KeyValueRow
-var total_row: KeyValueRow
-var stops_list: VBoxContainer
-var confirm_button: LocButton
-var cancel_button: LocButton
+const SCENE: String = "res://UI/Components/Map/route_panel.tscn"
+
+@export var title: LocLabel
+@export var distance_row: KeyValueRow
+@export var time_row: KeyValueRow
+@export var toll_row: KeyValueRow
+@export var fuel_row: KeyValueRow
+@export var fuel_cost_row: KeyValueRow
+@export var total_row: KeyValueRow
+@export var stops_list: VBoxContainer
+@export var confirm_button: LocButton
+@export var cancel_button: LocButton
 
 
-func _init(vm: Dictionary = {}) -> void:
-	theme_type_variation = &"PanelCard"
-	var v: VBoxContainer = Kit.vbox()
-	add_child(v)
-	title = LocLabel.new(&"", {}, &"LabelHeading")
-	v.add_child(title)
-	distance_row = KeyValueRow.new(&"MAP_ROUTE_DISTANCE")
-	time_row = KeyValueRow.new(&"MAP_ROUTE_TIME")
-	toll_row = KeyValueRow.new(&"MAP_ROUTE_TOLLS")
-	fuel_row = KeyValueRow.new(&"MAP_ROUTE_FUEL")
-	fuel_cost_row = KeyValueRow.new(&"MAP_ROUTE_FUEL_COST")
-	total_row = KeyValueRow.new(&"MAP_ROUTE_TOTAL_COST")
-	for r: KeyValueRow in [distance_row, time_row, toll_row, fuel_row, fuel_cost_row, total_row]:
-		v.add_child(r)
-	v.add_child(LocLabel.new(&"MAP_ROUTE_REST_STOPS", {}, &"LabelCaption"))
-	stops_list = Kit.vbox(2)
-	v.add_child(stops_list)
-	var buttons: HBoxContainer = Kit.hbox()
-	v.add_child(buttons)
-	cancel_button = LocButton.new(&"UI_COMMON_CANCEL", &"ButtonSecondary")
-	cancel_button.pressed.connect(func() -> void: route_cancelled.emit())
-	buttons.add_child(cancel_button)
-	confirm_button = LocButton.new(&"MAP_ROUTE_START", &"ButtonPrimary")
-	confirm_button.pressed.connect(func() -> void: route_confirmed.emit())
-	buttons.add_child(confirm_button)
+## Scene: route_panel.tscn. Rest stops are runtime content.
+static func create(vm: Dictionary = {}) -> RoutePanel:
+	var p: RoutePanel = Kit.instantiate(SCENE) as RoutePanel
 	if not vm.is_empty():
-		bind(vm)
+		p.bind(vm)
+	return p
 
 
 func bind(vm: Dictionary) -> void:
@@ -64,10 +45,18 @@ func bind(vm: Dictionary) -> void:
 		c.queue_free()
 	var stops: Array = vm.get("rest_stops", [])
 	if stops.is_empty():
-		stops_list.add_child(LocLabel.new(&"MAP_ROUTE_NO_REST_STOPS", {}, &"LabelCaption"))
+		stops_list.add_child(LocLabel.create(&"MAP_ROUTE_NO_REST_STOPS", {}, &"LabelCaption"))
 	for s: Variant in stops:
-		stops_list.add_child(LocLabel.new(&"MAP_ROUTE_STOP_ITEM", {"place": StringName(s)}))
+		stops_list.add_child(LocLabel.create(&"MAP_ROUTE_STOP_ITEM", {"place": StringName(s)}))
 
 
 func stop_count() -> int:
 	return stops_list.get_child_count()
+
+
+func _on_confirm_pressed() -> void:
+	route_confirmed.emit()
+
+
+func _on_cancel_pressed() -> void:
+	route_cancelled.emit()

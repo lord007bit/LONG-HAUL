@@ -1,0 +1,39 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://UI/Components/Data/financial_summary_card.gd" id="1"]
+[ext_resource type="PackedScene" path="res://UI/Components/Base/loc_label.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://UI/Components/Data/key_value_row.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://UI/Components/Data/status_badge.tscn" id="4"]
+
+[node name="FinancialSummaryCard" type="PanelContainer" node_paths=PackedStringArray("title", "income_row", "expense_row", "profit_row", "margin_badge")]
+script = ExtResource("1")
+theme_type_variation = &"PanelCard"
+title = NodePath("VBox/Title")
+income_row = NodePath("VBox/Income")
+expense_row = NodePath("VBox/Expense")
+profit_row = NodePath("VBox/Profit")
+margin_badge = NodePath("VBox/Margin")
+
+[node name="VBox" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Title" parent="VBox" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelHeading"
+key = &"FIN_SUMMARY_TITLE"
+
+[node name="Income" parent="VBox" instance=ExtResource("3")]
+layout_mode = 2
+label_key = &"FIN_SUMMARY_INCOME"
+
+[node name="Expense" parent="VBox" instance=ExtResource("3")]
+layout_mode = 2
+label_key = &"FIN_SUMMARY_EXPENSE"
+
+[node name="Profit" parent="VBox" instance=ExtResource("3")]
+layout_mode = 2
+label_key = &"FIN_SUMMARY_PROFIT"
+
+[node name="Margin" parent="VBox" instance=ExtResource("4")]
+layout_mode = 2

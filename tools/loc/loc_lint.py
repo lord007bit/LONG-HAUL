@@ -4,8 +4,9 @@
 Checks game/Data/Localization/MasterText.csv and WorldText.csv against the
 code base:
   * file is UTF-8 without BOM; exact header; unique, well-formed keys
-  * every String ID used in GDScript (&"KEY" literals + declared dynamic
-    families) exists in the master file          -> error
+  * every String ID used in GDScript or set on a node in a .tscn scene
+    (&"KEY" literals + declared dynamic families) exists in the master file
+                                                  -> error
   * keys in the file but never referenced         -> warning (or --strict error)
   * no empty English text (except META_ rows); no 'hi' column in MasterText
     before Stage L; WorldText 'hi' cells empty before Stage L
@@ -49,8 +50,9 @@ DYNAMIC = {
 
 
 def gd_files() -> list[Path]:
+    """GDScript sources and scenes (UI layouts set String IDs as properties)."""
     out = []
-    for p in GAME.rglob("*.gd"):
+    for p in list(GAME.rglob("*.gd")) + list(GAME.rglob("*.tscn")):
         rel = p.relative_to(GAME).as_posix()
         if rel.startswith("addons/") or rel.startswith("Tests/"):
             continue
