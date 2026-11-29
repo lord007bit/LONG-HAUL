@@ -244,7 +244,10 @@ func test_full_service_resets_intervals() -> void:
 	assert_true(r.ok, str(r.error_key))
 	assert_eq(float(t.condition.km_since_service[&"engine"]), 0.0)
 	assert_gt(t.condition.get_c(&"engine"), 0.62)
-	assert_eq(int(r.events[0].payload["cost"]), FleetPricing.full_service_quote(_cat(), 2))
+	# Stage 4: the price goes through Maintenance Planning and the khalasi
+	# (default background) mentor discount; the base quote is the Stage 3 figure.
+	assert_eq(int(r.events[0].payload["cost"]), FleetCommands.full_service_cost(w, _cat(), 2))
+	assert_lt(FleetCommands.full_service_cost(w, _cat(), 2), FleetPricing.full_service_quote(_cat(), 2), "mentor discount")
 	_invariants(w, "after service")
 
 

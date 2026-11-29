@@ -130,7 +130,7 @@ Other shortfalls and deviations:
    - Effect in the fleet: loan processing order, and so a ledger posting order, could differ between identical runs.
    - The same latent issue affected the **Stage 1 ledger's serialized account order**.
    - Fix: `SimSort.by_text()` at all three sites, plus a regression test, and the fleet determinism test now reports the first differing state path.
-9. **Starter career:** ₹40,000 cash plus the 1998 LP1109 on a ₹2.5 lakh used-vehicle loan (14 %, 15 months, EMI ₹18,264). Tuning this is a balance question for Stage 4 (Monte-Carlo balance v1).
+9. **Starter career:** ₹40,000 cash plus the 2010 LP1109 on a ₹2.5 lakh used-vehicle loan (14 %, 15 months, EMI ₹18,264). Tuning this is a balance question for Stage 4 (Monte-Carlo balance v1). *Correction (2026-11-29): this line first said "1998 LP1109". The data has always been model year 2010 (`fleet` starter, 720,000 km).*
 10. **The `VehicleBody3D` benchmark fails wet braking** (41.9 m). This is accepted under D-17, and that model is not used for player trucks.
 11. **A daily fleet event was dropped.** Emitting a `listings_refreshed` event on the routine daily tick broke the existing tick-event tests. This is the same lesson as the Stage 2 `hour_changed` event. Screens refresh on the events from your own commands instead.
 12. **Save version is 3.** Older saves migrate automatically: missing ledger accounts are added on load, and a migrated save can still take the starter truck. The world state is now canonical (integers, not integral floats), so the checksum and state hash survive a load.
@@ -152,6 +152,17 @@ Other shortfalls and deviations:
 | §6 items 1–3 | Accept greybox trucks, procedural audio and screen-only workshop/dealer for now, with final art, recorded audio and 3D locations in the art and world passes? |
 | §6 items 4–7 | Agree that DIY, fuel purchase, contract payload and multi-depot locations arrive with Stage 4? |
 | Starter economics (§6.9) | Keep the starter (₹40k cash plus the LP1109 on a ₹2.5 L loan) for Stage 4 balancing? |
+| D-2, D-8, D-9, D-11, D-12, D-14 | Still open |
+
+### 8.1 Decisions recorded (user, 2026-11-29)
+
+| Item | Decision |
+|---|---|
+| Stage 3 approval | **Approved.** Merged in PR #5 (`85ffd84`); Stage 4 started on the user's go-ahead |
+| §6 items 1–3 | **Accepted as placeholders only on condition** that later stages replace them with final, production-ready assets and locations. Greybox trucks become final models with interiors; the screen-only workshop/dealer become 3D locations; procedural engine audio becomes recorded audio. This is recorded in the roadmap (`docs/stage-0/stage-0-report.md` §10 note): replacement in Stage 6, with Stage 7 verifying that none remain |
+| Engine sound | **Keep a place for recorded sound and write a detailed guide.** Done in Stage 4: the `RecordedEngineBank` slot plus `docs/production/recorded-engine-sound-guide.md` |
+| §6 items 4–6 | **DIY repairs, fuel and real cargo move to Stage 4** (delivered there; see `docs/stage-4/stage-4-report.md`). Multi-depot locations (item 7) stay with Stage 5 fleet/depots |
+| Starter economics (§6.9) | **Kept unchanged** for Stage 4 balancing: ₹40,000 cash plus the 2010 LP1109 on a ₹2.5 L loan at 14 % over 15 months |
 | D-2, D-8, D-9, D-11, D-12, D-14 | Still open |
 
 ## 9. CI status (D-3)

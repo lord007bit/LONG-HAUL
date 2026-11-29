@@ -18,6 +18,10 @@ var mix_rate: float
 var cylinders: int
 var growl: float = 0.6                  # trucks.json sound.growl: rasp / clatter character 0..1
 var turbo: bool = true                  # trucks.json sound.turbo: whistle on boost
+## Level of the synthesised engine tone (firing harmonics + clatter). 0 when
+## a recorded engine bank plays the engine (RecordedEngineBank); the turbo,
+## hiss, road rumble and horn layers stay procedural.
+var engine_gain: float = 1.0
 var _phase: float = 0.0                 # firing-cycle phase (0..1)
 var _turbo_phase: float = 0.0
 var _horn_phase: Array[float] = [0.0, 0.0]
@@ -85,7 +89,7 @@ func fill(frames: int, p: Dictionary) -> PackedVector2Array:
 				h_sum += w * sin(TAU * _phase * float(h + 1))
 			# Diesel "clatter": a short noise burst right after each firing.
 			var knock: float = _noise() * maxf(0.0, 1.0 - _phase * 6.0) * (0.1 + 0.3 * growl + 0.35 * load)
-			s += engine_amp * (h_sum * 0.35 + knock)
+			s += engine_amp * engine_gain * (h_sum * 0.35 + knock)
 			# Turbo whistle rises with boost.
 			if turbo and boost > 0.02:
 				_turbo_phase = fmod(_turbo_phase + (2200.0 + 3800.0 * boost) * dt, 1.0)

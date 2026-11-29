@@ -301,6 +301,10 @@ Each stage ends with a stage report and **requires separate user approval**. The
 - **Subsystems:**
   - Six chapters as String-ID dialogue graphs (`Sim/Story/DialogueRunner`); characters, choices, endings; side stories; world events.
   - Music and radio; photo mode; final art pass.
+  - **Placeholder replacement (Stage 3 review condition, user decision 2026-11-29).** Greyboxes and screen-only services were accepted *only* if they are replaced with production assets later. This stage replaces:
+    - all 11 greybox trucks (lp1109 GLB greybox plus 10 procedural box greyboxes) with final, production-ready models, including modelled interiors;
+    - the screen-only workshop and dealer with 3D locations in the world (yards in towns and depots, which the player drives into);
+    - the procedural engine sound with recorded engine banks, through the Stage 4 slot (`docs/production/recorded-engine-sound-guide.md`).
   - **English text authored in `MasterText.csv` with full metadata** (speaker, tone, context, translator notes).
 - **Testing:** quest-state tests; full-campaign autopilot runs; localization lint and pseudo-locale on all new screens; cultural review.
 - **Acceptance:** the campaign is completable; zero missing or hard-coded strings; reviewer issues resolved or documented. **Core development is then "locked"** and ready for the Localization Stage on user trigger.
@@ -317,6 +321,7 @@ Each stage ends with a stage report and **requires separate user approval**. The
 
 - **Goals:** a release-candidate Godot build.
 - **Work:** run the full headless suite; verify all integrations in the real game; audit API compatibility (deprecated lint, version check), asset imports, UI functionality ("no dead controls") and performance on the user's Minimum and Recommended hardware; validate the packaged exports; licence audit (`THIRD_PARTY.md`); save migration; accessibility audit.
+- **Placeholder check (Stage 3 review condition):** confirm that no greybox truck, screen-only workshop/dealer or synth-only engine remains in the shipped build. Any that remains is listed in the final report as an S2 issue that needs a user waiver.
 - **Acceptance:** zero S1/S2 bugs (or user waivers); performance targets met on measured hardware (or deviations documented); exports run on target OSes; a final honest feature-status report.
 - **Risks:** all, especially RK-02, RK-06, RK-24.
 

@@ -484,10 +484,6 @@ func _career_truck() -> TruckBody:
 	return body
 
 
-static func s_payload(cat: TruckCatalog, ft: FleetTruck) -> float:
-	return ft.build_spec(cat).max_payload_kg()
-
-
 ## Writes the truck's wear and odometer back to the career (Sim command, so
 ## it is validated, journaled and saved like any other change).
 func record_truck_use() -> void:

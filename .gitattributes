@@ -8,3 +8,6 @@
 *.glb binary
 *.blend binary
 *.png binary
+*.ogg binary
+*.wav binary
+*.mp3 binary
