@@ -73,7 +73,7 @@ func rows() -> Array[Dictionary]:
 	var w: SimWorld = SimHost.world
 	var cat: TruckCatalog = TruckCatalog.shared()
 	if mode == &"new":
-		return FleetViews.dealer_new_rows(cat, FleetPricing.year_at_day(w.clock.day()))
+		return FleetViews.dealer_new_rows(cat, FleetPricing.year_at_day(w.clock.day()), w)
 	return FleetViews.dealer_used_rows(w, cat, DEALER)
 
 
@@ -159,7 +159,7 @@ func _update_finance() -> void:
 	var min_pct: float = 100.0 * float(cat.finance()["min_down_used" if used else "min_down_new"])
 	down_slider.min_value = min_pct
 	down_slider.editable = tenure > 0
-	var q: Dictionary = FleetViews.finance_quote(cat, _price(), used, _down() if tenure > 0 else _price(), tenure)
+	var q: Dictionary = FleetViews.finance_quote(cat, _price(), used, _down() if tenure > 0 else _price(), tenure, SimHost.world)
 	down_label.set_key(&"DLR_DOWN_PAYMENT", {"amount": {"money": int(q["down"])}, "percent": roundi(down_slider.value) if tenure > 0 else 100})
 	var rows_: Array[Dictionary] = [{"label_key": &"DLR_FIN_PRICE", "money": _price()}]
 	if tenure > 0:

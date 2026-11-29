@@ -6,7 +6,9 @@ extends RefCounted
 
 const STREAMS: Array[StringName] = [&"contracts", &"fleet_events", &"weather", &"traffic_macro", &"recruitment", &"story",
 	# Stage 3: used-truck stock, workshop inspections/misdiagnosis, number plates.
-	&"dealer", &"workshop", &"plates"]
+	&"dealer", &"workshop", &"plates",
+	# Stage 4: industry production / consumption and the diesel index.
+	&"economy"]
 
 var master_seed: int = 0
 var _streams: Dictionary = {}  # StringName -> SimRng

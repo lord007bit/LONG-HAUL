@@ -114,7 +114,7 @@ func test_special_axles_and_features() -> void:
 func test_bodies_trailers_cargo_tables() -> void:
 	assert_eq(_cat().body_ids().size(), 9)
 	assert_eq(_cat().trailer_ids().size(), 9)
-	assert_eq(_cat().cargo_ids().size(), 22)
+	assert_eq(_cat().cargo_ids().size(), 38)
 	assert_false(_cat().cargo_classes().has(&"livestock"), "no livestock (stage-0 scope)")
 	for id: StringName in ROSTER:
 		var d: Dictionary = _cat().truck_data(id)

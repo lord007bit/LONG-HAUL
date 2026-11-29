@@ -183,6 +183,153 @@
    "value_inr_per_t": 1500000
   },
   {
+   "id": "soybean",
+   "name_key": "CARGO_SOYBEAN",
+   "class": "bulk",
+   "density": 720,
+   "heap": 0.15,
+   "value_inr_per_t": 46000,
+   "cover_required": true
+  },
+  {
+   "id": "tur",
+   "name_key": "CARGO_TUR",
+   "class": "bulk",
+   "density": 760,
+   "heap": 0.15,
+   "value_inr_per_t": 72000,
+   "cover_required": true
+  },
+  {
+   "id": "onions",
+   "name_key": "CARGO_ONIONS",
+   "class": "bulk",
+   "density": 600,
+   "heap": 0.2,
+   "value_inr_per_t": 18000,
+   "cover_required": false
+  },
+  {
+   "id": "sugarcane",
+   "name_key": "CARGO_SUGARCANE",
+   "class": "bulk",
+   "density": 380,
+   "heap": 0.4,
+   "value_inr_per_t": 3400,
+   "cover_required": false
+  },
+  {
+   "id": "sugar_bags",
+   "name_key": "CARGO_SUGAR_BAGS",
+   "class": "bulk",
+   "density": 850,
+   "heap": 0.0,
+   "value_inr_per_t": 38000,
+   "cover_required": true
+  },
+  {
+   "id": "fly_ash",
+   "name_key": "CARGO_FLY_ASH",
+   "class": "bulk",
+   "density": 1100,
+   "heap": 0.2,
+   "value_inr_per_t": 800,
+   "cover_required": true
+  },
+  {
+   "id": "limestone",
+   "name_key": "CARGO_LIMESTONE",
+   "class": "bulk",
+   "density": 1500,
+   "heap": 0.3,
+   "value_inr_per_t": 1100,
+   "cover_required": false
+  },
+  {
+   "id": "salt",
+   "name_key": "CARGO_SALT",
+   "class": "bulk",
+   "density": 1200,
+   "heap": 0.25,
+   "value_inr_per_t": 2500,
+   "cover_required": true
+  },
+  {
+   "id": "cotton_bales",
+   "name_key": "CARGO_COTTON_BALES",
+   "class": "secured_rigid",
+   "density": 420,
+   "block_h": 1.6,
+   "securing_g": 0.45,
+   "value_inr_per_t": 160000
+  },
+  {
+   "id": "jaggery",
+   "name_key": "CARGO_JAGGERY",
+   "class": "secured_rigid",
+   "density": 900,
+   "block_h": 1.2,
+   "securing_g": 0.45,
+   "value_inr_per_t": 45000
+  },
+  {
+   "id": "steel_rebar",
+   "name_key": "CARGO_STEEL_REBAR",
+   "class": "secured_rigid",
+   "density": 7850,
+   "block_h": 0.5,
+   "securing_g": 0.7,
+   "value_inr_per_t": 58000
+  },
+  {
+   "id": "auto_parts",
+   "name_key": "CARGO_AUTO_PARTS",
+   "class": "secured_rigid",
+   "density": 450,
+   "block_h": 1.6,
+   "securing_g": 0.5,
+   "value_inr_per_t": 250000
+  },
+  {
+   "id": "textiles",
+   "name_key": "CARGO_TEXTILES",
+   "class": "secured_rigid",
+   "density": 300,
+   "block_h": 1.8,
+   "securing_g": 0.4,
+   "value_inr_per_t": 220000
+  },
+  {
+   "id": "chemical_drums",
+   "name_key": "CARGO_CHEMICAL_DRUMS",
+   "class": "secured_rigid",
+   "density": 1000,
+   "block_h": 1.0,
+   "securing_g": 0.55,
+   "value_inr_per_t": 85000
+  },
+  {
+   "id": "parcels",
+   "name_key": "CARGO_PARCELS",
+   "class": "fragile",
+   "density": 180,
+   "block_h": 1.8,
+   "securing_g": 0.4,
+   "fragility_g": 0.45,
+   "value_inr_per_t": 300000
+  },
+  {
+   "id": "grapes",
+   "name_key": "CARGO_GRAPES",
+   "class": "reefer",
+   "density": 400,
+   "block_h": 1.8,
+   "securing_g": 0.4,
+   "temp_min_c": 0,
+   "temp_max_c": 4,
+   "value_inr_per_t": 90000
+  },
+  {
    "id": "transformer",
    "name_key": "CARGO_TRANSFORMER",
    "class": "odc",

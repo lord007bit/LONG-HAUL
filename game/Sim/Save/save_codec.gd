@@ -14,6 +14,7 @@ var _migrations: Dictionary = {}
 func _init() -> void:
 	register_migration(1, migrate_v1_to_v2)
 	register_migration(2, migrate_v2_to_v3)
+	register_migration(3, migrate_v3_to_v4)
 
 
 ## v1 -> v2 (Stage 2): adds regional weather and macro traffic state.
@@ -33,6 +34,16 @@ static func migrate_v2_to_v3(p: Dictionary) -> Dictionary:
 	var out: Dictionary = p.duplicate(true)
 	if not out.has("fleet"):
 		out["fleet"] = FleetState.new().serialize()
+	return out
+
+
+## v3 -> v4 (Stage 4): the profile, economy, contracts and story sections
+## are absent; SimWorld.deserialize builds them (a default-background
+## profile, half-full stockpiles, an empty board, the story started) and
+## fills every fuel tank. Marked so that step runs after the version bump.
+static func migrate_v3_to_v4(p: Dictionary) -> Dictionary:
+	var out: Dictionary = p.duplicate(true)
+	out["migrated_from"] = 3
 	return out
 
 

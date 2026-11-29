@@ -39,6 +39,8 @@ func new_career(seed_value: int) -> SimWorld:
 	if not r.ok:
 		push_error("SimHost.new_career: starter setup failed: %s" % r.error_key)
 		command_failed.emit(r.error_key, r.error_args)
+	# Stage 4: the Chapter 1 opening starts with the career.
+	world.execute(StoryCommands.StartStory.new())
 	world_replaced.emit()
 	return world
 
@@ -60,6 +62,27 @@ func execute(cmd: SimCommand) -> SimResult:
 	else:
 		command_failed.emit(result.error_key, result.error_args)
 	return result
+
+
+## Skips game time now (loading, rest, DIY work) and re-emits the tick's
+## events, exactly like the running clock would.
+func advance(seconds: int) -> void:
+	if world == null or seconds <= 0:
+		return
+	for e: SimEvent in world.tick(seconds):
+		sim_event.emit(e)
+
+
+## Executes a command whose event carries "minutes" of work (loading, rest,
+## DIY) and then advances the clock by that time.
+func execute_timed(cmd: SimCommand) -> SimResult:
+	var r: SimResult = execute(cmd)
+	if r.ok:
+		var minutes: int = 0
+		for e: SimEvent in r.events:
+			minutes = maxi(minutes, int(e.payload.get("minutes", 0)))
+		advance(minutes * 60)
+	return r
 
 
 func _process(delta: float) -> void:

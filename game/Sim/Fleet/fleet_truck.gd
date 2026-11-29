@@ -25,6 +25,12 @@ var loan_id: StringName = &""
 ## Last workshop inspection: {"tier", "day", "reported": {component: float}}.
 ## Quotes are priced on what the shop *reports*, not on the hidden truth.
 var last_inspection: Dictionary = {}
+## Diesel in the tank (litres; Stage 4). -1 = not yet known (filled to the
+## tank size when the truck joins the fleet or an older save loads).
+var fuel_l: float = -1.0
+## Place where the truck last stopped (Stage 4: set by pickups, drops,
+## deliveries and the autopilot; new trucks start at the Dharashiv yard).
+var location: StringName = &"dharashiv"
 var _dep_carry: int = 0
 var _dep_pending: int = 0
 
@@ -36,6 +42,12 @@ func paint_hex(cat: TruckCatalog) -> String:
 
 func market_value(cat: TruckCatalog, year: int) -> int:
 	return FleetPricing.market_value(cat, model, model_year, condition.odometer_km, condition.overall(cat.components()), year)
+
+
+## Usable tank size (litres) including a fitted long-range tank.
+func tank_l(cat: TruckCatalog) -> float:
+	var s: TruckSpec = build_spec(cat)
+	return s.fuel_tank_l if s != null else 0.0
 
 
 ## The physical spec of this truck as owned (payload in kg on the deck).
@@ -149,7 +161,7 @@ func serialize() -> Dictionary:
 		"paint": String(paint), "decal": String(decal), "accessories": acc, "upgrades": upg,
 		"condition": condition.serialize(), "purchase": purchase_price_paise, "book": book_value_paise,
 		"purchased_day": purchased_day, "loan": String(loan_id), "inspection": last_inspection.duplicate(true),
-		"dep_carry": _dep_carry, "dep_pending": _dep_pending}
+		"dep_carry": _dep_carry, "dep_pending": _dep_pending, "fuel_l": snappedf(fuel_l, 0.001), "location": String(location)}
 
 
 static func deserialize(d: Dictionary) -> FleetTruck:
@@ -173,4 +185,6 @@ static func deserialize(d: Dictionary) -> FleetTruck:
 	t.last_inspection = (d.get("inspection", {}) as Dictionary).duplicate(true)
 	t._dep_carry = int(d.get("dep_carry", 0))
 	t._dep_pending = int(d.get("dep_pending", 0))
+	t.fuel_l = float(d.get("fuel_l", -1.0))
+	t.location = StringName(d.get("location", "dharashiv"))
 	return t

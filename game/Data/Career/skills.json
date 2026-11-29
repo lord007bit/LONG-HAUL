@@ -1,0 +1,1002 @@
+{
+ "_comment": "Five skill trees (rpg-progression section 6) and specialisations (6.6). Effect ids ending _mul multiply, _add sum, aid_/unlock_/cert_/option_ are flags. stage = the stage whose gameplay consumes the effect (5 = business; the value is still computed, tested and shown). Values (cal).",
+ "version": 1,
+ "trees": [
+  {
+   "id": "driver",
+   "name_key": "RPG_TREE_DRIVER"
+  },
+  {
+   "id": "heavy",
+   "name_key": "RPG_TREE_HEAVY"
+  },
+  {
+   "id": "logistics",
+   "name_key": "RPG_TREE_LOGISTICS"
+  },
+  {
+   "id": "mechanic",
+   "name_key": "RPG_TREE_MECHANIC"
+  },
+  {
+   "id": "entrepreneur",
+   "name_key": "RPG_TREE_ENTREPRENEUR"
+  }
+ ],
+ "tier_gates": {
+  "1": {
+   "level": 1,
+   "tree_points": 0
+  },
+  "2": {
+   "level": 5,
+   "tree_points": 3
+  },
+  "3": {
+   "level": 12,
+   "tree_points": 8
+  }
+ },
+ "nodes": [
+  {
+   "id": "smooth_operator",
+   "tree": "driver",
+   "ranks": 3,
+   "tier": 1,
+   "attr_min": {},
+   "stage": 4,
+   "name_key": "RPG_SKILL_SMOOTH_OPERATOR",
+   "desc_key": "RPG_SKILL_SMOOTH_OPERATOR_DESC",
+   "pos": [
+    24,
+    20
+   ],
+   "effects": {
+    "cargo_damage_mul": [
+     0.85,
+     0.7,
+     0.55
+    ],
+    "aid_smoothness": [
+     1,
+     1,
+     1
+    ]
+   }
+  },
+  {
+   "id": "eco_driving",
+   "tree": "driver",
+   "ranks": 3,
+   "tier": 1,
+   "attr_min": {},
+   "stage": 4,
+   "name_key": "RPG_SKILL_ECO_DRIVING",
+   "desc_key": "RPG_SKILL_ECO_DRIVING_DESC",
+   "pos": [
+    24,
+    116
+   ],
+   "effects": {
+    "fuel_mul": [
+     0.97,
+     0.94,
+     0.91
+    ],
+    "aid_eco_band": [
+     1,
+     1,
+     1
+    ]
+   }
+  },
+  {
+   "id": "brake_master",
+   "tree": "driver",
+   "ranks": 3,
+   "tier": 1,
+   "attr_min": {},
+   "stage": 4,
+   "name_key": "RPG_SKILL_BRAKE_MASTER",
+   "desc_key": "RPG_SKILL_BRAKE_MASTER_DESC",
+   "pos": [
+    24,
+    212
+   ],
+   "effects": {
+    "aid_brake_gauge": [
+     1,
+     1,
+     1
+    ],
+    "option_exhaust_blend": [
+     0,
+     1,
+     1
+    ],
+    "brake_wear_mul": [
+     1.0,
+     1.0,
+     0.85
+    ]
+   }
+  },
+  {
+   "id": "cornering",
+   "tree": "driver",
+   "ranks": 2,
+   "tier": 2,
+   "attr_min": {},
+   "stage": 4,
+   "name_key": "RPG_SKILL_CORNERING",
+   "desc_key": "RPG_SKILL_CORNERING_DESC",
+   "pos": [
+    274,
+    20
+   ],
+   "effects": {
+    "aid_rollover": [
+     1,
+     1
+    ],
+    "aid_offtrack": [
+     0,
+     1
+    ]
+   }
+  },
+  {
+   "id": "reverse_park",
+   "tree": "driver",
+   "ranks": 3,
+   "tier": 2,
+   "attr_min": {},
+   "stage": 4,
+   "name_key": "RPG_SKILL_REVERSE_PARK",
+   "desc_key": "RPG_SKILL_REVERSE_PARK_DESC",
+   "pos": [
+    274,
+    116
+   ],
+   "effects": {
+    "aid_reverse_path": [
+     1,
+     1,
+     1
+    ],
+    "dock_bonus_add": [
+     0.0,
+     0.05,
+     0.05
+    ],
+    "unlock_precision_dock": [
+     0,
+     0,
+     1
+    ]
+   }
+  },
+  {
+   "id": "rough_roads",
+   "tree": "driver",
+   "ranks": 2,
+   "tier": 2,
+   "attr_min": {},
+   "stage": 4,
+   "name_key": "RPG_SKILL_ROUGH_ROADS",
+   "desc_key": "RPG_SKILL_ROUGH_ROADS_DESC",
+   "pos": [
+    274,
+    212
+   ],
+   "effects": {
+    "rough_wear_mul": [
+     0.8,
+     0.8
+    ],
+    "cert_ghat": [
+     0,
+     1
+    ]
+   }
+  },
+  {
+   "id": "defensive",
+   "tree": "driver",
+   "ranks": 2,
+   "tier": 2,
+   "attr_min": {},
+   "stage": 4,
+   "name_key": "RPG_SKILL_DEFENSIVE",
+   "desc_key": "RPG_SKILL_DEFENSIVE_DESC",
+   "pos": [
+    274,
+    308
+   ],
+   "effects": {
+    "aid_hazard_cues": [
+     1,
+     1
+    ],
+    "insurance_mul": [
+     1.0,
+     0.92
+    ]
+   }
+  },
+  {
+   "id": "long_haul",
+   "tree": "driver",
+   "ranks": 1,
+   "tier": 3,
+   "attr_min": {},
+   "stage": 4,
+   "name_key": "RPG_SKILL_LONG_HAUL",
+   "desc_key": "RPG_SKILL_LONG_HAUL_DESC",
+   "pos": [
+    524,
+    20
+   ],
+   "effects": {
+    "safe_drive_add_min": [
+     45
+    ],
+    "night_fatigue_mul": [
+     0.8
+    ],
+    "unlock_legend": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "heavy_loads",
+   "tree": "heavy",
+   "ranks": 2,
+   "tier": 1,
+   "attr_min": {
+    "driving": 2
+   },
+   "stage": 4,
+   "name_key": "RPG_SKILL_HEAVY_LOADS",
+   "desc_key": "RPG_SKILL_HEAVY_LOADS_DESC",
+   "pos": [
+    24,
+    20
+   ],
+   "effects": {
+    "unlock_heavy": [
+     1,
+     1
+    ],
+    "securing_mul": [
+     1.1,
+     1.2
+    ]
+   }
+  },
+  {
+   "id": "trailer_handling",
+   "tree": "heavy",
+   "ranks": 2,
+   "tier": 1,
+   "attr_min": {
+    "driving": 3
+   },
+   "stage": 4,
+   "name_key": "RPG_SKILL_TRAILER_HANDLING",
+   "desc_key": "RPG_SKILL_TRAILER_HANDLING_DESC",
+   "pos": [
+    24,
+    116
+   ],
+   "effects": {
+    "aid_coupling": [
+     1,
+     1
+    ],
+    "cert_tractor_trailer": [
+     0,
+     1
+    ]
+   }
+  },
+  {
+   "id": "multi_axle",
+   "tree": "heavy",
+   "ranks": 2,
+   "tier": 2,
+   "attr_min": {},
+   "stage": 4,
+   "name_key": "RPG_SKILL_MULTI_AXLE",
+   "desc_key": "RPG_SKILL_MULTI_AXLE_DESC",
+   "pos": [
+    274,
+    20
+   ],
+   "effects": {
+    "lift_tyre_wear_mul": [
+     0.85,
+     0.85
+    ],
+    "unlock_mav": [
+     0,
+     1
+    ]
+   }
+  },
+  {
+   "id": "load_stability",
+   "tree": "heavy",
+   "ranks": 2,
+   "tier": 2,
+   "attr_min": {},
+   "stage": 4,
+   "name_key": "RPG_SKILL_LOAD_STABILITY",
+   "desc_key": "RPG_SKILL_LOAD_STABILITY_DESC",
+   "pos": [
+    274,
+    116
+   ],
+   "effects": {
+    "aid_slosh": [
+     1,
+     1
+    ],
+    "unlock_tanker": [
+     0,
+     1
+    ]
+   }
+  },
+  {
+   "id": "difficult_terrain",
+   "tree": "heavy",
+   "ranks": 2,
+   "tier": 2,
+   "attr_min": {},
+   "stage": 4,
+   "name_key": "RPG_SKILL_DIFFICULT_TERRAIN",
+   "desc_key": "RPG_SKILL_DIFFICULT_TERRAIN_DESC",
+   "pos": [
+    274,
+    212
+   ],
+   "effects": {
+    "aid_diff_lock": [
+     1,
+     1
+    ],
+    "unlock_mine": [
+     0,
+     1
+    ]
+   }
+  },
+  {
+   "id": "oversized",
+   "tree": "heavy",
+   "ranks": 2,
+   "tier": 2,
+   "attr_min": {},
+   "stage": 4,
+   "name_key": "RPG_SKILL_OVERSIZED",
+   "desc_key": "RPG_SKILL_OVERSIZED_DESC",
+   "pos": [
+    274,
+    308
+   ],
+   "effects": {
+    "aid_route_envelope": [
+     1,
+     1
+    ],
+    "cert_odc": [
+     0,
+     1
+    ]
+   }
+  },
+  {
+   "id": "specialized",
+   "tree": "heavy",
+   "ranks": 1,
+   "tier": 3,
+   "attr_min": {},
+   "stage": 4,
+   "name_key": "RPG_SKILL_SPECIALIZED",
+   "desc_key": "RPG_SKILL_SPECIALIZED_DESC",
+   "pos": [
+    524,
+    20
+   ],
+   "effects": {
+    "unlock_project_cargo": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "route_planning",
+   "tree": "logistics",
+   "ranks": 2,
+   "tier": 1,
+   "attr_min": {},
+   "stage": 4,
+   "name_key": "RPG_SKILL_ROUTE_PLANNING",
+   "desc_key": "RPG_SKILL_ROUTE_PLANNING_DESC",
+   "pos": [
+    24,
+    20
+   ],
+   "effects": {
+    "aid_planner_modes": [
+     1,
+     1
+    ],
+    "aid_exact_estimates": [
+     0,
+     1
+    ]
+   }
+  },
+  {
+   "id": "cargo_scheduling",
+   "tree": "logistics",
+   "ranks": 2,
+   "tier": 1,
+   "attr_min": {},
+   "stage": 4,
+   "name_key": "RPG_SKILL_CARGO_SCHEDULING",
+   "desc_key": "RPG_SKILL_CARGO_SCHEDULING_DESC",
+   "pos": [
+    24,
+    116
+   ],
+   "effects": {
+    "max_active_add": [
+     1,
+     1
+    ],
+    "aid_return_loads": [
+     0,
+     1
+    ]
+   }
+  },
+  {
+   "id": "contract_negotiation",
+   "tree": "logistics",
+   "ranks": 3,
+   "tier": 1,
+   "attr_min": {},
+   "stage": 4,
+   "name_key": "RPG_SKILL_CONTRACT_NEGOTIATION",
+   "desc_key": "RPG_SKILL_CONTRACT_NEGOTIATION_DESC",
+   "pos": [
+    24,
+    212
+   ],
+   "effects": {
+    "negotiation_window_add": [
+     0.05,
+     0.1,
+     0.15
+    ]
+   }
+  },
+  {
+   "id": "multi_stop",
+   "tree": "logistics",
+   "ranks": 2,
+   "tier": 2,
+   "attr_min": {
+    "logistics": 4
+   },
+   "stage": 4,
+   "name_key": "RPG_SKILL_MULTI_STOP",
+   "desc_key": "RPG_SKILL_MULTI_STOP_DESC",
+   "pos": [
+    274,
+    20
+   ],
+   "effects": {
+    "max_drops_add": [
+     2,
+     5
+    ],
+    "unlock_free_order": [
+     0,
+     1
+    ]
+   }
+  },
+  {
+   "id": "time_critical",
+   "tree": "logistics",
+   "ranks": 2,
+   "tier": 2,
+   "attr_min": {
+    "logistics": 6
+   },
+   "stage": 4,
+   "name_key": "RPG_SKILL_TIME_CRITICAL",
+   "desc_key": "RPG_SKILL_TIME_CRITICAL_DESC",
+   "pos": [
+    274,
+    116
+   ],
+   "effects": {
+    "unlock_express": [
+     1,
+     1
+    ],
+    "extensions_add": [
+     0,
+     1
+    ]
+   }
+  },
+  {
+   "id": "logistics_optimization",
+   "tree": "logistics",
+   "ranks": 2,
+   "tier": 2,
+   "attr_min": {},
+   "stage": 5,
+   "name_key": "RPG_SKILL_LOGISTICS_OPTIMIZATION",
+   "desc_key": "RPG_SKILL_LOGISTICS_OPTIMIZATION_DESC",
+   "pos": [
+    274,
+    212
+   ],
+   "effects": {
+    "unlock_part_load": [
+     1,
+     1
+    ],
+    "fleet_empty_km_mul": [
+     0.9,
+     0.8
+    ]
+   }
+  },
+  {
+   "id": "customer_management",
+   "tree": "logistics",
+   "ranks": 1,
+   "tier": 3,
+   "attr_min": {},
+   "stage": 4,
+   "name_key": "RPG_SKILL_CUSTOMER_MANAGEMENT",
+   "desc_key": "RPG_SKILL_CUSTOMER_MANAGEMENT_DESC",
+   "pos": [
+    524,
+    20
+   ],
+   "effects": {
+    "recurring_slots_add": [
+     2
+    ],
+    "rel_decay_mul": [
+     0.5
+    ]
+   }
+  },
+  {
+   "id": "engine_knowledge",
+   "tree": "mechanic",
+   "ranks": 2,
+   "tier": 1,
+   "attr_min": {},
+   "stage": 4,
+   "name_key": "RPG_SKILL_ENGINE_KNOWLEDGE",
+   "desc_key": "RPG_SKILL_ENGINE_KNOWLEDGE_DESC",
+   "pos": [
+    24,
+    20
+   ],
+   "effects": {
+    "aid_engine_diag": [
+     1,
+     1
+    ],
+    "unlock_diy_service": [
+     0,
+     1
+    ]
+   }
+  },
+  {
+   "id": "tyre_care",
+   "tree": "mechanic",
+   "ranks": 2,
+   "tier": 1,
+   "attr_min": {},
+   "stage": 4,
+   "name_key": "RPG_SKILL_TYRE_CARE",
+   "desc_key": "RPG_SKILL_TYRE_CARE_DESC",
+   "pos": [
+    24,
+    116
+   ],
+   "effects": {
+    "tyre_wear_mul": [
+     0.9,
+     0.8
+    ],
+    "puncture_time_mul": [
+     0.5,
+     0.5
+    ]
+   }
+  },
+  {
+   "id": "repair_proficiency",
+   "tree": "mechanic",
+   "ranks": 3,
+   "tier": 1,
+   "attr_min": {
+    "mechanical": 2
+   },
+   "stage": 4,
+   "name_key": "RPG_SKILL_REPAIR_PROFICIENCY",
+   "desc_key": "RPG_SKILL_REPAIR_PROFICIENCY_DESC",
+   "pos": [
+    24,
+    212
+   ],
+   "effects": {
+    "diy_level_add": [
+     1,
+     2,
+     3
+    ],
+    "diy_time_mul": [
+     1.0,
+     0.85,
+     0.7
+    ]
+   }
+  },
+  {
+   "id": "troubleshooting",
+   "tree": "mechanic",
+   "ranks": 2,
+   "tier": 2,
+   "attr_min": {
+    "mechanical": 4
+   },
+   "stage": 4,
+   "name_key": "RPG_SKILL_TROUBLESHOOTING",
+   "desc_key": "RPG_SKILL_TROUBLESHOOTING_DESC",
+   "pos": [
+    274,
+    20
+   ],
+   "effects": {
+    "aid_detect_misdiagnosis": [
+     1,
+     1
+    ],
+    "misdiagnosis_mul": [
+     1.0,
+     0.5
+    ]
+   }
+  },
+  {
+   "id": "maintenance_planning",
+   "tree": "mechanic",
+   "ranks": 2,
+   "tier": 2,
+   "attr_min": {},
+   "stage": 4,
+   "name_key": "RPG_SKILL_MAINTENANCE_PLANNING",
+   "desc_key": "RPG_SKILL_MAINTENANCE_PLANNING_DESC",
+   "pos": [
+    274,
+    116
+   ],
+   "effects": {
+    "aid_service_calendar": [
+     1,
+     1
+    ],
+    "service_cost_mul": [
+     1.0,
+     0.9
+    ]
+   }
+  },
+  {
+   "id": "component_longevity",
+   "tree": "mechanic",
+   "ranks": 2,
+   "tier": 2,
+   "attr_min": {},
+   "stage": 4,
+   "name_key": "RPG_SKILL_COMPONENT_LONGEVITY",
+   "desc_key": "RPG_SKILL_COMPONENT_LONGEVITY_DESC",
+   "pos": [
+    274,
+    212
+   ],
+   "effects": {
+    "wear_mul": [
+     0.95,
+     0.9
+    ]
+   }
+  },
+  {
+   "id": "roadside_rescue",
+   "tree": "mechanic",
+   "ranks": 1,
+   "tier": 3,
+   "attr_min": {},
+   "stage": 4,
+   "name_key": "RPG_SKILL_ROADSIDE_RESCUE",
+   "desc_key": "RPG_SKILL_ROADSIDE_RESCUE_DESC",
+   "pos": [
+    524,
+    20
+   ],
+   "effects": {
+    "unlock_roadside_fix": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "recruitment",
+   "tree": "entrepreneur",
+   "ranks": 2,
+   "tier": 1,
+   "attr_min": {},
+   "stage": 5,
+   "name_key": "RPG_SKILL_RECRUITMENT",
+   "desc_key": "RPG_SKILL_RECRUITMENT_DESC",
+   "pos": [
+    24,
+    20
+   ],
+   "effects": {
+    "candidates_add": [
+     1,
+     2
+    ],
+    "aid_reveal_traits": [
+     0,
+     1
+    ]
+   }
+  },
+  {
+   "id": "business_negotiation",
+   "tree": "entrepreneur",
+   "ranks": 2,
+   "tier": 1,
+   "attr_min": {
+    "negotiation": 2
+   },
+   "stage": 4,
+   "name_key": "RPG_SKILL_BUSINESS_NEGOTIATION",
+   "desc_key": "RPG_SKILL_BUSINESS_NEGOTIATION_DESC",
+   "pos": [
+    24,
+    116
+   ],
+   "effects": {
+    "loan_apr_add_bp": [
+     -50,
+     -100
+    ],
+    "new_truck_price_mul": [
+     0.98,
+     0.96
+    ]
+   }
+  },
+  {
+   "id": "financial_planning",
+   "tree": "entrepreneur",
+   "ranks": 2,
+   "tier": 1,
+   "attr_min": {},
+   "stage": 4,
+   "name_key": "RPG_SKILL_FINANCIAL_PLANNING",
+   "desc_key": "RPG_SKILL_FINANCIAL_PLANNING_DESC",
+   "pos": [
+    24,
+    212
+   ],
+   "effects": {
+    "aid_cashflow": [
+     1,
+     1
+    ],
+    "processing_fee_mul": [
+     1.0,
+     0.0
+    ]
+   }
+  },
+  {
+   "id": "driver_training",
+   "tree": "entrepreneur",
+   "ranks": 2,
+   "tier": 2,
+   "attr_min": {},
+   "stage": 5,
+   "name_key": "RPG_SKILL_DRIVER_TRAINING",
+   "desc_key": "RPG_SKILL_DRIVER_TRAINING_DESC",
+   "pos": [
+    274,
+    20
+   ],
+   "effects": {
+    "training_cost_mul": [
+     0.85,
+     0.7
+    ]
+   }
+  },
+  {
+   "id": "fleet_management",
+   "tree": "entrepreneur",
+   "ranks": 3,
+   "tier": 2,
+   "attr_min": {
+    "business": 3
+   },
+   "stage": 5,
+   "name_key": "RPG_SKILL_FLEET_MANAGEMENT",
+   "desc_key": "RPG_SKILL_FLEET_MANAGEMENT_DESC",
+   "pos": [
+    274,
+    116
+   ],
+   "effects": {
+    "management_capacity_add": [
+     2,
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "depot_management",
+   "tree": "entrepreneur",
+   "ranks": 2,
+   "tier": 2,
+   "attr_min": {},
+   "stage": 5,
+   "name_key": "RPG_SKILL_DEPOT_MANAGEMENT",
+   "desc_key": "RPG_SKILL_DEPOT_MANAGEMENT_DESC",
+   "pos": [
+    274,
+    212
+   ],
+   "effects": {
+    "depot_cost_mul": [
+     0.9,
+     0.8
+    ],
+    "depot_capacity_mul": [
+     1.1,
+     1.2
+    ]
+   }
+  },
+  {
+   "id": "company_expansion",
+   "tree": "entrepreneur",
+   "ranks": 1,
+   "tier": 2,
+   "attr_min": {},
+   "stage": 5,
+   "name_key": "RPG_SKILL_COMPANY_EXPANSION",
+   "desc_key": "RPG_SKILL_COMPANY_EXPANSION_DESC",
+   "pos": [
+    274,
+    308
+   ],
+   "effects": {
+    "unlock_depot_regions": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "commercial_relationships",
+   "tree": "entrepreneur",
+   "ranks": 1,
+   "tier": 3,
+   "attr_min": {},
+   "stage": 5,
+   "name_key": "RPG_SKILL_COMMERCIAL_RELATIONSHIPS",
+   "desc_key": "RPG_SKILL_COMMERCIAL_RELATIONSHIPS_DESC",
+   "pos": [
+    524,
+    20
+   ],
+   "effects": {
+    "unlock_key_accounts": [
+     1
+    ]
+   }
+  }
+ ],
+ "specialisations": [
+  {
+   "id": "ghat_ustad",
+   "tree": "driver",
+   "tree_points": 8,
+   "stage": 4,
+   "name_key": "RPG_SPEC_GHAT_USTAD",
+   "desc_key": "RPG_SPEC_GHAT_USTAD_DESC",
+   "effects": {
+    "ghat_pay_mul": 1.12,
+    "aid_fade_early": 1
+   }
+  },
+  {
+   "id": "cold_chain",
+   "tree": "logistics",
+   "tree_points": 8,
+   "stage": 4,
+   "name_key": "RPG_SPEC_COLD_CHAIN",
+   "desc_key": "RPG_SPEC_COLD_CHAIN_DESC",
+   "effects": {
+    "reefer_tolerance_add": 2.0,
+    "unlock_pharma": 1
+   }
+  },
+  {
+   "id": "project_cargo",
+   "tree": "heavy",
+   "tree_points": 8,
+   "stage": 4,
+   "name_key": "RPG_SPEC_PROJECT_CARGO",
+   "desc_key": "RPG_SPEC_PROJECT_CARGO_DESC",
+   "effects": {
+    "odc_loading_mul": 0.5
+   }
+  },
+  {
+   "id": "master_mechanic",
+   "tree": "mechanic",
+   "tree_points": 8,
+   "stage": 4,
+   "name_key": "RPG_SPEC_MASTER_MECHANIC",
+   "desc_key": "RPG_SPEC_MASTER_MECHANIC_DESC",
+   "effects": {
+    "diy_quality_add": 0.05,
+    "depot_workshop_tier_add": 1
+   }
+  },
+  {
+   "id": "fleet_strategist",
+   "tree": "entrepreneur",
+   "tree_points": 8,
+   "stage": 5,
+   "name_key": "RPG_SPEC_FLEET_STRATEGIST",
+   "desc_key": "RPG_SPEC_FLEET_STRATEGIST_DESC",
+   "effects": {
+    "fleet_route_eff_mul": 0.95
+   }
+  },
+  {
+   "id": "mandi_network",
+   "tree": "logistics",
+   "tree_points": 8,
+   "stage": 4,
+   "name_key": "RPG_SPEC_MANDI_NETWORK",
+   "desc_key": "RPG_SPEC_MANDI_NETWORK_DESC",
+   "effects": {
+    "agri_season_pay_mul": 1.1
+   }
+  }
+ ]
+}

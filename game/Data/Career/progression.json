@@ -1,0 +1,419 @@
+{
+ "_comment": "RPG progression (rpg-progression.md sections 2-5, 7, 9). Values (cal), tuned by tools/balance.",
+ "version": 1,
+ "attributes": [
+  {
+   "id": "driving",
+   "name_key": "RPG_ATTR_DRIVING",
+   "desc_key": "RPG_ATTR_DRIVING_DESC"
+  },
+  {
+   "id": "endurance",
+   "name_key": "RPG_ATTR_ENDURANCE",
+   "desc_key": "RPG_ATTR_ENDURANCE_DESC"
+  },
+  {
+   "id": "logistics",
+   "name_key": "RPG_ATTR_LOGISTICS",
+   "desc_key": "RPG_ATTR_LOGISTICS_DESC"
+  },
+  {
+   "id": "negotiation",
+   "name_key": "RPG_ATTR_NEGOTIATION",
+   "desc_key": "RPG_ATTR_NEGOTIATION_DESC"
+  },
+  {
+   "id": "mechanical",
+   "name_key": "RPG_ATTR_MECHANICAL",
+   "desc_key": "RPG_ATTR_MECHANICAL_DESC"
+  },
+  {
+   "id": "business",
+   "name_key": "RPG_ATTR_BUSINESS",
+   "desc_key": "RPG_ATTR_BUSINESS_DESC"
+  }
+ ],
+ "attribute_max": 10,
+ "attribute_point_every_levels": 2,
+ "skill_points_per_level": 1,
+ "backgrounds": [
+  {
+   "id": "khalasi",
+   "name_key": "RPG_BG_KHALASI_NAME",
+   "desc_key": "RPG_BG_KHALASI_DESC",
+   "perk_key": "RPG_BG_KHALASI_PERK",
+   "attributes": {
+    "driving": 3,
+    "endurance": 3,
+    "logistics": 1,
+    "negotiation": 1,
+    "mechanical": 3,
+    "business": 1
+   },
+   "perk": {
+    "puncture_time_mul": 0.75,
+    "mentor_known": 1
+   }
+  },
+  {
+   "id": "shetkari",
+   "name_key": "RPG_BG_SHETKARI_NAME",
+   "desc_key": "RPG_BG_SHETKARI_DESC",
+   "perk_key": "RPG_BG_SHETKARI_PERK",
+   "attributes": {
+    "driving": 2,
+    "endurance": 3,
+    "logistics": 2,
+    "negotiation": 2,
+    "mechanical": 2,
+    "business": 1
+   },
+   "perk": {
+    "mandi_pay_mul": 1.05,
+    "extra_contact": 1
+   }
+  },
+  {
+   "id": "commerce",
+   "name_key": "RPG_BG_COMMERCE_NAME",
+   "desc_key": "RPG_BG_COMMERCE_DESC",
+   "perk_key": "RPG_BG_COMMERCE_PERK",
+   "attributes": {
+    "driving": 1,
+    "endurance": 1,
+    "logistics": 3,
+    "negotiation": 2,
+    "mechanical": 2,
+    "business": 3
+   },
+   "perk": {
+    "aid_exact_estimates": 1,
+    "loan_apr_add_bp": -50
+   }
+  }
+ ],
+ "default_background": "khalasi",
+ "xp": {
+  "curve": {
+   "base": 1700,
+   "k": 255,
+   "exp": 1.5,
+   "soft_cap": 50
+  },
+  "delivery_base": 20,
+  "delivery_per_km": 2.2,
+  "quality_min": 0.5,
+  "quality_max": 1.5,
+  "bonus_first_customer": 150,
+  "bonus_night": 0.1,
+  "bonus_rain": 0.15,
+  "bonus_ghat": 0.1,
+  "bonus_zero_damage": 0.1,
+  "bonus_early": 0.05,
+  "explore_new_town": 100,
+  "explore_region_first": 500,
+  "explore_new_business": 60,
+  "diy_repair": 40,
+  "negotiation_success": 30,
+  "repeat_window_days": 2,
+  "repeat_factor": 0.9
+ },
+ "contract_tier_levels": [
+  1,
+  6,
+  15,
+  25,
+  35
+ ],
+ "contract_tier_reputation": [
+  0,
+  15,
+  35,
+  55,
+  75
+ ],
+ "specialisation_levels": [
+  15,
+  30
+ ],
+ "reputation": {
+  "start_professional": 10,
+  "baseline_professional": 10,
+  "decay_per_day": 0.01,
+  "customer_decay_per_day": 0.02,
+  "regional_decay_per_day": 0.005,
+  "tiers": [
+   {
+    "min": 0,
+    "key": "RPG_REP_TIER_NAYA"
+   },
+   {
+    "min": 20,
+    "key": "RPG_REP_TIER_BHAROSEMAND"
+   },
+   {
+    "min": 40,
+    "key": "RPG_REP_TIER_ANUBHAVI"
+   },
+   {
+    "min": 60,
+    "key": "RPG_REP_TIER_USTAD"
+   },
+   {
+    "min": 80,
+    "key": "RPG_REP_TIER_LEGEND"
+   }
+  ],
+  "deltas": {
+   "on_time": 2,
+   "late": -3,
+   "damaged": -2,
+   "failed": -8,
+   "cancelled": -3,
+   "fine": -3,
+   "customer_success": 5,
+   "customer_late": -6,
+   "customer_failed": -12,
+   "customer_cancelled": -10,
+   "regional_success": 2,
+   "regional_failed": -3
+  },
+  "recurring_min": 30,
+  "exclusive_min": 60,
+  "trusted_min": 60
+ },
+ "fatigue": {
+  "gain_per_hour": 8.0,
+  "night_mul": 1.35,
+  "deep_night_mul": 1.6,
+  "heat_mul": 1.25,
+  "endurance_per_point": 0.04,
+  "heat_endurance_per_point": 0.08,
+  "rest_endurance_per_point": 0.05,
+  "warn": 70.0,
+  "severe": 80.0,
+  "microsleep": 92.0,
+  "advise_continuous_h": 5.0,
+  "advise_daily_h": 8.0,
+  "rests": {
+   "tea": {
+    "minutes": 15,
+    "cost_inr": 30,
+    "recover": 8.0,
+    "key": "RPG_REST_TEA"
+   },
+   "meal": {
+    "minutes": 60,
+    "cost_inr": 180,
+    "recover": 22.0,
+    "key": "RPG_REST_MEAL"
+   },
+   "sleep_bed": {
+    "minutes": 480,
+    "cost_inr": 112,
+    "recover": 100.0,
+    "key": "RPG_REST_SLEEP_BED"
+   },
+   "sleep_cab": {
+    "minutes": 480,
+    "cost_inr": 0,
+    "recover": 70.0,
+    "key": "RPG_REST_SLEEP_CAB"
+   }
+  }
+ },
+ "achievements": [
+  {
+   "id": "pehla_safar",
+   "title_key": "ACH_PEHLA_SAFAR_TITLE",
+   "desc_key": "ACH_PEHLA_SAFAR_DESC",
+   "stat": "deliveries",
+   "target": 1,
+   "xp": 100
+  },
+  {
+   "id": "deliveries_10",
+   "title_key": "ACH_DELIVERIES_10_TITLE",
+   "desc_key": "ACH_DELIVERIES_10_DESC",
+   "stat": "deliveries",
+   "target": 10,
+   "xp": 600
+  },
+  {
+   "id": "deliveries_50",
+   "title_key": "ACH_DELIVERIES_50_TITLE",
+   "desc_key": "ACH_DELIVERIES_50_DESC",
+   "stat": "deliveries",
+   "target": 50,
+   "xp": 1500
+  },
+  {
+   "id": "deliveries_100",
+   "title_key": "ACH_DELIVERIES_100_TITLE",
+   "desc_key": "ACH_DELIVERIES_100_DESC",
+   "stat": "deliveries",
+   "target": 100,
+   "xp": 2500
+  },
+  {
+   "id": "km_1000",
+   "title_key": "ACH_KM_1000_TITLE",
+   "desc_key": "ACH_KM_1000_DESC",
+   "stat": "econ_km",
+   "target": 1000,
+   "xp": 300
+  },
+  {
+   "id": "km_10000",
+   "title_key": "ACH_KM_10000_TITLE",
+   "desc_key": "ACH_KM_10000_DESC",
+   "stat": "econ_km",
+   "target": 10000,
+   "xp": 1000
+  },
+  {
+   "id": "km_100000",
+   "title_key": "ACH_KM_100000_TITLE",
+   "desc_key": "ACH_KM_100000_DESC",
+   "stat": "econ_km",
+   "target": 100000,
+   "xp": 2500
+  },
+  {
+   "id": "tonnes_100",
+   "title_key": "ACH_TONNES_100_TITLE",
+   "desc_key": "ACH_TONNES_100_DESC",
+   "stat": "tonnes",
+   "target": 100,
+   "xp": 500
+  },
+  {
+   "id": "tonnes_1000",
+   "title_key": "ACH_TONNES_1000_TITLE",
+   "desc_key": "ACH_TONNES_1000_DESC",
+   "stat": "tonnes",
+   "target": 1000,
+   "xp": 1500
+  },
+  {
+   "id": "damage_free_10",
+   "title_key": "ACH_DAMAGE_FREE_10_TITLE",
+   "desc_key": "ACH_DAMAGE_FREE_10_DESC",
+   "stat": "damage_free_streak_best",
+   "target": 10,
+   "xp": 800
+  },
+  {
+   "id": "on_time_25",
+   "title_key": "ACH_ON_TIME_25_TITLE",
+   "desc_key": "ACH_ON_TIME_25_DESC",
+   "stat": "on_time",
+   "target": 25,
+   "xp": 800
+  },
+  {
+   "id": "regions_3",
+   "title_key": "ACH_REGIONS_3_TITLE",
+   "desc_key": "ACH_REGIONS_3_DESC",
+   "stat": "regions_delivered",
+   "target": 3,
+   "xp": 600
+  },
+  {
+   "id": "regions_6",
+   "title_key": "ACH_REGIONS_6_TITLE",
+   "desc_key": "ACH_REGIONS_6_DESC",
+   "stat": "regions_delivered",
+   "target": 6,
+   "xp": 2000
+  },
+  {
+   "id": "kasara_climber",
+   "title_key": "ACH_KASARA_CLIMBER_TITLE",
+   "desc_key": "ACH_KASARA_CLIMBER_DESC",
+   "stat": "ghat_full_clean",
+   "target": 1,
+   "xp": 1000
+  },
+  {
+   "id": "monsoon_veteran",
+   "title_key": "ACH_MONSOON_VETERAN_TITLE",
+   "desc_key": "ACH_MONSOON_VETERAN_DESC",
+   "stat": "rain_deliveries",
+   "target": 50,
+   "xp": 2000
+  },
+  {
+   "id": "night_owl",
+   "title_key": "ACH_NIGHT_OWL_TITLE",
+   "desc_key": "ACH_NIGHT_OWL_DESC",
+   "stat": "night_deliveries",
+   "target": 20,
+   "xp": 1200
+  },
+  {
+   "id": "cargo_classes",
+   "title_key": "ACH_CARGO_CLASSES_TITLE",
+   "desc_key": "ACH_CARGO_CLASSES_DESC",
+   "stat": "cargo_classes",
+   "target": 6,
+   "xp": 1500
+  },
+  {
+   "id": "diy_10",
+   "title_key": "ACH_DIY_10_TITLE",
+   "desc_key": "ACH_DIY_10_DESC",
+   "stat": "diy_repairs",
+   "target": 10,
+   "xp": 800
+  },
+  {
+   "id": "level_10",
+   "title_key": "ACH_LEVEL_10_TITLE",
+   "desc_key": "ACH_LEVEL_10_DESC",
+   "stat": "level",
+   "target": 10,
+   "xp": 0
+  },
+  {
+   "id": "level_25",
+   "title_key": "ACH_LEVEL_25_TITLE",
+   "desc_key": "ACH_LEVEL_25_DESC",
+   "stat": "level",
+   "target": 25,
+   "xp": 0
+  },
+  {
+   "id": "thali_trail",
+   "title_key": "ACH_THALI_TRAIL_TITLE",
+   "desc_key": "ACH_THALI_TRAIL_DESC",
+   "stat": "meal_regions",
+   "target": 6,
+   "xp": 1000
+  },
+  {
+   "id": "trusted_customer",
+   "title_key": "ACH_TRUSTED_CUSTOMER_TITLE",
+   "desc_key": "ACH_TRUSTED_CUSTOMER_DESC",
+   "stat": "trusted_customers",
+   "target": 1,
+   "xp": 800
+  },
+  {
+   "id": "loan_free",
+   "title_key": "ACH_LOAN_FREE_TITLE",
+   "desc_key": "ACH_LOAN_FREE_DESC",
+   "stat": "loans_closed",
+   "target": 1,
+   "xp": 1500
+  },
+  {
+   "id": "long_haul_1000",
+   "title_key": "ACH_LONG_HAUL_1000_TITLE",
+   "desc_key": "ACH_LONG_HAUL_1000_DESC",
+   "stat": "longest_delivery_km",
+   "target": 1000,
+   "xp": 1200
+  }
+ ]
+}

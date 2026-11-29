@@ -78,7 +78,7 @@ static func post(world: SimWorld, dr: StringName, cr: StringName, amount: int, c
 # --- acquisition / disposal ----------------------------------------------------
 
 ## Validates a purchase. Returns {} when OK, else {"key", "args"}.
-func purchase_problem(world: SimWorld, cat: TruckCatalog, price: int, used: bool, down: int, tenure: int) -> Dictionary:
+func purchase_problem(world: SimWorld, cat: TruckCatalog, price: int, used: bool, down: int, tenure: int, fee_mul: float = 1.0) -> Dictionary:
 	if tenure == 0:
 		if world.ledger.balance(&"cash") < price:
 			return {"key": &"ERR_LEDGER_INSUFFICIENT_FUNDS", "args": {"amount": {"money": price}}}
@@ -91,7 +91,7 @@ func purchase_problem(world: SimWorld, cat: TruckCatalog, price: int, used: bool
 	var min_down: int = FleetPricing.min_down_paise(cat, price, used)
 	if down < min_down or down > price:
 		return {"key": &"ERR_FLEET_DOWN_PAYMENT", "args": {"amount": {"money": min_down}}}
-	var fee: int = FleetPricing.processing_fee(cat, price - down)
+	var fee: int = int(float(FleetPricing.processing_fee(cat, price - down)) * fee_mul)
 	if world.ledger.balance(&"cash") < down + fee:
 		return {"key": &"ERR_LEDGER_INSUFFICIENT_FUNDS", "args": {"amount": {"money": down + fee}}}
 	return {}
@@ -99,12 +99,19 @@ func purchase_problem(world: SimWorld, cat: TruckCatalog, price: int, used: bool
 
 ## Adds a truck to the fleet with its postings (purchase from cash and/or a
 ## loan + processing fee). Call purchase_problem() first.
-func acquire(world: SimWorld, cat: TruckCatalog, t: FleetTruck, price: int, used: bool, down: int, tenure: int) -> Array[SimEvent]:
+## `apr_add_bp` / `fee_mul` carry skill and background loan terms (Business
+## Negotiation, Financial Planning, Commerce graduate); the career starter
+## loan is fixed and passes the defaults.
+func acquire(world: SimWorld, cat: TruckCatalog, t: FleetTruck, price: int, used: bool, down: int, tenure: int,
+		apr_add_bp: int = 0, fee_mul: float = 1.0) -> Array[SimEvent]:
 	t.id = world.ids.allocate(&"veh")
 	t.plate = _plate(world.rng.stream(&"plates"))
 	t.purchase_price_paise = price
 	t.book_value_paise = price
 	t.purchased_day = world.clock.day()
+	if t.fuel_l < 0.0:
+		var sp: TruckSpec = t.build_spec(cat)
+		t.fuel_l = sp.fuel_tank_l if sp != null else 0.0
 	trucks[t.id] = t
 	if active_truck == &"":
 		active_truck = t.id
@@ -115,13 +122,13 @@ func acquire(world: SimWorld, cat: TruckCatalog, t: FleetTruck, price: int, used
 		var principal: int = price - down
 		post(world, &"vehicles", &"cash", down, t.id, &"FIN_MEMO_TRUCK_PURCHASE", t.id)
 		post(world, &"vehicles", &"loans", principal, t.id, &"FIN_MEMO_TRUCK_LOAN_DRAWN", t.id)
-		post(world, &"interest", &"cash", FleetPricing.processing_fee(cat, principal), t.id, &"FIN_MEMO_LOAN_PROCESSING_FEE", t.id)
+		post(world, &"interest", &"cash", int(float(FleetPricing.processing_fee(cat, principal)) * fee_mul), t.id, &"FIN_MEMO_LOAN_PROCESSING_FEE", t.id)
 		var l: TruckLoan = TruckLoan.new()
 		l.id = world.ids.allocate(&"loan")
 		l.truck_id = t.id
 		l.principal_paise = principal
 		l.outstanding_paise = principal
-		l.apr_bp = FleetPricing.apr_bp(cat, used)
+		l.apr_bp = maxi(FleetPricing.apr_bp(cat, used) + apr_add_bp, 0)
 		l.tenure_months = tenure
 		l.emi_paise = FleetPricing.emi(principal, l.apr_bp, tenure)
 		l.start_day = world.clock.day()

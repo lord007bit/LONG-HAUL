@@ -101,7 +101,7 @@ func refresh() -> void:
 	var inspected: bool = not t.last_inspection.is_empty()
 	repair_button.disabled = not inspected or selected_component == &""
 	replace_button.disabled = not inspected or selected_component == &""
-	service_label.set_key(&"WSH_SERVICE_QUOTE", {"amount": {"money": FleetPricing.full_service_quote(cat, tier())}})
+	service_label.set_key(&"WSH_SERVICE_QUOTE", {"amount": {"money": FleetCommands.full_service_cost(SimHost.world, cat, tier())}})
 	var bodies: Array[Dictionary] = []
 	for b: Variant in cat.truck_data(t.model).get("bodies", []):
 		if StringName(b as String) != t.body_id:

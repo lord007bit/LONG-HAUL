@@ -22,6 +22,20 @@ static func _need_cash(world: SimWorld, amount: int) -> SimResult:
 	return null
 
 
+## Skill / background loan terms for player purchases (rpg §6.5).
+static func _apr_add(world: SimWorld) -> int:
+	return int(RpgRules.effect(world.profile, "loan_apr_add_bp"))
+
+
+static func _fee_mul(world: SimWorld) -> float:
+	return RpgRules.effect(world.profile, "processing_fee_mul")
+
+
+## Misdiagnosis chance at a workshop tier after Troubleshooting.
+static func misdiagnosis(world: SimWorld, shop: Dictionary) -> float:
+	return float(shop["misdiagnosis"]) * RpgRules.effect(world.profile, "misdiagnosis_mul")
+
+
 static func _tier_ok(tier: int) -> SimResult:
 	if _cat().workshop_tier(tier).is_empty():
 		return SimResult.failure(&"ERR_WORKSHOP_BAD_TIER", {"tier": tier})
@@ -60,6 +74,11 @@ class SetupStarterCareer extends SimCommand:
 		return SimResult.success(events)
 
 
+## New-truck price after Business Negotiation's dealer discount.
+static func new_truck_price(world: SimWorld, cat: TruckCatalog, model: StringName) -> int:
+	return int(roundf(float(FleetPricing.new_price_paise(cat, model)) * RpgRules.effect(world.profile, "new_truck_price_mul") / 100.0)) * 100
+
+
 class BuyNewTruck extends SimCommand:
 	var dealer: StringName
 	var model: StringName
@@ -91,8 +110,8 @@ class BuyNewTruck extends SimCommand:
 		var bodies: Array = d.get("bodies", [])
 		if b != &"" and not bodies.has(String(b)):
 			return SimResult.failure(&"ERR_FLEET_BODY_NOT_OFFERED", {"body": String(b)})
-		var price: int = FleetPricing.new_price_paise(cat, model)
-		var prob: Dictionary = world.fleet.purchase_problem(world, cat, price, false, down_paise, tenure_months)
+		var price: int = FleetCommands.new_truck_price(world, cat, model)
+		var prob: Dictionary = world.fleet.purchase_problem(world, cat, price, false, down_paise, tenure_months, FleetCommands._fee_mul(world))
 		if not prob.is_empty():
 			return SimResult.failure(prob["key"], prob["args"])
 		var t: FleetTruck = FleetTruck.new()
@@ -103,7 +122,8 @@ class BuyNewTruck extends SimCommand:
 			t.paint = paint
 		t.condition = VehicleCondition.new(1.0)
 		t.condition.odometer_km = 25.0      # delivery km
-		return SimResult.success(world.fleet.acquire(world, cat, t, price, false, down_paise, tenure_months))
+		return SimResult.success(world.fleet.acquire(world, cat, t, price, false, down_paise, tenure_months,
+			FleetCommands._apr_add(world), FleetCommands._fee_mul(world)))
 
 
 class BuyUsedTruck extends SimCommand:
@@ -132,12 +152,13 @@ class BuyUsedTruck extends SimCommand:
 			return SimResult.failure(&"ERR_FLEET_LISTING_GONE")
 		var item: Dictionary = items[idx]
 		var price: int = int(item["price"])
-		var prob: Dictionary = world.fleet.purchase_problem(world, cat, price, true, down_paise, tenure_months)
+		var prob: Dictionary = world.fleet.purchase_problem(world, cat, price, true, down_paise, tenure_months, FleetCommands._fee_mul(world))
 		if not prob.is_empty():
 			return SimResult.failure(prob["key"], prob["args"])
 		var t: FleetTruck = FleetState.truck_from_listing(item, world.rng.stream(&"dealer"))
 		items.remove_at(idx)
-		return SimResult.success(world.fleet.acquire(world, cat, t, price, true, down_paise, tenure_months))
+		return SimResult.success(world.fleet.acquire(world, cat, t, price, true, down_paise, tenure_months,
+			FleetCommands._apr_add(world), FleetCommands._fee_mul(world)))
 
 
 ## Sells a truck to the dealer at the trade-in price; the loan is paid off
@@ -215,14 +236,16 @@ class InspectTruck extends SimCommand:
 			var n: float = (rng.next_float() + rng.next_float() - 1.0) * noise
 			reported[String(c)] = snappedf(clampf(t.condition.get_c(c) + n, 0.0, 1.0), 0.01)
 		var phantom: String = ""
-		if rng.next_float() < float(shop["misdiagnosis"]):
+		if rng.next_float() < FleetCommands.misdiagnosis(world, shop):
 			var c2: StringName = VehicleCondition.COMPONENTS[rng.pick_index(VehicleCondition.COMPONENTS.size())]
 			phantom = String(c2)
 			reported[phantom] = snappedf(clampf(t.condition.get_c(c2) - 0.4, 0.05, 1.0), 0.01)
 		var fails: Array[String] = []
 		for f: StringName in t.condition.failures:
 			fails.append(String(f))
-		t.last_inspection = {"tier": tier, "day": world.clock.day(), "reported": reported, "failures": fails, "phantom": phantom}
+		# Troubleshooting: the player spots the phantom fault the shop reported.
+		var suspect: String = phantom if RpgRules.has_flag(world.profile, "aid_detect_misdiagnosis") else ""
+		t.last_inspection = {"tier": tier, "day": world.clock.day(), "reported": reported, "failures": fails, "phantom": phantom, "suspect": suspect}
 		return SimResult.success([SimEvent.new(&"truck_inspected", world.clock.game_seconds, {"truck": String(truck_id), "tier": tier})])
 
 
@@ -264,7 +287,7 @@ class RepairComponent extends SimCommand:
 		var shop: Dictionary = cat.workshop_tier(tier)
 		var m: Dictionary = cat.maintenance()
 		var amount: float = float(m["replace_restore"]) if replace else float(m["repair_restore"])
-		var misdiagnosed: bool = world.rng.stream(&"workshop").next_float() < float(shop["misdiagnosis"])
+		var misdiagnosed: bool = world.rng.stream(&"workshop").next_float() < FleetCommands.misdiagnosis(world, shop)
 		if misdiagnosed:
 			amount *= 0.5
 		var before: float = t.condition.get_c(component)
@@ -275,6 +298,11 @@ class RepairComponent extends SimCommand:
 		return SimResult.success([SimEvent.new(&"truck_repaired", world.clock.game_seconds,
 			{"truck": String(truck_id), "component": String(component), "cost": cost, "before": before,
 			"after": t.condition.get_c(component), "replace": replace})])
+
+
+## Full-service price after Maintenance Planning.
+static func full_service_cost(world: SimWorld, cat: TruckCatalog, tier: int) -> int:
+	return int(roundf(float(FleetPricing.full_service_quote(cat, tier)) * RpgRules.effect(world.profile, "service_cost_mul") / 100.0)) * 100
 
 
 ## One-click full service: resets every service interval and freshens the
@@ -297,7 +325,7 @@ class FullService extends SimCommand:
 		if bad != null:
 			return bad
 		var cat: TruckCatalog = FleetCommands._cat()
-		var cost: int = FleetPricing.full_service_quote(cat, tier)
+		var cost: int = FleetCommands.full_service_cost(world, cat, tier)
 		bad = FleetCommands._need_cash(world, cost)
 		if bad != null:
 			return bad
@@ -441,16 +469,24 @@ class Customise extends SimCommand:
 			{"truck": String(truck_id), "kind": String(kind), "item": String(item_id), "cost": cost})])
 
 
-## Writes wear from driving back into the sim. The physics only ever wears a
-## truck: odometer cannot go back and no component can improve (a repair is
-## a workshop command), so a stale or tampered snapshot is refused.
+## Writes wear, fuel and driving time from a drive back into the sim. The
+## physics only ever wears a truck: the odometer cannot go back, no component
+## can improve and the tank cannot gain diesel (a repair or refuel is its own
+## command), so a stale or tampered snapshot is refused.
+## Skill effects apply to the reported deltas here, in the Sim: Component
+## Longevity / Tyre Care / Brake Master / Rough Roads / Multi-Axle scale the
+## wear, Eco Driving scales the diesel burned. `use` keys (all optional):
+## fuel_l (tank level), drive_s (seconds driven, for fatigue), rough_frac
+## (share of km on rough roads), lifted_frac (share with a lifted axle).
 class RecordTruckUse extends SimCommand:
 	var truck_id: StringName
 	var condition_data: Dictionary
+	var use: Dictionary
 
-	func _init(p_truck: StringName, p_condition: Dictionary) -> void:
+	func _init(p_truck: StringName, p_condition: Dictionary, p_use: Dictionary = {}) -> void:
 		truck_id = p_truck
 		condition_data = p_condition
+		use = p_use
 
 	func command_name() -> StringName:
 		return &"RecordTruckUse"
@@ -466,9 +502,347 @@ class RecordTruckUse extends SimCommand:
 		for comp: StringName in VehicleCondition.COMPONENTS:
 			if c.get_c(comp) > t.condition.get_c(comp) + 0.0001:
 				return SimResult.failure(&"ERR_FLEET_USE_INVALID")
+		var has_fuel: bool = use.has("fuel_l")
+		var reported_fuel: float = float(use.get("fuel_l", t.fuel_l))
+		if has_fuel and reported_fuel > t.fuel_l + 0.01:
+			return SimResult.failure(&"ERR_FLEET_USE_INVALID")
 		var km: float = c.odometer_km - t.condition.odometer_km
+		var p: RpgProfile = world.profile
+		var rough: float = clampf(float(use.get("rough_frac", 0.0)), 0.0, 1.0)
+		var lifted: float = clampf(float(use.get("lifted_frac", 0.0)), 0.0, 1.0)
+		for comp: StringName in VehicleCondition.COMPONENTS:
+			var before: float = t.condition.get_c(comp)
+			var m: float = FleetCommands.wear_skill_mul(p, comp, rough, lifted)
+			c.condition[comp] = clampf(before - (before - c.get_c(comp)) * m, 0.0, 1.0)
 		c.wear_mul = t.condition.wear_mul.duplicate()
 		c.cooling_mul = t.condition.cooling_mul
 		c.history = t.condition.history.duplicate(true)
 		t.condition = c
-		return SimResult.success([SimEvent.new(&"truck_used", world.clock.game_seconds, {"truck": String(truck_id), "km": km})])
+		var burned: float = 0.0
+		if has_fuel:
+			burned = (t.fuel_l - reported_fuel) * RpgRules.effect(p, "fuel_mul")
+			t.fuel_l = snappedf(maxf(t.fuel_l - burned, 0.0), 0.001)
+		var events: Array[SimEvent] = [SimEvent.new(&"truck_used", world.clock.game_seconds,
+			{"truck": String(truck_id), "km": km, "fuel_used_l": snappedf(burned, 0.01)})]
+		events.append_array(RpgRules.drive(world, int(use.get("drive_s", 0))))
+		return SimResult.success(events)
+
+
+## Combined skill multiplier on one component's wear.
+static func wear_skill_mul(p: RpgProfile, comp: StringName, rough_frac: float = 0.0, lifted_frac: float = 0.0) -> float:
+	var m: float = RpgRules.effect(p, "wear_mul")
+	match comp:
+		&"tyres":
+			m *= RpgRules.effect(p, "tyre_wear_mul")
+			m *= lerpf(1.0, RpgRules.effect(p, "lift_tyre_wear_mul"), lifted_frac)
+			m *= lerpf(1.0, RpgRules.effect(p, "rough_wear_mul"), rough_frac)
+		&"brakes":
+			m *= RpgRules.effect(p, "brake_wear_mul")
+		&"suspension", &"chassis":
+			m *= lerpf(1.0, RpgRules.effect(p, "rough_wear_mul"), rough_frac)
+	return m
+
+
+## Buys diesel at a fuel station (business-economy: regional diesel price x
+## the economy's fuel index). Litres are capped at the free tank space.
+class BuyFuel extends SimCommand:
+	var truck_id: StringName
+	var litres: float
+	var region: StringName
+
+	func _init(p_truck: StringName, p_litres: float, p_region: StringName) -> void:
+		truck_id = p_truck
+		litres = p_litres
+		region = p_region
+
+	func command_name() -> StringName:
+		return &"BuyFuel"
+
+	func apply(world: SimWorld) -> SimResult:
+		var bad: SimResult = FleetCommands._fail_truck(world, truck_id)
+		if bad != null:
+			return bad
+		var t: FleetTruck = world.fleet.truck(truck_id)
+		var space: float = maxf(t.tank_l(FleetCommands._cat()) - t.fuel_l, 0.0)
+		var l: float = snappedf(minf(litres, space), 0.01)
+		if l < 0.5:
+			return SimResult.failure(&"ERR_FUEL_TANK_FULL")
+		var price: int = world.economy.diesel_paise(region)
+		var cost: int = int(roundf(l * float(price)))
+		if world.ledger.balance(&"cash") < cost:
+			# Fill what the cash allows (at least one litre).
+			l = floorf(float(world.ledger.balance(&"cash")) / float(price))
+			if l < 1.0:
+				return SimResult.failure(&"ERR_LEDGER_INSUFFICIENT_FUNDS", {"amount": {"money": cost}})
+			cost = int(roundf(l * float(price)))
+		t.fuel_l = snappedf(t.fuel_l + l, 0.001)
+		FleetState.post(world, &"fuel", &"cash", cost, truck_id, &"FIN_MEMO_DIESEL", truck_id)
+		world.profile.add_stat("fuel_l", l)
+		return SimResult.success([SimEvent.new(&"fuel_bought", world.clock.game_seconds,
+			{"truck": String(truck_id), "litres": l, "cost": cost, "price": price, "fuel_l": t.fuel_l})])
+
+
+## Pays a toll plaza (FASTag) at the tariff for the truck's axle class.
+class PayToll extends SimCommand:
+	var truck_id: StringName
+	var poi_id: int
+
+	func _init(p_truck: StringName, p_poi: int) -> void:
+		truck_id = p_truck
+		poi_id = p_poi
+
+	func command_name() -> StringName:
+		return &"PayToll"
+
+	func apply(world: SimWorld) -> SimResult:
+		var bad: SimResult = FleetCommands._fail_truck(world, truck_id)
+		if bad != null:
+			return bad
+		var net: RoadNetwork = RoadNetwork.shared()
+		if poi_id < 0 or poi_id >= net.pois.size() or net.pois[poi_id].kind != RoadPoi.KIND_TOLL:
+			return SimResult.failure(&"ERR_TOLL_UNKNOWN_PLAZA")
+		var poi: RoadPoi = net.pois[poi_id]
+		var t: FleetTruck = world.fleet.truck(truck_id)
+		var axles: int = t.build_spec(FleetCommands._cat()).axles.size()
+		var amount: int = TollTariff.charge_paise(WorldData.shared().poi_rules(), poi, TollTariff.axle_class_for(axles), true)
+		if amount <= 0:
+			return SimResult.success([])
+		# FASTag debits even into overdraft; the ledger records the true cost.
+		FleetState.post(world, &"tolls", &"cash", amount, truck_id, &"FIN_MEMO_TOLL", truck_id)
+		world.profile.add_stat("tolls_paid", float(amount))
+		return SimResult.success([SimEvent.new(&"toll_paid", world.clock.game_seconds,
+			{"truck": String(truck_id), "poi": poi_id, "amount": amount, "name_key": String(poi.name_key)})])
+
+
+# --- DIY maintenance (Mechanic tree) ------------------------------------------------
+
+## DIY parts price: the part only, no labour or shop multiplier.
+static func diy_quote(cat: TruckCatalog, model: StringName, component: StringName, cond: float, replace: bool) -> int:
+	var comp: Dictionary = cat.component(component)
+	var parts: float = float(FleetPricing.new_price_paise(cat, model)) * float(comp.get("part_share", 0.0))
+	if not replace:
+		parts *= 0.5 * (1.0 - clampf(cond, 0.0, 1.0))
+	return maxi(int(roundf(parts / 100.0)) * 100, 100)
+
+
+## Hours a DIY job takes: shop labour x 1.5 (amateur) x Repair Proficiency.
+static func diy_hours(world: SimWorld, cat: TruckCatalog, component: StringName) -> float:
+	return float(cat.component(component).get("labour_h", 2.0)) * 1.5 * RpgRules.effect(world.profile, "diy_time_mul")
+
+
+## Why a DIY job on `component` is not possible ({} = it is).
+static func diy_problem(world: SimWorld, component: StringName) -> Dictionary:
+	var p: RpgProfile = world.profile
+	if p.rank(&"repair_proficiency") <= 0:
+		return {"key": &"ERR_DIY_LOCKED", "args": {"skill": {"key": "RPG_SKILL_REPAIR_PROFICIENCY"}}}
+	var need: int = int(FleetCommands._cat().component(component).get("diy_skill", 99))
+	var have: int = RpgRules.diy_level(p)
+	if have < need:
+		return {"key": &"ERR_DIY_SKILL_TOO_LOW", "args": {"need": need, "have": have}}
+	return {}
+
+
+## Repairs or replaces a component yourself (Repair Proficiency): parts
+## only, quality capped by your DIY level, takes your own time (returned as
+## "minutes" for the caller to advance the clock). No misdiagnosis, but a
+## low DIY level leaves the part below a workshop job.
+class DiyRepair extends SimCommand:
+	var truck_id: StringName
+	var component: StringName
+	var replace: bool
+
+	func _init(p_truck: StringName, p_component: StringName, p_replace: bool = false) -> void:
+		truck_id = p_truck
+		component = p_component
+		replace = p_replace
+
+	func command_name() -> StringName:
+		return &"DiyRepair"
+
+	func apply(world: SimWorld) -> SimResult:
+		var bad: SimResult = FleetCommands._fail_truck(world, truck_id)
+		if bad != null:
+			return bad
+		if not VehicleCondition.COMPONENTS.has(component):
+			return SimResult.failure(&"ERR_WORKSHOP_UNKNOWN_COMPONENT", {"component": String(component)})
+		var prob: Dictionary = FleetCommands.diy_problem(world, component)
+		if not prob.is_empty():
+			return SimResult.failure(prob["key"], prob["args"])
+		var cat: TruckCatalog = FleetCommands._cat()
+		var t: FleetTruck = world.fleet.truck(truck_id)
+		var cost: int = FleetCommands.diy_quote(cat, t.model, component, t.condition.get_c(component), replace)
+		bad = FleetCommands._need_cash(world, cost)
+		if bad != null:
+			return bad
+		var m: Dictionary = cat.maintenance()
+		var amount: float = float(m["replace_restore"]) if replace else float(m["repair_restore"])
+		var before: float = t.condition.get_c(component)
+		t.condition.restore(component, amount, RpgRules.diy_quality(world.profile), t.condition.odometer_km,
+			"diy_replace" if replace else "diy_repair")
+		if not t.last_inspection.is_empty():
+			(t.last_inspection["reported"] as Dictionary)[String(component)] = snappedf(t.condition.get_c(component), 0.01)
+		FleetState.post(world, &"maintenance", &"cash", cost, truck_id, &"FIN_MEMO_DIY_PARTS", truck_id)
+		world.profile.add_stat("diy_repairs", 1.0)
+		var minutes: int = int(FleetCommands.diy_hours(world, cat, component) * 60.0)
+		var events: Array[SimEvent] = [SimEvent.new(&"truck_repaired", world.clock.game_seconds,
+			{"truck": String(truck_id), "component": String(component), "cost": cost, "before": before,
+			"after": t.condition.get_c(component), "replace": replace, "diy": true, "minutes": minutes})]
+		events.append_array(RpgRules.add_xp(world, int(CareerData.shared().progression["xp"]["diy_repair"]), &"diy"))
+		return SimResult.success(events)
+
+
+## DIY oil service (Engine Knowledge 2): resets the service intervals of the
+## serviced components for the parts price of a full service.
+class DiyService extends SimCommand:
+	var truck_id: StringName
+
+	func _init(p_truck: StringName) -> void:
+		truck_id = p_truck
+
+	func command_name() -> StringName:
+		return &"DiyService"
+
+	func apply(world: SimWorld) -> SimResult:
+		var bad: SimResult = FleetCommands._fail_truck(world, truck_id)
+		if bad != null:
+			return bad
+		if not RpgRules.has_flag(world.profile, "unlock_diy_service"):
+			return SimResult.failure(&"ERR_DIY_LOCKED", {"skill": {"key": "RPG_SKILL_ENGINE_KNOWLEDGE"}})
+		var cat: TruckCatalog = FleetCommands._cat()
+		var cost: int = int(cat.maintenance()["full_service_parts_inr"]) * 100
+		bad = FleetCommands._need_cash(world, cost)
+		if bad != null:
+			return bad
+		var t: FleetTruck = world.fleet.truck(truck_id)
+		var q: float = RpgRules.diy_quality(world.profile)
+		for comp: Dictionary in cat.components():
+			if float(comp.get("service_km", 0.0)) > 0.0:
+				var c: StringName = StringName(comp["id"])
+				var before: float = t.condition.get_c(c)
+				t.condition.condition[c] = clampf(maxf(before, lerpf(before, 1.0, 0.1) * q), 0.0, 1.0)
+				t.condition.km_since_service[c] = 0.0
+		t.condition.history.append({"km": t.condition.odometer_km, "event": "diy_service", "component": "", "before": 0.0, "after": 0.0})
+		FleetState.post(world, &"maintenance", &"cash", cost, truck_id, &"FIN_MEMO_DIY_PARTS", truck_id)
+		world.profile.add_stat("diy_repairs", 1.0)
+		var minutes: int = int(float(cat.maintenance()["full_service_labour_h"]) * 1.5 * RpgRules.effect(world.profile, "diy_time_mul") * 60.0)
+		return SimResult.success([SimEvent.new(&"truck_serviced", world.clock.game_seconds,
+			{"truck": String(truck_id), "cost": cost, "diy": true, "minutes": minutes})])
+
+
+## DIY inspection (Engine Knowledge): free, exact engine and cooling readings
+## (no shop noise, no misdiagnosis); other components at Garage-tier noise.
+class DiyInspect extends SimCommand:
+	var truck_id: StringName
+
+	func _init(p_truck: StringName) -> void:
+		truck_id = p_truck
+
+	func command_name() -> StringName:
+		return &"DiyInspect"
+
+	func apply(world: SimWorld) -> SimResult:
+		var bad: SimResult = FleetCommands._fail_truck(world, truck_id)
+		if bad != null:
+			return bad
+		if not RpgRules.has_flag(world.profile, "aid_engine_diag"):
+			return SimResult.failure(&"ERR_DIY_LOCKED", {"skill": {"key": "RPG_SKILL_ENGINE_KNOWLEDGE"}})
+		var t: FleetTruck = world.fleet.truck(truck_id)
+		var rng: SimRng = world.rng.stream(&"workshop")
+		var noise: float = float(FleetCommands._cat().workshop_tier(2)["noise"])
+		var reported: Dictionary = {}
+		for c: StringName in VehicleCondition.COMPONENTS:
+			var n: float = 0.0
+			if c != &"engine" and c != &"cooling":
+				n = (rng.next_float() + rng.next_float() - 1.0) * noise
+			reported[String(c)] = snappedf(clampf(t.condition.get_c(c) + n, 0.0, 1.0), 0.01)
+		var fails: Array[String] = []
+		for f: StringName in t.condition.failures:
+			fails.append(String(f))
+		t.last_inspection = {"tier": 0, "day": world.clock.day(), "reported": reported, "failures": fails, "phantom": "", "suspect": ""}
+		return SimResult.success([SimEvent.new(&"truck_inspected", world.clock.game_seconds, {"truck": String(truck_id), "tier": 0})])
+
+
+## Roadside temporary fix (Roadside Rescue): clears an active failure so the
+## truck can limp to a workshop; the part stays worn and capped at 35 %.
+class RoadsideFix extends SimCommand:
+	var truck_id: StringName
+	var component: StringName
+
+	func _init(p_truck: StringName, p_component: StringName) -> void:
+		truck_id = p_truck
+		component = p_component
+
+	func command_name() -> StringName:
+		return &"RoadsideFix"
+
+	func apply(world: SimWorld) -> SimResult:
+		var bad: SimResult = FleetCommands._fail_truck(world, truck_id)
+		if bad != null:
+			return bad
+		if not RpgRules.has_flag(world.profile, "unlock_roadside_fix"):
+			return SimResult.failure(&"ERR_DIY_LOCKED", {"skill": {"key": "RPG_SKILL_ROADSIDE_RESCUE"}})
+		var t: FleetTruck = world.fleet.truck(truck_id)
+		if not t.condition.failures.has(component):
+			return SimResult.failure(&"ERR_DIY_NO_FAILURE")
+		t.condition.failures.erase(component)
+		t.condition.condition[component] = minf(t.condition.get_c(component), 0.35)
+		t.condition.history.append({"km": t.condition.odometer_km, "event": "roadside_fix", "component": String(component),
+			"before": t.condition.get_c(component), "after": t.condition.get_c(component)})
+		return SimResult.success([SimEvent.new(&"roadside_fixed", world.clock.game_seconds,
+			{"truck": String(truck_id), "component": String(component), "minutes": 45})])
+
+
+## Fits the spare wheel after a puncture (anyone can; Tyre Care and the
+## Khalasi background make it faster). Tyre condition is unchanged.
+class ChangeSpareWheel extends SimCommand:
+	const BASE_MINUTES: int = 40
+
+	var truck_id: StringName
+
+	func _init(p_truck: StringName) -> void:
+		truck_id = p_truck
+
+	func command_name() -> StringName:
+		return &"ChangeSpareWheel"
+
+	func apply(world: SimWorld) -> SimResult:
+		var bad: SimResult = FleetCommands._fail_truck(world, truck_id)
+		if bad != null:
+			return bad
+		var t: FleetTruck = world.fleet.truck(truck_id)
+		if not t.condition.failures.has(&"tyres"):
+			return SimResult.failure(&"ERR_DIY_NO_FAILURE")
+		t.condition.failures.erase(&"tyres")
+		t.condition.history.append({"km": t.condition.odometer_km, "event": "spare_wheel", "component": "tyres",
+			"before": t.condition.get_c(&"tyres"), "after": t.condition.get_c(&"tyres")})
+		var minutes: int = int(roundf(float(BASE_MINUTES) * RpgRules.effect(world.profile, "puncture_time_mul")))
+		return SimResult.success([SimEvent.new(&"spare_wheel_fitted", world.clock.game_seconds,
+			{"truck": String(truck_id), "minutes": minutes})])
+
+
+## The truck reached a town (open-world arrival or the autopilot): updates
+## its location and awards first-visit exploration XP.
+class ArriveAt extends SimCommand:
+	var truck_id: StringName
+	var place: StringName
+
+	func _init(p_truck: StringName, p_place: StringName) -> void:
+		truck_id = p_truck
+		place = p_place
+
+	func command_name() -> StringName:
+		return &"ArriveAt"
+
+	func apply(world: SimWorld) -> SimResult:
+		var bad: SimResult = FleetCommands._fail_truck(world, truck_id)
+		if bad != null:
+			return bad
+		if not WorldData.shared().places.has(place):
+			return SimResult.failure(&"ERR_CON_UNKNOWN_PLACE")
+		var t: FleetTruck = world.fleet.truck(truck_id)
+		if t.location == place:
+			return SimResult.success([])
+		t.location = place
+		var ev: Array[SimEvent] = [SimEvent.new(&"truck_arrived", world.clock.game_seconds, {"truck": String(truck_id), "place": String(place)})]
+		ev.append_array(RpgRules.visit(world, place))
+		return SimResult.success(ev)
