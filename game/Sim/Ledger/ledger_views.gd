@@ -54,7 +54,7 @@ static func breakdown(ledger: Ledger, from_ts: int, to_ts: int) -> Dictionary:
 	var pl: Dictionary = ledger.profit_and_loss(from_ts, to_ts)
 	var lines: Array[Dictionary] = []
 	var ids: Array = (pl["by_account"] as Dictionary).keys()
-	ids.sort()
+	SimSort.by_text(ids)   # StringName sort() is pointer order
 	for id: StringName in ids:
 		var amt: int = pl["by_account"][id]
 		var signed: int = amt if ledger.account_type(id) == Ledger.AccountType.INCOME else -amt

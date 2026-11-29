@@ -8,8 +8,8 @@ var world: OpenWorld
 
 
 func before_all() -> void:
-	if not SimHost.has_world():
-		SimHost.new_world(20261129, Money.rupees(500000))
+	# A Stage 3 career: the open world drives the career's active truck.
+	SimHost.new_career(20261129)
 	SimHost.paused = false
 	world = OpenWorld.new(&"dharashiv")
 	add_child(world)
@@ -39,6 +39,22 @@ func test_truck_rests_on_the_road() -> void:
 		assert_between(gp.y - road_h, 0.3, 1.6, "resting on its suspension above the road (%.2f m)" % (gp.y - road_h))
 	assert_lt(absf(world.truck.speed_ms()), 0.5, "not sliding")
 	assert_eq(StringName(world.truck.telemetry().get("surface", &"")).begins_with("asphalt"), true, "wheels read the asphalt collider")
+
+
+func test_drives_the_career_truck_and_records_its_wear() -> void:
+	var ft: FleetTruck = SimHost.world.fleet.active()
+	assert_not_null(ft, "career has an active truck")
+	assert_eq(world.truck.spec.id, ft.model, "the spawned truck is the career's active model")
+	assert_almost_eq(world.truck.spec.kerb_mass_kg, ft.build_spec(TruckCatalog.shared()).kerb_mass_kg, 0.5, "with its body and upgrades")
+	assert_eq(world.truck.paint, Color(ft.paint_hex(TruckCatalog.shared())), "in its paint")
+	var km0: float = ft.condition.odometer_km
+	# Simulated use: distance and clutch wear on the physical truck.
+	world.truck.condition.odometer_km += 12.5
+	world.truck.condition.condition[&"clutch"] = ft.condition.get_c(&"clutch") - 0.01
+	world.record_truck_use()
+	var after: FleetTruck = SimHost.world.fleet.active()
+	assert_almost_eq(after.condition.odometer_km, km0 + 12.5, 0.01, "odometer written back to the career")
+	assert_almost_eq(after.condition.get_c(&"clutch"), world.truck.condition.get_c(&"clutch"), 0.0001, "wear written back")
 
 
 func test_traffic_is_running() -> void:

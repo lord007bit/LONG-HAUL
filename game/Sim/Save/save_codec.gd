@@ -13,6 +13,7 @@ var _migrations: Dictionary = {}
 
 func _init() -> void:
 	register_migration(1, migrate_v1_to_v2)
+	register_migration(2, migrate_v2_to_v3)
 
 
 ## v1 -> v2 (Stage 2): adds regional weather and macro traffic state.
@@ -22,6 +23,16 @@ static func migrate_v1_to_v2(p: Dictionary) -> Dictionary:
 		out["weather"] = WeatherState.new().serialize()
 	if not out.has("traffic"):
 		out["traffic"] = {"congestion": [1000, 1000, 1000, 1000, 1000, 1000]}
+	return out
+
+
+## v2 -> v3 (Stage 3): adds the fleet (an existing career keeps its money and
+## starts with no owned truck record; the new ledger accounts are added by
+## SimWorld.migrate on load).
+static func migrate_v2_to_v3(p: Dictionary) -> Dictionary:
+	var out: Dictionary = p.duplicate(true)
+	if not out.has("fleet"):
+		out["fleet"] = FleetState.new().serialize()
 	return out
 
 
@@ -77,6 +88,11 @@ func decode(text: String, target_version: int = CURRENT_VERSION) -> Dictionary:
 
 static func _fail(key: StringName) -> Dictionary:
 	return {"ok": false, "error_key": key, "payload": {}, "meta": {}}
+
+
+## Canonical save form of a payload (see _normalize).
+static func canonical(payload: Dictionary) -> Dictionary:
+	return _normalize(payload)
 
 
 ## Converts integral floats produced by the JSON parser back into ints, recursively.

@@ -52,6 +52,9 @@ func _render() -> void:
 	elif state == SortState.DESC:
 		arrow = " ▼"
 	text = LocaleService.text(title_key) + arrow
+	# Long headings clip with an ellipsis (narrow windows, long languages);
+	# the full heading stays available on hover.
+	tooltip_text = LocaleService.text(title_key)
 
 
 func _notification(what: int) -> void:

@@ -19,6 +19,7 @@ from __future__ import annotations
 import csv
 import io
 import os
+import json
 import re
 import sys
 from pathlib import Path
@@ -48,6 +49,9 @@ DYNAMIC = {
     "SET_AUDIO_": ["MASTER", "MUSIC", "SFX"],                           # SettingsService.AUDIO_BUSES
     "SET_ACTION_": [],  # filled from InputSetup.ACTIONS below (settings lists every action)
     "MAP_POI_DHABA_": [f"{i:02d}" for i in range(1, 17)],               # RoadsidePlanner.DHABA_NAMES
+    "DLR_TENURE_": [str(m) for m in json.loads((GAME / "Data" / "Vehicles" / "finance.json").read_text(encoding="utf-8"))["tenures_months"]],  # dealer_screen.gd
+    "UPG_EFFECT_": ["FADE_START_ADD", "LIMITER_KMH", "SPRING_MUL", "COOLING_MUL", "LAMP_RANGE_MUL", "FATIGUE_MUL",
+                    "BRAKE_WEAR_MUL", "CHASSIS_WEAR_MUL", "ENGINE_WEAR_MUL", "SUSP_WEAR_MUL"],  # FleetViews.upgrade_preview (upgrades.json effects)
     "HUD_SURFACE_": ["ASPHALT_DRY", "CONCRETE_DRY", "ASPHALT_WORN", "ASPHALT_WET", "GRAVEL", "EARTH_DRY", "MUD", "OIL"],  # TyreModel.SURFACE_MU
 }
 

@@ -1,0 +1,218 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://UI/Screens/dealer_screen.gd" id="1"]
+[ext_resource type="PackedScene" path="res://UI/Components/Base/loc_label.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://UI/Components/Base/loc_button.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://UI/Components/General/tab_nav.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://UI/Components/Data/data_table.tscn" id="5"]
+[ext_resource type="PackedScene" path="res://UI/Components/Business/truck_preview.tscn" id="6"]
+[ext_resource type="PackedScene" path="res://UI/Components/General/dropdown.tscn" id="7"]
+[ext_resource type="PackedScene" path="res://UI/Components/General/confirm_panel.tscn" id="8"]
+
+[node name="DealerScreen" type="MarginContainer" node_paths=PackedStringArray("cash_label", "garage_button", "back_button", "tabs", "table", "name_label", "role_label", "preview", "compare_rows", "tenure_drop", "down_label", "down_slider", "finance_rows", "buy_button", "sell_label", "sell_button", "confirm")]
+script = ExtResource("1")
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"ScreenMargin"
+cash_label = NodePath("BodyScroll/Root/Head/Cash")
+garage_button = NodePath("BodyScroll/Root/Head/Garage")
+back_button = NodePath("BodyScroll/Root/Head/Back")
+tabs = NodePath("BodyScroll/Root/Tabs")
+table = NodePath("BodyScroll/Root/Top/Table")
+name_label = NodePath("BodyScroll/Root/Top/PreviewCard/VBox/Name")
+role_label = NodePath("BodyScroll/Root/Top/PreviewCard/VBox/Role")
+preview = NodePath("BodyScroll/Root/Top/PreviewCard/VBox/Preview")
+compare_rows = NodePath("BodyScroll/Root/Bottom/CompareCard/VBox/CompareRows")
+tenure_drop = NodePath("BodyScroll/Root/Bottom/FinanceCard/VBox/Tenure")
+down_label = NodePath("BodyScroll/Root/Bottom/FinanceCard/VBox/DownLabel")
+down_slider = NodePath("BodyScroll/Root/Bottom/FinanceCard/VBox/DownSlider")
+finance_rows = NodePath("BodyScroll/Root/Bottom/FinanceCard/VBox/FinanceRows")
+buy_button = NodePath("BodyScroll/Root/Bottom/FinanceCard/VBox/Buy")
+sell_label = NodePath("BodyScroll/Root/SellCard/VBox/SellLabel")
+sell_button = NodePath("BodyScroll/Root/SellCard/VBox/Sell")
+confirm = NodePath("Confirm")
+
+[node name="BodyScroll" type="ScrollContainer" parent="."]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+vertical_scroll_mode = 1
+
+[node name="Root" type="VBoxContainer" parent="BodyScroll"]
+layout_mode = 2
+theme_override_constants/separation = 12
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="Head" type="HBoxContainer" parent="BodyScroll/Root"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Title" parent="BodyScroll/Root/Head" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelTitle"
+key = &"DLR_TITLE"
+size_flags_horizontal = 3
+
+[node name="Cash" parent="BodyScroll/Root/Head" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelCaption"
+
+[node name="Garage" parent="BodyScroll/Root/Head" instance=ExtResource("3")]
+layout_mode = 2
+theme_type_variation = &"ButtonSecondary"
+key = &"DLR_ACTION_GARAGE"
+
+[node name="Back" parent="BodyScroll/Root/Head" instance=ExtResource("3")]
+layout_mode = 2
+theme_type_variation = &"ButtonSecondary"
+key = &"UI_COMMON_BACK"
+
+[node name="Tabs" parent="BodyScroll/Root" instance=ExtResource("4")]
+layout_mode = 2
+
+[node name="Top" type="HFlowContainer" parent="BodyScroll/Root"]
+layout_mode = 2
+theme_override_constants/h_separation = 12
+theme_override_constants/v_separation = 12
+
+[node name="Table" parent="BodyScroll/Root/Top" instance=ExtResource("5")]
+layout_mode = 2
+custom_minimum_size = Vector2(620, 300)
+size_flags_horizontal = 3
+
+[node name="PreviewCard" type="PanelContainer" parent="BodyScroll/Root/Top"]
+layout_mode = 2
+theme_type_variation = &"PanelCard"
+custom_minimum_size = Vector2(440, 0)
+size_flags_horizontal = 3
+
+[node name="VBox" type="VBoxContainer" parent="BodyScroll/Root/Top/PreviewCard"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Name" parent="BodyScroll/Root/Top/PreviewCard/VBox" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelHeading"
+
+[node name="Role" parent="BodyScroll/Root/Top/PreviewCard/VBox" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelCaption"
+
+[node name="Preview" parent="BodyScroll/Root/Top/PreviewCard/VBox" instance=ExtResource("6")]
+layout_mode = 2
+custom_minimum_size = Vector2(420, 240)
+
+[node name="Bottom" type="HFlowContainer" parent="BodyScroll/Root"]
+layout_mode = 2
+theme_override_constants/h_separation = 12
+theme_override_constants/v_separation = 12
+
+[node name="CompareCard" type="PanelContainer" parent="BodyScroll/Root/Bottom"]
+layout_mode = 2
+theme_type_variation = &"PanelCard"
+custom_minimum_size = Vector2(420, 0)
+size_flags_horizontal = 3
+
+[node name="VBox" type="VBoxContainer" parent="BodyScroll/Root/Bottom/CompareCard"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Caption" parent="BodyScroll/Root/Bottom/CompareCard/VBox" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelHeading"
+key = &"DLR_COMPARE_HEADING"
+
+[node name="Hint" parent="BodyScroll/Root/Bottom/CompareCard/VBox" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelCaption"
+key = &"DLR_COMPARE_HINT"
+
+[node name="CompareRows" type="VBoxContainer" parent="BodyScroll/Root/Bottom/CompareCard/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="FinanceCard" type="PanelContainer" parent="BodyScroll/Root/Bottom"]
+layout_mode = 2
+theme_type_variation = &"PanelCard"
+custom_minimum_size = Vector2(380, 0)
+size_flags_horizontal = 3
+
+[node name="VBox" type="VBoxContainer" parent="BodyScroll/Root/Bottom/FinanceCard"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Caption" parent="BodyScroll/Root/Bottom/FinanceCard/VBox" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelHeading"
+key = &"DLR_FINANCE_HEADING"
+
+[node name="Tenure" parent="BodyScroll/Root/Bottom/FinanceCard/VBox" instance=ExtResource("7")]
+layout_mode = 2
+fit_to_longest_item = false
+clip_text = true
+
+[node name="DownLabel" parent="BodyScroll/Root/Bottom/FinanceCard/VBox" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelCaption"
+
+[node name="DownSlider" type="HSlider" parent="BodyScroll/Root/Bottom/FinanceCard/VBox"]
+layout_mode = 2
+min_value = 25.0
+max_value = 100.0
+step = 1.0
+value = 40.0
+
+[node name="FinanceRows" type="VBoxContainer" parent="BodyScroll/Root/Bottom/FinanceCard/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Buy" parent="BodyScroll/Root/Bottom/FinanceCard/VBox" instance=ExtResource("3")]
+layout_mode = 2
+theme_type_variation = &"ButtonPrimary"
+key = &"DLR_ACTION_BUY"
+
+[node name="SellCard" type="PanelContainer" parent="BodyScroll/Root"]
+layout_mode = 2
+theme_type_variation = &"PanelCard"
+
+[node name="VBox" type="VBoxContainer" parent="BodyScroll/Root/SellCard"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Caption" parent="BodyScroll/Root/SellCard/VBox" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelHeading"
+key = &"DLR_SELL_HEADING"
+
+[node name="SellLabel" parent="BodyScroll/Root/SellCard/VBox" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelCaption"
+
+[node name="Sell" parent="BodyScroll/Root/SellCard/VBox" instance=ExtResource("3")]
+layout_mode = 2
+theme_type_variation = &"ButtonDanger"
+key = &"DLR_ACTION_TRADE_IN"
+
+[node name="Confirm" parent="." instance=ExtResource("8")]
+layout_mode = 2
+visible = false
+size_flags_horizontal = 4
+size_flags_vertical = 4
+custom_minimum_size = Vector2(460, 0)
+
+[connection signal="pressed" from="BodyScroll/Root/Head/Garage" to="." method="_on_garage_pressed"]
+[connection signal="pressed" from="BodyScroll/Root/Head/Back" to="." method="_on_back_pressed"]
+[connection signal="tab_changed" from="BodyScroll/Root/Tabs" to="." method="_on_tab_changed"]
+[connection signal="row_selected" from="BodyScroll/Root/Top/Table" to="." method="_on_row_selected"]
+[connection signal="value_changed" from="BodyScroll/Root/Bottom/FinanceCard/VBox/Tenure" to="." method="_on_tenure_changed"]
+[connection signal="value_changed" from="BodyScroll/Root/Bottom/FinanceCard/VBox/DownSlider" to="." method="_on_down_changed"]
+[connection signal="pressed" from="BodyScroll/Root/Bottom/FinanceCard/VBox/Buy" to="." method="_on_buy_pressed"]
+[connection signal="pressed" from="BodyScroll/Root/SellCard/VBox/Sell" to="." method="_on_sell_pressed"]
+[connection signal="confirmed" from="Confirm" to="." method="_on_confirmed"]
+[connection signal="cancelled" from="Confirm" to="." method="_on_cancelled"]

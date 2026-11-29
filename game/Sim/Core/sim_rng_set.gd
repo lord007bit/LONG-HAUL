@@ -4,7 +4,9 @@ extends RefCounted
 ## derived from one master seed and the stream name, so adding draws to one
 ## system never shifts the sequence of another.
 
-const STREAMS: Array[StringName] = [&"contracts", &"fleet_events", &"weather", &"traffic_macro", &"recruitment", &"story"]
+const STREAMS: Array[StringName] = [&"contracts", &"fleet_events", &"weather", &"traffic_macro", &"recruitment", &"story",
+	# Stage 3: used-truck stock, workshop inspections/misdiagnosis, number plates.
+	&"dealer", &"workshop", &"plates"]
 
 var master_seed: int = 0
 var _streams: Dictionary = {}  # StringName -> SimRng

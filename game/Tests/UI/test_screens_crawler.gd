@@ -82,6 +82,18 @@ func test_ledger_prototype() -> void:
 	await _check_screen(func() -> Control: return LedgerScreen.create(), "LedgerPrototype")
 
 
+func test_garage() -> void:
+	await _check_screen(func() -> Control: return GarageScreen.create(), "Garage")
+
+
+func test_dealer() -> void:
+	await _check_screen(func() -> Control: return DealerScreen.create(), "Dealer")
+
+
+func test_workshop() -> void:
+	await _check_screen(func() -> Control: return WorkshopScreen.create(), "Workshop")
+
+
 func test_gallery_under_pseudo_locale() -> void:
 	SettingsService.set_language("pseudo")
 	await _check_screen(func() -> Control: return ComponentGallery.create(), "ComponentGallery[pseudo]")

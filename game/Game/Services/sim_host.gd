@@ -31,6 +31,18 @@ func new_world(seed_value: int, starting_capital_paise: int) -> SimWorld:
 	return world
 
 
+## Stage 3 career start: a fresh seeded world with the finance.json starter
+## (owner capital, the used LP1109 on a loan, the starter cash in hand).
+func new_career(seed_value: int) -> SimWorld:
+	world = SimWorld.new(seed_value, 6 * SimClock.SECONDS_PER_HOUR)
+	var r: SimResult = world.execute(FleetCommands.SetupStarterCareer.new())
+	if not r.ok:
+		push_error("SimHost.new_career: starter setup failed: %s" % r.error_key)
+		command_failed.emit(r.error_key, r.error_args)
+	world_replaced.emit()
+	return world
+
+
 func replace_world(w: SimWorld) -> void:
 	world = w
 	world_replaced.emit()

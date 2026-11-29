@@ -8,5 +8,7 @@ theme_type_variation = &"ButtonGhost"
 auto_translate_mode = 2
 focus_mode = 2
 alignment = 0
+clip_text = true
+text_overrun_behavior = 3
 
 [connection signal="pressed" from="." to="." method="_on_pressed"]

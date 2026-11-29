@@ -1,0 +1,232 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://UI/Screens/workshop_screen.gd" id="1"]
+[ext_resource type="PackedScene" path="res://UI/Components/Base/loc_label.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://UI/Components/Base/loc_button.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://UI/Components/General/dropdown.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://UI/Components/Data/status_badge.tscn" id="5"]
+[ext_resource type="PackedScene" path="res://UI/Components/Data/data_table.tscn" id="6"]
+
+[node name="WorkshopScreen" type="MarginContainer" node_paths=PackedStringArray("cash_label", "garage_button", "back_button", "truck_label", "tier_drop", "tier_info", "inspect_button", "report_badge", "table", "repair_button", "replace_button", "service_label", "service_button", "body_drop", "body_label", "body_button")]
+script = ExtResource("1")
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"ScreenMargin"
+cash_label = NodePath("BodyScroll/Root/Head/Cash")
+garage_button = NodePath("BodyScroll/Root/Head/Garage")
+back_button = NodePath("BodyScroll/Root/Head/Back")
+truck_label = NodePath("BodyScroll/Root/Truck")
+tier_drop = NodePath("BodyScroll/Root/ShopCard/VBox/Row/Tier")
+tier_info = NodePath("BodyScroll/Root/ShopCard/VBox/Row/TierInfo")
+inspect_button = NodePath("BodyScroll/Root/ShopCard/VBox/Row/Inspect")
+report_badge = NodePath("BodyScroll/Root/ShopCard/VBox/Row/Report")
+table = NodePath("BodyScroll/Root/ReportCard/VBox/Table")
+repair_button = NodePath("BodyScroll/Root/ReportCard/VBox/Actions/Repair")
+replace_button = NodePath("BodyScroll/Root/ReportCard/VBox/Actions/Replace")
+service_label = NodePath("BodyScroll/Root/Bottom/ServiceCard/VBox/Quote")
+service_button = NodePath("BodyScroll/Root/Bottom/ServiceCard/VBox/Service")
+body_drop = NodePath("BodyScroll/Root/Bottom/BodyCard/VBox/Body")
+body_label = NodePath("BodyScroll/Root/Bottom/BodyCard/VBox/Quote")
+body_button = NodePath("BodyScroll/Root/Bottom/BodyCard/VBox/Change")
+
+[node name="BodyScroll" type="ScrollContainer" parent="."]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+vertical_scroll_mode = 1
+
+[node name="Root" type="VBoxContainer" parent="BodyScroll"]
+layout_mode = 2
+theme_override_constants/separation = 12
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="Head" type="HBoxContainer" parent="BodyScroll/Root"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Title" parent="BodyScroll/Root/Head" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelTitle"
+key = &"WSH_TITLE"
+size_flags_horizontal = 3
+
+[node name="Cash" parent="BodyScroll/Root/Head" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelCaption"
+
+[node name="Garage" parent="BodyScroll/Root/Head" instance=ExtResource("3")]
+layout_mode = 2
+theme_type_variation = &"ButtonSecondary"
+key = &"DLR_ACTION_GARAGE"
+
+[node name="Back" parent="BodyScroll/Root/Head" instance=ExtResource("3")]
+layout_mode = 2
+theme_type_variation = &"ButtonSecondary"
+key = &"UI_COMMON_BACK"
+
+[node name="Truck" parent="BodyScroll/Root" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelHeading"
+
+[node name="ShopCard" type="PanelContainer" parent="BodyScroll/Root"]
+layout_mode = 2
+theme_type_variation = &"PanelCard"
+
+[node name="VBox" type="VBoxContainer" parent="BodyScroll/Root/ShopCard"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Row" type="HFlowContainer" parent="BodyScroll/Root/ShopCard/VBox"]
+layout_mode = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+
+[node name="Tier" parent="BodyScroll/Root/ShopCard/VBox/Row" instance=ExtResource("4")]
+layout_mode = 2
+fit_to_longest_item = false
+clip_text = true
+custom_minimum_size = Vector2(240, 0)
+
+[node name="TierInfo" parent="BodyScroll/Root/ShopCard/VBox/Row" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelCaption"
+
+[node name="Inspect" parent="BodyScroll/Root/ShopCard/VBox/Row" instance=ExtResource("3")]
+layout_mode = 2
+theme_type_variation = &"ButtonPrimary"
+key = &"WSH_ACTION_INSPECT"
+
+[node name="Report" parent="BodyScroll/Root/ShopCard/VBox/Row" instance=ExtResource("5")]
+layout_mode = 2
+
+[node name="MisdiagnosisNote" parent="BodyScroll/Root/ShopCard/VBox" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelCaption"
+key = &"WSH_MISDIAGNOSIS_NOTE"
+
+[node name="ReportCard" type="PanelContainer" parent="BodyScroll/Root"]
+layout_mode = 2
+theme_type_variation = &"PanelCard"
+
+[node name="VBox" type="VBoxContainer" parent="BodyScroll/Root/ReportCard"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Caption" parent="BodyScroll/Root/ReportCard/VBox" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelHeading"
+key = &"WSH_REPORT_HEADING"
+
+[node name="Table" parent="BodyScroll/Root/ReportCard/VBox" instance=ExtResource("6")]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 380)
+
+[node name="Actions" type="HFlowContainer" parent="BodyScroll/Root/ReportCard/VBox"]
+layout_mode = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+
+[node name="Repair" parent="BodyScroll/Root/ReportCard/VBox/Actions" instance=ExtResource("3")]
+layout_mode = 2
+theme_type_variation = &"ButtonSecondary"
+key = &"WSH_ACTION_REPAIR"
+
+[node name="Replace" parent="BodyScroll/Root/ReportCard/VBox/Actions" instance=ExtResource("3")]
+layout_mode = 2
+theme_type_variation = &"ButtonSecondary"
+key = &"WSH_ACTION_REPLACE"
+
+[node name="Bottom" type="HFlowContainer" parent="BodyScroll/Root"]
+layout_mode = 2
+theme_override_constants/h_separation = 12
+theme_override_constants/v_separation = 12
+
+[node name="ServiceCard" type="PanelContainer" parent="BodyScroll/Root/Bottom"]
+layout_mode = 2
+theme_type_variation = &"PanelCard"
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(360, 0)
+
+[node name="VBox" type="VBoxContainer" parent="BodyScroll/Root/Bottom/ServiceCard"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Caption" parent="BodyScroll/Root/Bottom/ServiceCard/VBox" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelHeading"
+key = &"WSH_SERVICE_HEADING"
+
+[node name="Quote" parent="BodyScroll/Root/Bottom/ServiceCard/VBox" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelCaption"
+
+[node name="Service" parent="BodyScroll/Root/Bottom/ServiceCard/VBox" instance=ExtResource("3")]
+layout_mode = 2
+theme_type_variation = &"ButtonPrimary"
+key = &"WSH_ACTION_FULL_SERVICE"
+
+[node name="BodyCard" type="PanelContainer" parent="BodyScroll/Root/Bottom"]
+layout_mode = 2
+theme_type_variation = &"PanelCard"
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(360, 0)
+
+[node name="VBox" type="VBoxContainer" parent="BodyScroll/Root/Bottom/BodyCard"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Caption" parent="BodyScroll/Root/Bottom/BodyCard/VBox" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelHeading"
+key = &"WSH_BODY_HEADING"
+
+[node name="Body" parent="BodyScroll/Root/Bottom/BodyCard/VBox" instance=ExtResource("4")]
+layout_mode = 2
+fit_to_longest_item = false
+clip_text = true
+
+[node name="Quote" parent="BodyScroll/Root/Bottom/BodyCard/VBox" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelCaption"
+
+[node name="Change" parent="BodyScroll/Root/Bottom/BodyCard/VBox" instance=ExtResource("3")]
+layout_mode = 2
+theme_type_variation = &"ButtonSecondary"
+key = &"WSH_ACTION_CHANGE_BODY"
+
+[node name="DiyCard" type="PanelContainer" parent="BodyScroll/Root/Bottom"]
+layout_mode = 2
+theme_type_variation = &"PanelCard"
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(300, 0)
+
+[node name="VBox" type="VBoxContainer" parent="BodyScroll/Root/Bottom/DiyCard"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Caption" parent="BodyScroll/Root/Bottom/DiyCard/VBox" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelHeading"
+key = &"WSH_DIY_HEADING"
+
+[node name="Body" parent="BodyScroll/Root/Bottom/DiyCard/VBox" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelCaption"
+key = &"WSH_DIY_LOCKED"
+
+[connection signal="pressed" from="BodyScroll/Root/Head/Garage" to="." method="_on_garage_pressed"]
+[connection signal="pressed" from="BodyScroll/Root/Head/Back" to="." method="_on_back_pressed"]
+[connection signal="value_changed" from="BodyScroll/Root/ShopCard/VBox/Row/Tier" to="." method="_on_tier_changed"]
+[connection signal="pressed" from="BodyScroll/Root/ShopCard/VBox/Row/Inspect" to="." method="_on_inspect_pressed"]
+[connection signal="row_selected" from="BodyScroll/Root/ReportCard/VBox/Table" to="." method="_on_row_selected"]
+[connection signal="pressed" from="BodyScroll/Root/ReportCard/VBox/Actions/Repair" to="." method="_on_repair_pressed"]
+[connection signal="pressed" from="BodyScroll/Root/ReportCard/VBox/Actions/Replace" to="." method="_on_replace_pressed"]
+[connection signal="pressed" from="BodyScroll/Root/Bottom/ServiceCard/VBox/Service" to="." method="_on_service_pressed"]
+[connection signal="value_changed" from="BodyScroll/Root/Bottom/BodyCard/VBox/Body" to="." method="_on_body_changed"]
+[connection signal="pressed" from="BodyScroll/Root/Bottom/BodyCard/VBox/Change" to="." method="_on_body_pressed"]
