@@ -10,7 +10,7 @@
 2. **Load changes everything.** Empty vs. loaded, high vs. low centre of gravity, rigid vs. sloshing cargo: each is a different drive.
 3. **The road matters.** Surface friction, potholes, gradients, water, ghats and heat all feed the physics.
 4. **Honest simulation, accessible controls.** Assists (auto-clutch, automatic gearbox, ABS, steering filtering, predicted-braking HUD) change *controls and information*, never the underlying physics truth.
-5. **Testable.** The vehicle simulation is a deterministic TypeScript module (`sim-vehicle`) that runs headless in Node, with telemetry-based acceptance tests.
+5. **Testable.** The powertrain, tyre, brake and wear maths is a pure, deterministic typed-GDScript module (`res://Sim/VehicleModel/`, `extends RefCounted`, no Node dependency). It is unit-tested headless with GUT. The Godot-side `RigidBody3D` adapter is validated by headless physics scenarios (`architecture.md` §6.2 rule 6).
 
 ## 2. Vehicle roster (launch target)
 
@@ -45,7 +45,17 @@ All models are fictional (see `indian-authenticity-reference.md` §2.2). Categor
 
 ### 3.1 Integration and timing
 
-- Jolt world step: **60 Hz**. Vehicle sub-step: **4 × 240 Hz** inside each physics step, where tyre forces, drivetrain and brakes are integrated semi-implicitly. Forces are accumulated and applied to Jolt bodies once per 60 Hz step.
+- **Engine:** Godot 4.7.2 with the built-in **Jolt Physics** module (`physics/3d/physics_engine = "Jolt Physics"`).
+- **Architecture (proposed; benchmarked before commitment):** a **custom `RigidBody3D` truck**. Each wheel uses a `ShapeCast3D` (cylinder/sphere) or ray probe for contact.
+  - The pure `Sim/VehicleModel` computes suspension, tyre, drivetrain and brake forces.
+  - The adapter applies them in `_integrate_forces` through `PhysicsDirectBodyState3D.apply_force` (verified members).
+- **Rates:**
+  - Physics tick: **120 Hz** proposed (`physics/common/physics_ticks_per_second`).
+  - Truck model: sub-stepped ×2 (240 Hz) inside each tick for the tyre and drivetrain integration.
+  - Physics interpolation is enabled for smooth rendering.
+- **Comparison baseline:** Godot's built-in `VehicleBody3D` / `VehicleWheel3D`, which is a generic raycast vehicle (`VehicleBody3D extends RigidBody3D`, verified in source) and is **not assumed** to be adequate for multi-axle Indian trucks.
+  - A Stage 1 spike benchmarks both: cost per tick, stability at 28.5 t / 43.5 t, gradeability and braking envelopes, and multi-axle support.
+  - The production choice is made in Stage 3, based on the measurements.
 - Determinism: fixed dt, no wall-clock dependence, seeded RNG for stochastic wear and failures. Same inputs give the same telemetry, which is tested.
 
 ### 3.2 Bodies and mass properties
@@ -98,7 +108,7 @@ Drag F = ½ ρ Cd·A v², with ρ = 1.2 kg/m³ and Cd·A *(cal)* about 4.5 m² (
 
 ### 3.9 Trailers and articulation
 
-- The semi-trailer is a separate Jolt dynamic body. The **fifth wheel** is a ball-socket constraint at the kingpin, with limited pitch and roll (a Jolt cone/six-DOF constraint). Trailer axles have their own suspension, tyres and brakes.
+- The semi-trailer is a separate `RigidBody3D`. The **fifth wheel** is a `Generic6DOFJoint3D` (or `ConeTwistJoint3D`) at the kingpin: free yaw, limited pitch and roll (both joint classes verified in 4.7.2; Jolt joint behaviour validated in the Stage 1 spike). Trailer axles have their own suspension, tyres and brakes from the same `Sim/VehicleModel`.
 - **Emergent behaviours:** off-tracking in turns, trailer sway (yaw oscillation at speed and in crosswinds), **jackknife** (tractor drive wheels lock or spin while the trailer pushes), and trailer swing (trailer wheels lock).
 - **Coupling:** reverse under the kingpin within tolerances (lateral, angle, height). Air lines and electrical connect as a short interaction. Landing legs and a parking brake on the trailer. Uncoupling reverses the sequence.
 
@@ -189,7 +199,8 @@ All actions are rebindable: steering, throttle, brake, clutch, gear up and down,
 
 - Keyboard and mouse: mouse steering is optional.
 - Gamepad: standard mapping.
-- **Steering wheels and pedals** through the Gamepad API: calibration UI, per-axis inversion and deadzones. Force feedback is only possible if browser support exists, so it is an open risk.
+- **Steering wheels and pedals** as Godot joypad devices (SDL-based input bundled in 4.7.2): calibration UI, per-axis inversion and deadzones.
+- **Force feedback:** Godot exposes only rumble (`Input.start_joy_vibration`). True wheel force feedback would need a GDExtension, so it is out of scope for v1.0 (RK-21).
 
 ## 9. Validation plan (Stage 1 and Stage 3 acceptance tests)
 
@@ -204,5 +215,5 @@ Expected values are first-principles estimates that the simulation must land *ne
 | **Liquid slosh** | Tanker 50% vs. 95% fill, step steer | 50% fill shows larger lateral-load oscillation and a lower rollover margin. |
 | **Trailer jackknife** | Tractor-semi, wet, hard braking with tractor drive-axle lock | Articulation angle diverges. With ABS, it stays bounded. |
 | **Fuel sanity** | ICV loaded on flat NH at 60 km/h | Economic consumption within a calibrated band *(cal; research log §7.3)* |
-| **Determinism** | Fixed input script, 60 s | Telemetry identical across runs (bitwise in Node). |
-| **Performance** | 1 player truck + trailer, sub-steps included | ≤ 1.0 ms per 60 Hz step in Node on the sandbox CPU *(budget)* |
+| **Determinism** | Fixed input script, 60 s | `Sim/VehicleModel` telemetry is bitwise identical across runs (pure GDScript, headless). The full Jolt rigid-body run is checked for repeatability on the same machine and build; cross-machine determinism is **not** claimed. |
+| **Performance** | 1 player truck + trailer, sub-steps included | ≤ 1.0 ms of script time per 120 Hz physics tick (headless Godot on the sandbox CPU; final confirmation on user hardware) *(budget)* |

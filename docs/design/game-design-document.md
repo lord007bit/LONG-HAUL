@@ -12,7 +12,7 @@
 | Business and economy | `business-economy.md` |
 | Story and characters | `story-characters.md` |
 | UI/UX | `ui-ux-plan.md` |
-| Technical | `../technical/architecture.md`, `../technical/performance-strategy.md` |
+| Technical (Godot 4.7.2) | `../technical/architecture.md`, `../technical/localization-architecture.md`, `../technical/godot-api-reference-strategy.md`, `../technical/performance-strategy.md` |
 
 ---
 
@@ -33,7 +33,7 @@ LONG HAUL is a realistic 3D Indian trucking RPG and logistics-business simulatio
 ## 3. Target audience and platform
 
 - **Audience:** simulation and trucking fans, management-game players, and Indian players who want to see their roads, languages and culture represented with care. Age 13+.
-- **Platform (proposed):** desktop browsers with WebGPU (WebGL2 fallback). Keyboard and mouse, gamepad, steering wheel. A desktop wrapper is an open decision (D-2). Mobile is **out of scope** for v1.0.
+- **Platform:** a native desktop game built with **Godot Engine 4.7.2** (Forward+; Windows, Linux and macOS exports; final export targets are D-2). Keyboard and mouse, gamepad, steering wheel. Mobile and web are **out of scope** for v1.0.
 - **Business model:** a premium single-player game with no microtransactions in the core design (open decision D-12).
 
 ## 4. Core loops
@@ -126,9 +126,9 @@ Level and reputation unlock better contracts and certifications → more money b
   - Time compression; traffic density.
 - **Accessibility:**
   - Full remapping and hold/toggle options.
-  - Subtitles in all UI languages with speaker labels.
+  - Subtitles in every available UI language (English during development; English and Hindi after the Localization Stage) with speaker labels.
   - Colour-blind-safe UI palettes (route lines are also differentiated by pattern).
-  - UI scale 75–200%; reduce motion (camera shake, cab sway); text-to-speech for menus (browser speech synthesis where available); one-handed control presets.
+  - UI scale 75–200%; reduce motion (camera shake, cab sway); text-to-speech for menus (`DisplayServer.tts_speak`, where the OS provides voices); one-handed control presets.
   - Pause anywhere outside loading screens.
 
 ## 8. Visual direction
