@@ -13,10 +13,11 @@ sys.path.insert(0, str(Path(__file__).parent))
 import validate_asset as va  # noqa: E402
 
 GOOD = Path(__file__).resolve().parents[2] / "game/Assets/Probes/milestone/prop_milestone.glb"
+ROAD = Path(__file__).resolve().parents[2] / "game/Assets/Roads/road_nh2lane_straight20/road_nh2lane_straight20.glb"
 
 
-def rewrite(mutate) -> Path:
-    doc, binchunk = va.read_glb(GOOD)
+def rewrite(mutate, src: Path = GOOD) -> Path:
+    doc, binchunk = va.read_glb(src)
     mutate(doc)
     js = json.dumps(doc).encode()
     js += b" " * ((4 - len(js) % 4) % 4)
@@ -26,8 +27,8 @@ def rewrite(mutate) -> Path:
     return out
 
 
-def expect(mutate, category: str, needle: str) -> None:
-    r = va.validate(rewrite(mutate), category)
+def expect(mutate, category: str, needle: str, src: Path = GOOD) -> None:
+    r = va.validate(rewrite(mutate, src), category)
     assert not r["ok"], f"expected failure containing '{needle}'"
     assert any(needle in e for e in r["errors"]), f"'{needle}' not in {r['errors']}"
     print(f"ok  rejects: {needle}")
@@ -81,6 +82,54 @@ def main() -> int:
     r = va.validate(out, "prop")
     assert any("powers of two" in e for e in r["errors"]), r["errors"]
     print("ok  rejects: non-power-of-two texture (300×256)")
+
+    # --- road kit budget (asset-repository-plan §5.2.1) -----------------------
+    b = va.BUDGETS
+    assert b["road_kit"]["max_tris"] < b["road_junction"]["max_tris"] < b["building_kit"]["max_tris"], \
+        "road pieces must stay below the building-module budget"
+    r = va.validate(ROAD, "road_kit")
+    assert r["ok"], r["errors"]
+    assert r["surfaces"] == 2 and len(r["materials"]) == 2, r
+    assert 512 * 0.99 <= r["texel_px_per_m"]["min"] and r["texel_px_per_m"]["max"] <= 1024 * 1.01, r["texel_px_per_m"]
+    print(f"ok  accepts the road sample: {r['visual_tris']} tris, {r['surfaces']} surfaces, "
+          f"{r['texel_px_per_m']['min']}-{r['texel_px_per_m']['max']} px/m")
+
+    def road_mesh(d: dict) -> dict:
+        return d["meshes"][next(n["mesh"] for n in d["nodes"] if "mesh" in n)]
+
+    def extra_surface(d):
+        m = road_mesh(d)
+        m["primitives"].append(dict(m["primitives"][1]))
+    expect(extra_surface, "road_kit", "surfaces 3 > 2", ROAD)
+
+    def road_tris_over(d):
+        acc = road_mesh(d)["primitives"][0]["indices"]
+        d["accessors"][acc]["count"] = 3 * 1100
+    expect(road_tris_over, "road_kit", "LOD0 triangles", ROAD)
+
+    def stretched(d):
+        next(n for n in d["nodes"] if "mesh" in n)["scale"] = [2.0, 2.0, 2.0]   # 4× area → 256 px/m
+    expect(stretched, "road_kit", "< 512 px/m", ROAD)
+
+    def too_dense(d):
+        next(n for n in d["nodes"] if "mesh" in n)["scale"] = [0.25, 0.25, 0.25]  # → 2048 px/m
+    expect(too_dense, "road_kit", "> 1024 px/m", ROAD)
+
+    def no_uv(d):
+        for p in road_mesh(d)["primitives"]:
+            p["attributes"].pop("TEXCOORD_0", None)
+    expect(no_uv, "road_kit", "no TEXCOORD_0", ROAD)
+
+    def embedded(d):
+        d["images"] = [{"name": "T_road_nh2lane_albedo", "uri": "T_road_nh2lane_albedo.png"}]
+    expect(embedded, "road_kit", "shared road material library", ROAD)
+
+    def three_materials(d):
+        d["materials"].append({"name": "M_kerb_yellow"})
+        m = road_mesh(d)
+        m["primitives"][1] = dict(m["primitives"][1], material=len(d["materials"]) - 1)
+        m["primitives"].append(dict(m["primitives"][0], material=1))
+    expect(three_materials, "road_kit", "materials 3 > 2", ROAD)
     print("test_validate_asset: all passed")
     return 0
 

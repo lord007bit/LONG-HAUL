@@ -59,6 +59,8 @@ func _initialize() -> void:
 			_queue.append(_job(&"accel_brake", model, vehicle, &"asphalt_wet", 0, -1.0))
 		_queue.append(_job(&"grade6", model, &"validation_28t", &"asphalt_dry", 0, -1.0))
 		_queue.append(_job(&"grade6", model, &"validation_28t_empty", &"asphalt_dry", 0, 0.0))
+	# D-16: the chosen custom model with ABS on wet (VehicleBody3D has no ABS hook).
+	_queue.append(_job(&"accel_brake", &"custom_rigid", &"validation_28t_abs", &"asphalt_wet", 0, -1.0))
 	physics_frame.connect(_on_physics)
 
 
@@ -72,6 +74,10 @@ func _spec_for(job: Dictionary) -> TruckSpec:
 			return TruckSpec.validation_28t()
 		&"validation_28t_empty":
 			return TruckSpec.validation_28t(0.0)
+		&"validation_28t_abs":
+			var abs_spec: TruckSpec = TruckSpec.validation_28t()
+			abs_spec.has_abs = true
+			return abs_spec
 		_:
 			return TruckSpec.sahyadri_lp1109(3000.0)
 
@@ -248,6 +254,10 @@ func _finish() -> void:
 			if k.contains("/%s/" % model) and results[k] is Dictionary and (results[k] as Dictionary).has("script_us_p95"):
 				worst = maxi(worst, int((results[k] as Dictionary)["script_us_p95"]))
 		verdicts["%s/tick_cost_p95_le_1ms" % model] = "%s (%d µs)" % [_verdict(worst <= TICK_BUDGET_US), worst]
+	var wet_abs: float = float((results.get("accel_brake/custom_rigid/validation_28t_abs/asphalt_wet/run0", {}) as Dictionary).get("brake_dist_m", -1.0))
+	var wet_locked: float = float((results.get("accel_brake/custom_rigid/validation_28t/asphalt_wet/run0", {}) as Dictionary).get("brake_dist_m", -1.0))
+	var dry_c: float = float((results.get("accel_brake/custom_rigid/validation_28t/asphalt_dry/run0", {}) as Dictionary).get("brake_dist_m", -1.0))
+	verdicts["custom_rigid/abs_wet_shorter_than_locked_longer_than_dry"] = "%s (%.1f m)" % [_verdict(wet_abs > dry_c and wet_abs < wet_locked * 0.95), wet_abs]
 	results["verdicts"] = verdicts
 	results["engine"] = Engine.get_version_info()["string"]
 	results["physics_engine"] = ProjectSettings.get_setting("physics/3d/physics_engine")

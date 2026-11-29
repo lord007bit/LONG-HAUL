@@ -36,22 +36,29 @@ IMG_RE = re.compile(r"^T_[a-z0-9]+(_[a-z0-9]+)*_(albedo|normal|orm|emission|mask
 
 # §5.2 Recommended tier. max_tris = upper bound of the LOD0 range; materials
 # from the §5.3 naming rules (≤ 4 per hero part, ≤ 2 per kit piece).
-# road_kit is not in the §5.2 table; it uses the building-kit module budget
-# (assumption, flagged in the Stage 1 report).
+# Road kit budgets (asset-repository-plan §5.2.1, user-directed 2026-11-29):
+# far below the 8k building module, ≤ 2 shared materials, ≤ 2 surfaces
+# (one merged mesh, one surface per material = 2 draw calls per instance),
+# no unique textures, UVs giving 512-1024 px/m against the shared 2048 px
+# tiling/trim sets.
 BUDGETS: dict[str, dict] = {
     "truck_exterior": {"max_tris": 150_000, "max_materials": 4, "max_tex": 2048},
     "truck_interior": {"max_tris": 120_000, "max_materials": 4, "max_tex": 2048},
     "body":           {"max_tris": 40_000,  "max_materials": 4, "max_tex": 2048},
     "traffic":        {"max_tris": 25_000,  "max_materials": 2, "max_tex": 1024},
     "building_kit":   {"max_tris": 8_000,   "max_materials": 2, "max_tex": 1024},
-    "road_kit":       {"max_tris": 8_000,   "max_materials": 2, "max_tex": 1024},
+    "road_kit":       {"max_tris": 1_000,   "max_materials": 2, "max_tex": 2048, "max_surfaces": 2,
+                       "shared_textures_only": True, "texel_px_per_m": (512.0, 1024.0), "texel_ref_px": 2048},
+    "road_junction":  {"max_tris": 3_000,   "max_materials": 2, "max_tex": 2048, "max_surfaces": 2,
+                       "shared_textures_only": True, "texel_px_per_m": (512.0, 1024.0), "texel_ref_px": 2048},
     "prop":           {"max_tris": 5_000,   "max_materials": 2, "max_tex": 1024},
     "vegetation":     {"max_tris": 15_000,  "max_materials": 2, "max_tex": 1024},
 }
 # Directory name under game/Assets → category (for --all).
 DIR_CATEGORY = {"Trucks": "truck_exterior", "Bodies": "body", "Traffic": "traffic",
-                "Buildings": "building_kit", "Roads": "road_kit", "Props": "prop",
-                "Probes": "prop", "Vegetation": "vegetation"}
+                "Buildings": "building_kit", "Roads": "road_kit", "RoadJunctions": "road_junction",
+                "Props": "prop", "Probes": "prop", "Vegetation": "vegetation"}
+TEXEL_TOLERANCE = 0.01          # 1 % slack on the texel-density band
 CONVEX_VERTEX_WARN = 256        # guideline for convex collision hulls
 COLLISION_SHAPES_WARN = 16
 MAX_SURFACES_WARN = 8           # draw calls per instance
@@ -97,6 +104,41 @@ def image_size(blob: bytes) -> tuple[int, int] | None:
     return None
 
 
+COMPONENT = {5120: ("b", 1), 5121: ("B", 1), 5122: ("h", 2), 5123: ("H", 2), 5125: ("I", 4), 5126: ("f", 4)}
+TYPE_N = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4}
+
+
+def read_accessor(doc: dict, binchunk: bytes, index: int) -> list[tuple]:
+    """Decodes a glTF accessor from the BIN chunk (no sparse accessors)."""
+    acc = doc["accessors"][index]
+    fmt, size = COMPONENT[acc["componentType"]]
+    n = TYPE_N[acc["type"]]
+    bv = doc["bufferViews"][acc["bufferView"]]
+    base = bv.get("byteOffset", 0) + acc.get("byteOffset", 0)
+    stride = bv.get("byteStride", size * n)
+    return [struct.unpack_from("<" + fmt * n, binchunk, base + i * stride) for i in range(acc["count"])]
+
+
+def texel_densities(doc: dict, binchunk: bytes, prim: dict, scale: tuple, ref_px: int) -> list[tuple[float, float]]:
+    """(px per metre, world area m²) for each triangle of a primitive, for a
+    texture of ref_px pixels mapped to one UV unit: ref_px · sqrt(A_uv / A_world)."""
+    pos = read_accessor(doc, binchunk, prim["attributes"]["POSITION"])
+    uv = read_accessor(doc, binchunk, prim["attributes"]["TEXCOORD_0"])
+    pos = [(p[0] * scale[0], p[1] * scale[1], p[2] * scale[2]) for p in pos]
+    idx = [i[0] for i in read_accessor(doc, binchunk, prim["indices"])] if "indices" in prim else list(range(len(pos)))
+    out: list[tuple[float, float]] = []
+    for t in range(0, len(idx) - 2, 3):
+        a, b, c = idx[t], idx[t + 1], idx[t + 2]
+        e1 = [pos[b][k] - pos[a][k] for k in range(3)]
+        e2 = [pos[c][k] - pos[a][k] for k in range(3)]
+        cx = (e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0])
+        aw = 0.5 * (cx[0] ** 2 + cx[1] ** 2 + cx[2] ** 2) ** 0.5
+        au = 0.5 * abs((uv[b][0] - uv[a][0]) * (uv[c][1] - uv[a][1]) - (uv[c][0] - uv[a][0]) * (uv[b][1] - uv[a][1]))
+        if aw > 1e-6:
+            out.append((ref_px * (au / aw) ** 0.5, aw))
+    return out
+
+
 def pow2(n: int) -> bool:
     return n > 0 and (n & (n - 1)) == 0
 
@@ -111,7 +153,10 @@ def validate(path: Path, category: str) -> dict:
     materials = doc.get("materials", [])
     report: dict = {"file": str(path), "category": category, "generator": doc.get("asset", {}).get("generator", ""),
                     "nodes": {}, "visual_tris": 0, "materials": [], "surfaces": 0, "textures": [],
-                    "collision": {"shapes": 0, "max_vertices": 0}, "vram_bytes_estimate": 0}
+                    "collision": {"shapes": 0, "max_vertices": 0}, "vram_bytes_estimate": 0,
+                "texel_px_per_m": None}
+    texel_tris: list[tuple[float, float]] = []
+    missing_uv: list[str] = []
     if doc.get("asset", {}).get("version") != "2.0":
         errors.append("asset.version must be 2.0")
 
@@ -152,6 +197,15 @@ def validate(path: Path, category: str) -> dict:
                 for p in mesh.get("primitives", []):
                     if "material" in p:
                         used_mats.add(p["material"])
+                    if "texel_px_per_m" in budget:
+                        if "TEXCOORD_0" not in p.get("attributes", {}):
+                            missing_uv.append(name)
+                        else:
+                            try:
+                                texel_tris.extend(texel_densities(doc, binchunk, p, tuple(node.get("scale", (1.0, 1.0, 1.0))),
+                                                                  budget["texel_ref_px"]))
+                            except (struct.error, KeyError, IndexError) as e:
+                                errors.append(f"node '{name}': geometry/UV accessors unreadable ({e})")
             if hint in COLLISION:
                 report["collision"]["shapes"] += 1
                 report["collision"]["max_vertices"] = max(report["collision"]["max_vertices"], verts)
@@ -191,6 +245,28 @@ def validate(path: Path, category: str) -> dict:
         errors.append(f"LOD0 triangles {report['visual_tris']} > {budget['max_tris']} ({category}, §5.2)")
     if len(report["materials"]) > budget["max_materials"]:
         errors.append(f"materials {len(report['materials'])} > {budget['max_materials']} ({category})")
+    if "max_surfaces" in budget and report["surfaces"] > budget["max_surfaces"]:
+        errors.append(f"surfaces {report['surfaces']} > {budget['max_surfaces']} ({category}: merge into one mesh, "
+                      f"one surface per material)")
+    if budget.get("shared_textures_only") and doc.get("images"):
+        errors.append(f"{len(doc['images'])} embedded image(s): {category} pieces use the shared road material "
+                      f"library (game/Assets/Materials), not per-piece textures")
+    if "texel_px_per_m" in budget:
+        lo, hi = budget["texel_px_per_m"]
+        for n in sorted(set(missing_uv)):
+            errors.append(f"node '{n}': no TEXCOORD_0; {category} pieces must be UV-mapped for the shared tiling sets")
+        if texel_tris:
+            dens = [d for d, _ in texel_tris]
+            area = sum(a for _, a in texel_tris)
+            report["texel_px_per_m"] = {"min": round(min(dens), 1), "max": round(max(dens), 1),
+                                        "area_mean": round(sum(d * a for d, a in texel_tris) / area, 1),
+                                        "ref_px": budget["texel_ref_px"]}
+            if min(dens) < lo * (1 - TEXEL_TOLERANCE):
+                errors.append(f"texel density {min(dens):.0f} px/m < {lo:.0f} px/m at {budget['texel_ref_px']} px "
+                              f"({category}: blurry at cab/chase camera distance)")
+            if max(dens) > hi * (1 + TEXEL_TOLERANCE):
+                errors.append(f"texel density {max(dens):.0f} px/m > {hi:.0f} px/m at {budget['texel_ref_px']} px "
+                              f"({category}: texture detail wasted, visible tiling)")
     if report["surfaces"] > MAX_SURFACES_WARN:
         warnings.append(f"{report['surfaces']} surfaces (draw calls per instance) > {MAX_SURFACES_WARN}")
     if report["collision"]["shapes"] > COLLISION_SHAPES_WARN:

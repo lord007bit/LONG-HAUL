@@ -20,6 +20,13 @@ var tyre: TyreModel
 var brake_torque_per_wheel_nm: float
 var driven_axle_load_share: float     # fraction of weight on driven axle(s)
 var tandem_spacing_m: float = 1.35    # between rear axles of a tandem (cal)
+## Anti-lock brakes. Without ABS a wheel whose brake demand exceeds peak grip
+## locks and slides at TyreModel.sliding_mu (D-16). The Stage 1 prototype
+## trucks are non-ABS; ABS is a per-truck option for later stages.
+var has_abs: bool = false
+## Mean braking friction an ABS holds, as a fraction of peak (cal): the
+## controller cycles just below the peak slip.
+const ABS_EFFICIENCY: float = 0.95
 
 ## Suspension sizing: every wheel-end sags STATIC_SAG_M under its static load,
 ## damped at SUSPENSION_ZETA of critical (cal). Keeps the body level for any
@@ -102,6 +109,7 @@ static func sahyadri_lp1109(payload_kg_value: float = 0.0) -> TruckSpec:
 	s.gearbox = GearboxModel.new(PackedFloat32Array([7.2, 4.1, 2.4, 1.5, 1.0]), 6.8, 5.29, 0.88)
 	s.tyre = TyreModel.new()
 	s.tyre.load_nominal_n = 22000.0
+	s.tyre.wet_grip_factor = TyreModel.TRUCK_WET_GRIP_FACTOR
 	s.brake_torque_per_wheel_nm = 6500.0
 	s.driven_axle_load_share = 0.62
 	return s
@@ -129,6 +137,7 @@ static func validation_28t(payload_kg_value: float = 18500.0) -> TruckSpec:
 	s.gearbox = GearboxModel.new(PackedFloat32Array([9.0, 6.5, 4.8, 3.5, 2.6, 1.9, 1.38, 1.0]), 8.5, 4.9, 0.85)
 	s.tyre = TyreModel.new()
 	s.tyre.load_nominal_n = 35000.0
+	s.tyre.wet_grip_factor = TyreModel.TRUCK_WET_GRIP_FACTOR
 	s.brake_torque_per_wheel_nm = 12000.0
 	s.driven_axle_load_share = 0.70
 	return s

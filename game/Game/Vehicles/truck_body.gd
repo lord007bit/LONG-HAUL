@@ -187,6 +187,11 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 		var drive_t: float = axle_torque / driven_n if w["driven"] else 0.0
 		var pedal: float = 1.0 if (controls.handbrake and not w["front"]) else controls.brake
 		var brake_t: float = brakes[i].torque(pedal)
+		if spec.has_abs:
+			# Ideal ABS (D-16): cap brake torque just below the torque that
+			# would take the tyre past peak grip, so the wheel never locks.
+			var peak_t: float = spec.tyre.effective_mu(w["load"], w["surface"]) * float(w["load"]) * spec.wheel_radius_m
+			brake_t = minf(brake_t, peak_t * TruckSpec.ABS_EFFICIENCY)
 		var fx_acc: float = 0.0
 		var fy_acc: float = 0.0
 		var omega: float = w["omega"]

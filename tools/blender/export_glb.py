@@ -156,21 +156,67 @@ def build_truck_greybox() -> None:
 
 def build_road_straight() -> None:
     """Road kit piece: 20 m straight, two-lane national highway cross-section
-    (7.0 m carriageway + 1.5 m paved shoulders), left-hand-traffic centre line.
-    The deck carries a Blender custom property 'surface' for the tyre model."""
+    (7.0 m carriageway + 1.5 m paved shoulders, 2.5 % crown camber),
+    left-hand-traffic dashed centre line (3 m dash / 2 m gap) and edge lines.
+
+    Built to the road_kit budget (asset-repository-plan §5.2.1): ONE merged
+    mesh whose deck top is a cross-section strip; the markings are coplanar
+    face columns with the paint material (no z-fighting, no bumps), so the
+    piece has 2 materials = 2 surfaces = 2 draw calls. Deck-edge skirts hide
+    terrain seams. Planar UVs at 4 m per UV unit give 512 px/m with the shared
+    2048 px tiling/trim sets. The deck carries a Blender custom property
+    'surface' for the tyre model; -col adds the trimesh collider."""
+    import bmesh  # type: ignore
     bpy.ops.wm.read_factory_settings(use_empty=True)
     asphalt = _mat("M_asphalt_worn", (0.23, 0.25, 0.27))
     paint = _mat("M_paint_white", (0.95, 0.95, 0.95))
-    d = _cube("road_nh2lane_straight20_deck-col", (10.0, 20.0, 0.3), (0, 0, -0.15), asphalt)
+    half, line, edge_x, camber, skirt = 5.0, 0.15, 3.5, 0.025, 0.3
+    # Cross-section breaks (Blender X = across the road, Y = along, Z = up).
+    xs = [-half, -edge_x - line / 2, -edge_x + line / 2, -line / 2, line / 2, edge_x - line / 2, edge_x + line / 2, half]
+    paint_cols = {1, 5}                      # edge lines: paint on every ring interval
+    centre_col = 3                           # centre line: paint on dash intervals only
+    ys = [-10.0, -9.0, -6.0, -4.0, -1.0, 1.0, 4.0, 6.0, 9.0, 10.0]
+    dashes = [(-9.0, -6.0), (-4.0, -1.0), (1.0, 4.0), (6.0, 9.0)]
+    uv_m = 4.0                               # metres per UV unit
+
+    def z_of(x: float) -> float:
+        return -camber * abs(x)
+
+    me = bpy.data.meshes.new("road_nh2lane_straight20_deck_mesh")
+    me.materials.append(asphalt)
+    me.materials.append(paint)
+    bm = bmesh.new()
+    uv_layer = bm.loops.layers.uv.new("UVMap")
+    grid = [[bm.verts.new((x, y, z_of(x))) for x in xs] for y in ys]
+    bottom = [(bm.verts.new((-half, y, z_of(-half) - skirt)), bm.verts.new((half, y, z_of(half) - skirt))) for y in ys]
+
+    def face(verts, mat: int, uv_fn) -> None:
+        f = bm.faces.new(verts)
+        f.material_index = mat
+        for loop in f.loops:
+            loop[uv_layer].uv = uv_fn(loop.vert.co)
+
+    top_uv = lambda co: (co.x / uv_m, co.y / uv_m)          # noqa: E731
+    side_uv = lambda co: (co.y / uv_m, co.z / uv_m)         # noqa: E731
+    for j in range(len(ys) - 1):
+        y0, y1 = ys[j], ys[j + 1]
+        dash = any(a <= y0 and y1 <= b for a, b in dashes)
+        for i in range(len(xs) - 1):
+            mat = 1 if (i in paint_cols or (i == centre_col and dash)) else 0
+            # Counter-clockwise seen from above (+Z normal).
+            face([grid[j][i], grid[j][i + 1], grid[j + 1][i + 1], grid[j + 1][i]], mat, top_uv)
+        face([grid[j + 1][0], bottom[j + 1][0], bottom[j][0], grid[j][0]], 0, side_uv)          # left skirt (−X)
+        face([grid[j][-1], bottom[j][1], bottom[j + 1][1], grid[j + 1][-1]], 0, side_uv)        # right skirt (+X)
+    bm.normal_update()
+    bm.to_mesh(me)
+    bm.free()
+    d = bpy.data.objects.new("road_nh2lane_straight20_deck-col", me)
+    bpy.context.scene.collection.objects.link(d)
     d["surface"] = "asphalt_dry"
-    for i in range(4):
-        _cube(f"road_nh2lane_straight20_centreline{i}", (0.15, 3.0, 0.01), (0, -7.5 + i * 5.0, 0.005), paint)
-    for side, x in (("l", -3.5), ("r", 3.5)):
-        _cube(f"road_nh2lane_straight20_edgeline_{side}", (0.15, 20.0, 0.01), (x, 0, 0.005), paint)
 
 
 SAMPLES = {"milestone": (build_milestone, 5000, 2), "truck_greybox": (build_truck_greybox, 150000, 4),
-           "road_straight": (build_road_straight, 8000, 2)}
+           "road_straight": (build_road_straight, 1000, 2)}
 
 
 def main() -> int:
