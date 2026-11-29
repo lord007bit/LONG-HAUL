@@ -58,6 +58,14 @@ func archive(c: Contract) -> void:
 		history.pop_front()
 
 
+## A settled contract from the recent history (null if gone).
+func find_archived(id: StringName) -> Contract:
+	for c: Contract in history:
+		if c.id == id:
+			return c
+	return null
+
+
 ## (Re)fills the board at `place` for today: drops expired offers, then
 ## generates new ones up to the board size. Deterministic ("contracts").
 func refresh_board(world: SimWorld, place: StringName) -> int:

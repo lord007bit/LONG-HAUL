@@ -26,6 +26,12 @@ static func ensure_career() -> SimWorld:
 	return SimHost.world
 
 
+## Where the active truck stands (the open world spawns there).
+static func truck_place() -> StringName:
+	var t: FleetTruck = SimHost.world.fleet.active() if SimHost.has_world() else null
+	return t.location if t != null and t.location != &"" else &"dharashiv"
+
+
 ## [key, args] for a fleet sim event, or [] if it has no toast.
 static func toast_for(e: SimEvent) -> Array:
 	if not TOASTS.has(e.type):

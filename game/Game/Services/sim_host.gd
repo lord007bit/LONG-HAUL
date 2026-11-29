@@ -85,6 +85,21 @@ func execute_timed(cmd: SimCommand) -> SimResult:
 	return r
 
 
+## Hands a contract to the autopilot (skip-the-drive): runs the whole trip
+## in the Sim (empty leg, pickup, loaded legs, fuel, tolls, rests, delivery)
+## and re-emits its events. Returns the ContractAutopilot summary.
+func autopilot(contract_id: StringName) -> Dictionary:
+	if world == null:
+		command_failed.emit(&"ERR_NO_ACTIVE_CAREER", {})
+		return {"ok": false}
+	var s: Dictionary = ContractAutopilot.run(world, contract_id)
+	for e: SimEvent in s.get("events", []):
+		sim_event.emit(e)
+	if not bool(s.get("ok", false)):
+		command_failed.emit(StringName(s.get("error", "ERR_CON_AUTOPILOT_FAILED")), s.get("error_args", {}))
+	return s
+
+
 func _process(delta: float) -> void:
 	if world == null or paused:
 		return

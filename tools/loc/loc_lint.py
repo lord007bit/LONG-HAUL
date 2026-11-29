@@ -65,6 +65,7 @@ DYNAMIC = {
     "CON_VCLASS_": [v["id"].upper() for v in _career("economy.json")["vehicle_classes"]],  # ContractViews.detail
     "RES_BONUS_": ["NIGHT", "RAIN", "GHAT", "ZERO_DAMAGE", "EARLY", "REPEAT", "FIRST_CUSTOMER"],  # ContractViews.result (RpgRules.delivery_xp parts)
     "CON_ROUTE_": ["FASTEST", "SHORTEST"],  # ContractViews.detail (DriveAids.planner_modes)
+    "PRF_FATIGUE_": ["OK", "WARN", "SEVERE", "MICROSLEEP"],  # ProfileScreen (RpgRules.fatigue_level)
     "HUD_SURFACE_": ["ASPHALT_DRY", "CONCRETE_DRY", "ASPHALT_WORN", "ASPHALT_WET", "GRAVEL", "EARTH_DRY", "MUD", "OIL"],  # TyreModel.SURFACE_MU
 }
 

@@ -1,0 +1,243 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://UI/Screens/profile_screen.gd" id="1"]
+[ext_resource type="PackedScene" path="res://UI/Components/Base/loc_label.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://UI/Components/Base/loc_button.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://UI/Components/Rpg/xp_bar.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://UI/Components/Data/status_badge.tscn" id="5"]
+
+[node name="ProfileScreen" type="MarginContainer" node_paths=PackedStringArray("xp_bar", "points_label", "summary_rows", "fatigue_badge", "rest_flow", "background_card", "background_flow", "attr_list", "attr_commit", "stats_rows", "spec_list", "achievement_flow")]
+script = ExtResource("1")
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"ScreenMargin"
+xp_bar = NodePath("BodyScroll/Root/Top/LevelCard/VBox/Xp")
+points_label = NodePath("BodyScroll/Root/Top/LevelCard/VBox/Points")
+summary_rows = NodePath("BodyScroll/Root/Top/LevelCard/VBox/Rows")
+fatigue_badge = NodePath("BodyScroll/Root/Top/FatigueCard/VBox/Badge")
+rest_flow = NodePath("BodyScroll/Root/Top/FatigueCard/VBox/Rests")
+background_card = NodePath("BodyScroll/Root/BackgroundCard")
+background_flow = NodePath("BodyScroll/Root/BackgroundCard/VBox/Flow")
+attr_list = NodePath("BodyScroll/Root/Mid/AttrCard/VBox/List")
+attr_commit = NodePath("BodyScroll/Root/Mid/AttrCard/VBox/Commit")
+stats_rows = NodePath("BodyScroll/Root/Mid/StatsCard/VBox/Rows")
+spec_list = NodePath("BodyScroll/Root/SpecCard/VBox/List")
+achievement_flow = NodePath("BodyScroll/Root/AchCard/VBox/Flow")
+
+[node name="BodyScroll" type="ScrollContainer" parent="."]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+vertical_scroll_mode = 1
+
+[node name="Root" type="VBoxContainer" parent="BodyScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 12
+
+[node name="Head" type="HFlowContainer" parent="BodyScroll/Root"]
+layout_mode = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+
+[node name="Title" parent="BodyScroll/Root/Head" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelTitle"
+key = &"PRF_TITLE"
+
+[node name="Skills" parent="BodyScroll/Root/Head" instance=ExtResource("3")]
+layout_mode = 2
+theme_type_variation = &"ButtonSecondary"
+key = &"JOB_ACTION_SKILLS"
+
+[node name="Jobs" parent="BodyScroll/Root/Head" instance=ExtResource("3")]
+layout_mode = 2
+theme_type_variation = &"ButtonSecondary"
+key = &"PRF_ACTION_JOBS"
+
+[node name="Back" parent="BodyScroll/Root/Head" instance=ExtResource("3")]
+layout_mode = 2
+theme_type_variation = &"ButtonSecondary"
+key = &"UI_COMMON_BACK"
+
+[node name="Top" type="HFlowContainer" parent="BodyScroll/Root"]
+layout_mode = 2
+theme_override_constants/h_separation = 12
+theme_override_constants/v_separation = 12
+
+[node name="LevelCard" type="PanelContainer" parent="BodyScroll/Root/Top"]
+layout_mode = 2
+theme_type_variation = &"PanelCard"
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(320, 0)
+
+[node name="VBox" type="VBoxContainer" parent="BodyScroll/Root/Top/LevelCard"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Caption" parent="BodyScroll/Root/Top/LevelCard/VBox" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelHeading"
+key = &"PRF_LEVEL_HEADING"
+
+[node name="Xp" parent="BodyScroll/Root/Top/LevelCard/VBox" instance=ExtResource("4")]
+layout_mode = 2
+
+[node name="Points" parent="BodyScroll/Root/Top/LevelCard/VBox" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelCaption"
+autowrap_mode = 3
+size_flags_horizontal = 3
+
+[node name="Rows" type="VBoxContainer" parent="BodyScroll/Root/Top/LevelCard/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="FatigueCard" type="PanelContainer" parent="BodyScroll/Root/Top"]
+layout_mode = 2
+theme_type_variation = &"PanelCard"
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(320, 0)
+
+[node name="VBox" type="VBoxContainer" parent="BodyScroll/Root/Top/FatigueCard"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Caption" parent="BodyScroll/Root/Top/FatigueCard/VBox" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelHeading"
+key = &"PRF_FATIGUE_HEADING"
+
+[node name="Badge" parent="BodyScroll/Root/Top/FatigueCard/VBox" instance=ExtResource("5")]
+layout_mode = 2
+
+[node name="Hint" parent="BodyScroll/Root/Top/FatigueCard/VBox" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelCaption"
+key = &"PRF_REST_HINT"
+autowrap_mode = 3
+size_flags_horizontal = 3
+
+[node name="Rests" type="HFlowContainer" parent="BodyScroll/Root/Top/FatigueCard/VBox"]
+layout_mode = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+
+[node name="BackgroundCard" type="PanelContainer" parent="BodyScroll/Root"]
+layout_mode = 2
+theme_type_variation = &"PanelCard"
+
+[node name="VBox" type="VBoxContainer" parent="BodyScroll/Root/BackgroundCard"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Caption" parent="BodyScroll/Root/BackgroundCard/VBox" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelHeading"
+key = &"PRF_BACKGROUND_HEADING"
+
+[node name="Hint" parent="BodyScroll/Root/BackgroundCard/VBox" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelCaption"
+key = &"PRF_BACKGROUND_HINT"
+autowrap_mode = 3
+size_flags_horizontal = 3
+
+[node name="Flow" type="HFlowContainer" parent="BodyScroll/Root/BackgroundCard/VBox"]
+layout_mode = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+
+[node name="Mid" type="HFlowContainer" parent="BodyScroll/Root"]
+layout_mode = 2
+theme_override_constants/h_separation = 12
+theme_override_constants/v_separation = 12
+
+[node name="AttrCard" type="PanelContainer" parent="BodyScroll/Root/Mid"]
+layout_mode = 2
+theme_type_variation = &"PanelCard"
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(320, 0)
+
+[node name="VBox" type="VBoxContainer" parent="BodyScroll/Root/Mid/AttrCard"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Caption" parent="BodyScroll/Root/Mid/AttrCard/VBox" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelHeading"
+key = &"PRF_ATTRIBUTES_HEADING"
+
+[node name="List" type="VBoxContainer" parent="BodyScroll/Root/Mid/AttrCard/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Commit" parent="BodyScroll/Root/Mid/AttrCard/VBox" instance=ExtResource("3")]
+layout_mode = 2
+theme_type_variation = &"ButtonPrimary"
+key = &"PRF_ACTION_COMMIT"
+
+[node name="StatsCard" type="PanelContainer" parent="BodyScroll/Root/Mid"]
+layout_mode = 2
+theme_type_variation = &"PanelCard"
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(320, 0)
+
+[node name="VBox" type="VBoxContainer" parent="BodyScroll/Root/Mid/StatsCard"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Caption" parent="BodyScroll/Root/Mid/StatsCard/VBox" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelHeading"
+key = &"PRF_STATS_HEADING"
+
+[node name="Rows" type="VBoxContainer" parent="BodyScroll/Root/Mid/StatsCard/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="SpecCard" type="PanelContainer" parent="BodyScroll/Root"]
+layout_mode = 2
+theme_type_variation = &"PanelCard"
+
+[node name="VBox" type="VBoxContainer" parent="BodyScroll/Root/SpecCard"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Caption" parent="BodyScroll/Root/SpecCard/VBox" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelHeading"
+key = &"PRF_SPEC_HEADING"
+
+[node name="List" type="VBoxContainer" parent="BodyScroll/Root/SpecCard/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="AchCard" type="PanelContainer" parent="BodyScroll/Root"]
+layout_mode = 2
+theme_type_variation = &"PanelCard"
+
+[node name="VBox" type="VBoxContainer" parent="BodyScroll/Root/AchCard"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Caption" parent="BodyScroll/Root/AchCard/VBox" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelHeading"
+key = &"PRF_ACHIEVEMENTS_HEADING"
+
+[node name="Flow" type="HFlowContainer" parent="BodyScroll/Root/AchCard/VBox"]
+layout_mode = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+
+[connection signal="pressed" from="BodyScroll/Root/Head/Skills" to="." method="_on_skills_pressed"]
+[connection signal="pressed" from="BodyScroll/Root/Head/Jobs" to="." method="_on_jobs_pressed"]
+[connection signal="pressed" from="BodyScroll/Root/Head/Back" to="." method="_on_back_pressed"]
+[connection signal="pressed" from="BodyScroll/Root/Mid/AttrCard/VBox/Commit" to="." method="_on_commit_pressed"]

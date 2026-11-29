@@ -7,7 +7,7 @@
 [ext_resource type="PackedScene" path="res://UI/Components/Data/status_badge.tscn" id="5"]
 [ext_resource type="PackedScene" path="res://UI/Components/Data/data_table.tscn" id="6"]
 
-[node name="WorkshopScreen" type="MarginContainer" node_paths=PackedStringArray("cash_label", "garage_button", "back_button", "truck_label", "tier_drop", "tier_info", "inspect_button", "report_badge", "table", "repair_button", "replace_button", "service_label", "service_button", "body_drop", "body_label", "body_button")]
+[node name="WorkshopScreen" type="MarginContainer" node_paths=PackedStringArray("cash_label", "garage_button", "back_button", "truck_label", "tier_drop", "tier_info", "inspect_button", "report_badge", "table", "repair_button", "replace_button", "service_label", "service_button", "body_drop", "body_label", "body_button", "diy_status", "diy_quote", "diy_repair_button", "diy_replace_button", "diy_service_button", "diy_inspect_button")]
 script = ExtResource("1")
 layout_mode = 3
 anchors_preset = 15
@@ -32,6 +32,12 @@ service_button = NodePath("BodyScroll/Root/Bottom/ServiceCard/VBox/Service")
 body_drop = NodePath("BodyScroll/Root/Bottom/BodyCard/VBox/Body")
 body_label = NodePath("BodyScroll/Root/Bottom/BodyCard/VBox/Quote")
 body_button = NodePath("BodyScroll/Root/Bottom/BodyCard/VBox/Change")
+diy_status = NodePath("BodyScroll/Root/Bottom/DiyCard/VBox/Body")
+diy_quote = NodePath("BodyScroll/Root/Bottom/DiyCard/VBox/Quote")
+diy_repair_button = NodePath("BodyScroll/Root/Bottom/DiyCard/VBox/Actions/Repair")
+diy_replace_button = NodePath("BodyScroll/Root/Bottom/DiyCard/VBox/Actions/Replace")
+diy_service_button = NodePath("BodyScroll/Root/Bottom/DiyCard/VBox/Actions/Service")
+diy_inspect_button = NodePath("BodyScroll/Root/Bottom/DiyCard/VBox/Actions/Inspect")
 
 [node name="BodyScroll" type="ScrollContainer" parent="."]
 layout_mode = 2
@@ -219,6 +225,38 @@ key = &"WSH_DIY_HEADING"
 layout_mode = 2
 theme_type_variation = &"LabelCaption"
 key = &"WSH_DIY_LOCKED"
+autowrap_mode = 3
+
+[node name="Quote" parent="BodyScroll/Root/Bottom/DiyCard/VBox" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelCaption"
+key = &"WSH_DIY_SELECT_HINT"
+autowrap_mode = 3
+
+[node name="Actions" type="HFlowContainer" parent="BodyScroll/Root/Bottom/DiyCard/VBox"]
+layout_mode = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+
+[node name="Repair" parent="BodyScroll/Root/Bottom/DiyCard/VBox/Actions" instance=ExtResource("3")]
+layout_mode = 2
+theme_type_variation = &"ButtonSecondary"
+key = &"WSH_ACTION_DIY_REPAIR"
+
+[node name="Replace" parent="BodyScroll/Root/Bottom/DiyCard/VBox/Actions" instance=ExtResource("3")]
+layout_mode = 2
+theme_type_variation = &"ButtonSecondary"
+key = &"WSH_ACTION_DIY_REPLACE"
+
+[node name="Service" parent="BodyScroll/Root/Bottom/DiyCard/VBox/Actions" instance=ExtResource("3")]
+layout_mode = 2
+theme_type_variation = &"ButtonSecondary"
+key = &"WSH_ACTION_DIY_SERVICE"
+
+[node name="Inspect" parent="BodyScroll/Root/Bottom/DiyCard/VBox/Actions" instance=ExtResource("3")]
+layout_mode = 2
+theme_type_variation = &"ButtonSecondary"
+key = &"WSH_ACTION_DIY_INSPECT"
 
 [connection signal="pressed" from="BodyScroll/Root/Head/Garage" to="." method="_on_garage_pressed"]
 [connection signal="pressed" from="BodyScroll/Root/Head/Back" to="." method="_on_back_pressed"]
@@ -230,3 +268,7 @@ key = &"WSH_DIY_LOCKED"
 [connection signal="pressed" from="BodyScroll/Root/Bottom/ServiceCard/VBox/Service" to="." method="_on_service_pressed"]
 [connection signal="value_changed" from="BodyScroll/Root/Bottom/BodyCard/VBox/Body" to="." method="_on_body_changed"]
 [connection signal="pressed" from="BodyScroll/Root/Bottom/BodyCard/VBox/Change" to="." method="_on_body_pressed"]
+[connection signal="pressed" from="BodyScroll/Root/Bottom/DiyCard/VBox/Actions/Repair" to="." method="_on_diy_repair_pressed"]
+[connection signal="pressed" from="BodyScroll/Root/Bottom/DiyCard/VBox/Actions/Replace" to="." method="_on_diy_replace_pressed"]
+[connection signal="pressed" from="BodyScroll/Root/Bottom/DiyCard/VBox/Actions/Service" to="." method="_on_diy_service_pressed"]
+[connection signal="pressed" from="BodyScroll/Root/Bottom/DiyCard/VBox/Actions/Inspect" to="." method="_on_diy_inspect_pressed"]

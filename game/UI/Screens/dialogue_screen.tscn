@@ -1,0 +1,116 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://UI/Screens/dialogue_screen.gd" id="1"]
+[ext_resource type="PackedScene" path="res://UI/Components/Base/loc_label.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://UI/Components/Base/loc_button.tscn" id="3"]
+
+[node name="DialogueScreen" type="MarginContainer" node_paths=PackedStringArray("dialogue_card", "speaker_label", "line_label", "choice_flow", "continue_button", "queued_label", "idle_label", "quest_list")]
+script = ExtResource("1")
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"ScreenMargin"
+dialogue_card = NodePath("BodyScroll/Root/DialogueCard")
+speaker_label = NodePath("BodyScroll/Root/DialogueCard/VBox/Speaker")
+line_label = NodePath("BodyScroll/Root/DialogueCard/VBox/Line")
+choice_flow = NodePath("BodyScroll/Root/DialogueCard/VBox/Choices")
+continue_button = NodePath("BodyScroll/Root/DialogueCard/VBox/Continue")
+queued_label = NodePath("BodyScroll/Root/DialogueCard/VBox/Queued")
+idle_label = NodePath("BodyScroll/Root/Idle")
+quest_list = NodePath("BodyScroll/Root/QuestCard/VBox/List")
+
+[node name="BodyScroll" type="ScrollContainer" parent="."]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+vertical_scroll_mode = 1
+
+[node name="Root" type="VBoxContainer" parent="BodyScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 12
+
+[node name="Head" type="HFlowContainer" parent="BodyScroll/Root"]
+layout_mode = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+
+[node name="Title" parent="BodyScroll/Root/Head" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelTitle"
+key = &"STY_TITLE"
+
+[node name="Jobs" parent="BodyScroll/Root/Head" instance=ExtResource("3")]
+layout_mode = 2
+theme_type_variation = &"ButtonSecondary"
+key = &"PRF_ACTION_JOBS"
+
+[node name="Back" parent="BodyScroll/Root/Head" instance=ExtResource("3")]
+layout_mode = 2
+theme_type_variation = &"ButtonSecondary"
+key = &"UI_COMMON_BACK"
+
+[node name="DialogueCard" type="PanelContainer" parent="BodyScroll/Root"]
+layout_mode = 2
+theme_type_variation = &"PanelCard"
+
+[node name="VBox" type="VBoxContainer" parent="BodyScroll/Root/DialogueCard"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Speaker" parent="BodyScroll/Root/DialogueCard/VBox" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelHeading"
+
+[node name="Line" parent="BodyScroll/Root/DialogueCard/VBox" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelCaption"
+autowrap_mode = 3
+size_flags_horizontal = 3
+
+[node name="Choices" type="HFlowContainer" parent="BodyScroll/Root/DialogueCard/VBox"]
+layout_mode = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+
+[node name="Continue" parent="BodyScroll/Root/DialogueCard/VBox" instance=ExtResource("3")]
+layout_mode = 2
+theme_type_variation = &"ButtonPrimary"
+key = &"STY_ACTION_CONTINUE"
+
+[node name="Queued" parent="BodyScroll/Root/DialogueCard/VBox" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelCaption"
+
+[node name="Idle" parent="BodyScroll/Root" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelCaption"
+key = &"STY_IDLE"
+autowrap_mode = 3
+size_flags_horizontal = 3
+
+[node name="QuestCard" type="PanelContainer" parent="BodyScroll/Root"]
+layout_mode = 2
+theme_type_variation = &"PanelCard"
+
+[node name="VBox" type="VBoxContainer" parent="BodyScroll/Root/QuestCard"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Caption" parent="BodyScroll/Root/QuestCard/VBox" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelHeading"
+key = &"STY_QUESTS_HEADING"
+
+[node name="List" type="VBoxContainer" parent="BodyScroll/Root/QuestCard/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[connection signal="pressed" from="BodyScroll/Root/Head/Jobs" to="." method="_on_jobs_pressed"]
+[connection signal="pressed" from="BodyScroll/Root/Head/Back" to="." method="_on_back_pressed"]
+[connection signal="pressed" from="BodyScroll/Root/DialogueCard/VBox/Continue" to="." method="_on_continue_pressed"]

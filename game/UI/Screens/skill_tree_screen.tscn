@@ -1,0 +1,157 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://UI/Screens/skill_tree_screen.gd" id="1"]
+[ext_resource type="PackedScene" path="res://UI/Components/Base/loc_label.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://UI/Components/Base/loc_button.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://UI/Components/Rpg/skill_tree_canvas.tscn" id="5"]
+[ext_resource type="PackedScene" path="res://UI/Components/Data/status_badge.tscn" id="6"]
+
+[node name="SkillTreeScreen" type="MarginContainer" node_paths=PackedStringArray("points_label", "tab_flow", "canvas", "tree_points_label", "detail_name", "detail_desc", "detail_rank", "detail_state", "detail_reason", "effect_list", "learn_button")]
+script = ExtResource("1")
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"ScreenMargin"
+points_label = NodePath("BodyScroll/Root/Head/Points")
+tab_flow = NodePath("BodyScroll/Root/Tabs")
+canvas = NodePath("BodyScroll/Root/Main/TreeCard/VBox/Canvas")
+tree_points_label = NodePath("BodyScroll/Root/Main/TreeCard/VBox/TreePoints")
+detail_name = NodePath("BodyScroll/Root/Main/DetailCard/VBox/Name")
+detail_desc = NodePath("BodyScroll/Root/Main/DetailCard/VBox/Desc")
+detail_rank = NodePath("BodyScroll/Root/Main/DetailCard/VBox/Rank")
+detail_state = NodePath("BodyScroll/Root/Main/DetailCard/VBox/State")
+detail_reason = NodePath("BodyScroll/Root/Main/DetailCard/VBox/Reason")
+effect_list = NodePath("BodyScroll/Root/Main/DetailCard/VBox/Effects")
+learn_button = NodePath("BodyScroll/Root/Main/DetailCard/VBox/Learn")
+
+[node name="BodyScroll" type="ScrollContainer" parent="."]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+vertical_scroll_mode = 1
+
+[node name="Root" type="VBoxContainer" parent="BodyScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 12
+
+[node name="Head" type="HFlowContainer" parent="BodyScroll/Root"]
+layout_mode = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+
+[node name="Title" parent="BodyScroll/Root/Head" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelTitle"
+key = &"SKL_TITLE"
+
+[node name="Points" parent="BodyScroll/Root/Head" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelCaption"
+
+[node name="Profile" parent="BodyScroll/Root/Head" instance=ExtResource("3")]
+layout_mode = 2
+theme_type_variation = &"ButtonSecondary"
+key = &"JOB_ACTION_PROFILE"
+
+[node name="Jobs" parent="BodyScroll/Root/Head" instance=ExtResource("3")]
+layout_mode = 2
+theme_type_variation = &"ButtonSecondary"
+key = &"PRF_ACTION_JOBS"
+
+[node name="Back" parent="BodyScroll/Root/Head" instance=ExtResource("3")]
+layout_mode = 2
+theme_type_variation = &"ButtonSecondary"
+key = &"UI_COMMON_BACK"
+
+[node name="Tabs" type="HFlowContainer" parent="BodyScroll/Root"]
+layout_mode = 2
+theme_override_constants/h_separation = 4
+theme_override_constants/v_separation = 4
+
+[node name="Main" type="HFlowContainer" parent="BodyScroll/Root"]
+layout_mode = 2
+theme_override_constants/h_separation = 12
+theme_override_constants/v_separation = 12
+
+[node name="TreeCard" type="PanelContainer" parent="BodyScroll/Root/Main"]
+layout_mode = 2
+theme_type_variation = &"PanelCard"
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(420, 0)
+
+[node name="VBox" type="VBoxContainer" parent="BodyScroll/Root/Main/TreeCard"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Canvas" parent="BodyScroll/Root/Main/TreeCard/VBox" instance=ExtResource("5")]
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(400, 380)
+
+[node name="TreePoints" parent="BodyScroll/Root/Main/TreeCard/VBox" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelCaption"
+
+[node name="Hint" parent="BodyScroll/Root/Main/TreeCard/VBox" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelCaption"
+key = &"SKL_CANVAS_HINT"
+autowrap_mode = 3
+size_flags_horizontal = 3
+
+[node name="DetailCard" type="PanelContainer" parent="BodyScroll/Root/Main"]
+layout_mode = 2
+theme_type_variation = &"PanelCard"
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(300, 0)
+
+[node name="VBox" type="VBoxContainer" parent="BodyScroll/Root/Main/DetailCard"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Name" parent="BodyScroll/Root/Main/DetailCard/VBox" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelHeading"
+autowrap_mode = 3
+size_flags_horizontal = 3
+
+[node name="Desc" parent="BodyScroll/Root/Main/DetailCard/VBox" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelCaption"
+autowrap_mode = 3
+size_flags_horizontal = 3
+
+[node name="Rank" parent="BodyScroll/Root/Main/DetailCard/VBox" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelCaption"
+
+[node name="State" parent="BodyScroll/Root/Main/DetailCard/VBox" instance=ExtResource("6")]
+layout_mode = 2
+
+[node name="Reason" parent="BodyScroll/Root/Main/DetailCard/VBox" instance=ExtResource("6")]
+layout_mode = 2
+
+[node name="EffectsCaption" parent="BodyScroll/Root/Main/DetailCard/VBox" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelHeading"
+key = &"SKL_EFFECTS_HEADING"
+
+[node name="Effects" type="VBoxContainer" parent="BodyScroll/Root/Main/DetailCard/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Learn" parent="BodyScroll/Root/Main/DetailCard/VBox" instance=ExtResource("3")]
+layout_mode = 2
+theme_type_variation = &"ButtonPrimary"
+key = &"SKL_ACTION_LEARN"
+
+[connection signal="pressed" from="BodyScroll/Root/Head/Profile" to="." method="_on_profile_pressed"]
+[connection signal="pressed" from="BodyScroll/Root/Head/Jobs" to="." method="_on_jobs_pressed"]
+[connection signal="pressed" from="BodyScroll/Root/Head/Back" to="." method="_on_back_pressed"]
+[connection signal="pressed" from="BodyScroll/Root/Main/DetailCard/VBox/Learn" to="." method="_on_learn_pressed"]

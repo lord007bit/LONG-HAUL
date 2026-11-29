@@ -87,6 +87,22 @@ func test_workshop_fits() -> void:
 	await _check(func() -> Control: return WorkshopScreen.create(), "Workshop")
 
 
+func test_job_board_fits() -> void:
+	await _check(func() -> Control: return JobBoardScreen.create(), "JobBoard")
+
+
+func test_profile_fits() -> void:
+	await _check(func() -> Control: return ProfileScreen.create(), "Profile")
+
+
+func test_skill_tree_fits() -> void:
+	await _check(func() -> Control: return SkillTreeScreen.create(), "SkillTree")
+
+
+func test_dialogue_fits() -> void:
+	await _check(func() -> Control: return DialogueScreen.create(), "Dialogue")
+
+
 func test_gallery_fits() -> void:
 	await _check(func() -> Control: return ComponentGallery.create(), "ComponentGallery")
 

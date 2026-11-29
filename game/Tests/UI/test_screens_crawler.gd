@@ -94,6 +94,22 @@ func test_workshop() -> void:
 	await _check_screen(func() -> Control: return WorkshopScreen.create(), "Workshop")
 
 
+func test_job_board() -> void:
+	await _check_screen(func() -> Control: return JobBoardScreen.create(), "JobBoard")
+
+
+func test_profile() -> void:
+	await _check_screen(func() -> Control: return ProfileScreen.create(), "Profile")
+
+
+func test_skill_tree() -> void:
+	await _check_screen(func() -> Control: return SkillTreeScreen.create(), "SkillTree")
+
+
+func test_dialogue() -> void:
+	await _check_screen(func() -> Control: return DialogueScreen.create(), "Dialogue")
+
+
 func test_gallery_under_pseudo_locale() -> void:
 	SettingsService.set_language("pseudo")
 	await _check_screen(func() -> Control: return ComponentGallery.create(), "ComponentGallery[pseudo]")

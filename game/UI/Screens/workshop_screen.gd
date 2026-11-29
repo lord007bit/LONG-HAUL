@@ -5,7 +5,9 @@ extends ScreenBase
 ## replace per component from itemised quotes, take a one-click full service,
 ## or change the body (body builder). Quotes are priced on what the shop
 ## *reports*: a low-tier shop can misdiagnose (vehicles-physics §5).
-## DIY repairs are skill-gated and arrive with the Mechanic tree (Stage 4).
+## DIY (Mechanic tree, Stage 4): repair / replace the selected component,
+## service or inspect yourself: parts only, your own time (the clock
+## advances), quality capped by your DIY level.
 ## Scene: workshop_screen.tscn; report rows and dropdown items are runtime.
 
 const SCENE: String = "res://UI/Screens/workshop_screen.tscn"
@@ -33,6 +35,12 @@ const COLUMNS: Array[Dictionary] = [
 @export var body_drop: Dropdown
 @export var body_label: LocLabel
 @export var body_button: LocButton
+@export var diy_status: LocLabel
+@export var diy_quote: LocLabel
+@export var diy_repair_button: LocButton
+@export var diy_replace_button: LocButton
+@export var diy_service_button: LocButton
+@export var diy_inspect_button: LocButton
 var selected_component: StringName = &""
 
 
@@ -92,7 +100,8 @@ func refresh() -> void:
 	if t.last_inspection.is_empty():
 		report_badge.set_status(StatusBadge.Status.WARN, &"WSH_NOT_INSPECTED")
 	else:
-		var tier_key: StringName = StringName(cat.workshop_tier(int(t.last_inspection["tier"]))["name_key"])
+		var it: int = int(t.last_inspection["tier"])
+		var tier_key: StringName = StringName(cat.workshop_tier(it)["name_key"]) if it > 0 else &"WSH_SHOP_DIY"
 		report_badge.set_status(StatusBadge.Status.OK, &"WSH_INSPECTED", {"day": int(t.last_inspection["day"]), "shop": tier_key})
 	var rows: Array[Dictionary] = FleetViews.workshop_rows(cat, t, tier())
 	for r: Dictionary in rows:
@@ -109,6 +118,34 @@ func refresh() -> void:
 	body_drop.set_items(bodies)
 	body_button.disabled = bodies.is_empty()
 	_update_body_cost()
+	_refresh_diy()
+
+
+func _refresh_diy() -> void:
+	var w: SimWorld = SimHost.world
+	var t: FleetTruck = truck()
+	var p: RpgProfile = w.profile
+	var unlocked: bool = p.rank(&"repair_proficiency") > 0
+	if unlocked:
+		diy_status.set_key(&"WSH_DIY_STATUS", {"level": RpgRules.diy_level(p), "quality": roundi(RpgRules.diy_quality(p) * 100.0)})
+	else:
+		diy_status.set_key(&"WSH_DIY_LOCKED")
+	var problem: Dictionary = FleetCommands.diy_problem(w, selected_component) if selected_component != &"" else {}
+	if t == null or selected_component == &"":
+		diy_quote.set_key(&"WSH_DIY_SELECT_HINT")
+	elif not problem.is_empty():
+		diy_quote.set_key(StringName(problem["key"]), problem["args"])
+	else:
+		var cat: TruckCatalog = TruckCatalog.shared()
+		var cond: float = t.condition.get_c(selected_component)
+		diy_quote.set_key(&"WSH_DIY_QUOTE", {"repair": {"money": FleetCommands.diy_quote(cat, t.model, selected_component, cond, false)},
+			"replace": {"money": FleetCommands.diy_quote(cat, t.model, selected_component, cond, true)},
+			"hours": "%.1f" % FleetCommands.diy_hours(w, cat, selected_component)})
+	var can_part: bool = t != null and selected_component != &"" and problem.is_empty() and unlocked
+	diy_repair_button.disabled = not can_part
+	diy_replace_button.disabled = not can_part
+	diy_service_button.disabled = t == null or not RpgRules.has_flag(p, "unlock_diy_service")
+	diy_inspect_button.disabled = t == null or not RpgRules.has_flag(p, "aid_engine_diag")
 
 
 func _update_body_cost() -> void:
@@ -134,6 +171,7 @@ func _on_row_selected(_source_index: int, row: Dictionary) -> void:
 	var inspected: bool = truck() != null and not truck().last_inspection.is_empty()
 	repair_button.disabled = not inspected
 	replace_button.disabled = not inspected
+	_refresh_diy()
 
 
 func _on_inspect_pressed() -> void:
@@ -154,6 +192,22 @@ func _on_service_pressed() -> void:
 
 func _on_body_pressed() -> void:
 	SimHost.execute(FleetCommands.ChangeBody.new(SimHost.world.fleet.active_truck, body_drop.selected_id()))
+
+
+func _on_diy_repair_pressed() -> void:
+	SimHost.execute_timed(FleetCommands.DiyRepair.new(SimHost.world.fleet.active_truck, selected_component, false))
+
+
+func _on_diy_replace_pressed() -> void:
+	SimHost.execute_timed(FleetCommands.DiyRepair.new(SimHost.world.fleet.active_truck, selected_component, true))
+
+
+func _on_diy_service_pressed() -> void:
+	SimHost.execute_timed(FleetCommands.DiyService.new(SimHost.world.fleet.active_truck))
+
+
+func _on_diy_inspect_pressed() -> void:
+	SimHost.execute_timed(FleetCommands.DiyInspect.new(SimHost.world.fleet.active_truck))
 
 
 func _on_garage_pressed() -> void:
