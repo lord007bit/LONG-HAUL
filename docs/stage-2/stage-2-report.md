@@ -1,6 +1,6 @@
 # Stage 2 Report — Indian Open World
 
-**Date:** 2026-11-29. **Engine:** Godot 4.7.2-stable. **Branch:** `arena/930926a0-long-haul` (PR #3).
+**Date:** 2026-11-29. **Engine:** Godot 4.7.2-stable. **Branch:** `arena/930926a0-long-haul` (PR #4; Stage 1 was merged in #3).
 **Status:** complete in the sandbox, **awaiting your approval**. Stage 3 has **not** been started.
 
 Labels follow the Stage 0 convention:
