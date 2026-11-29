@@ -1,0 +1,53 @@
+{
+  "_comment": "LONG HAUL world source (Stage 2). Hand-authored from public geographic knowledge; no OSM or DEM tracing (decision D-6 default: hand-authored macro relief). Coordinates are approximate WGS84 degrees. Heights are REAL metres above sea level; the game compresses them by elev_scale. See docs/design/world-geography.md section 2 and docs/stage-2/stage-2-report.md.",
+  "version": 1,
+  "projection": {
+    "origin_lat": 19.0,
+    "origin_lon": 75.0,
+    "m_per_deg_lat": 110574.0,
+    "m_per_deg_lon_at_origin": 105255.0,
+    "layout_scale": 20.0,
+    "elev_scale": 0.2857142857
+  },
+  "bounds_deg": {"lat_min": 15.0, "lat_max": 23.8, "lon_min": 68.6, "lon_max": 79.8},
+  "relief_grid": {"cell_m": 200.0, "sea_height_m": -40.0, "coast_height_m": 6.0},
+  "tile_size_m": 1000.0,
+  "land_polygon": [
+    [15.0, 79.8], [15.0, 73.95], [15.5, 73.78], [15.85, 73.62], [16.3, 73.42], [16.7, 73.33],
+    [16.99, 73.27], [17.5, 73.17], [18.0, 73.02], [18.5, 72.9], [18.9, 72.82], [19.3, 72.77],
+    [19.8, 72.7], [20.4, 72.82], [20.9, 72.8], [21.1, 72.62], [21.6, 72.6], [22.0, 72.55],
+    [22.3, 72.62], [22.05, 72.35], [21.75, 72.18], [21.2, 72.05], [20.9, 71.5], [20.72, 71.0],
+    [20.85, 70.4], [21.2, 69.95], [21.6, 69.6], [22.25, 68.97], [22.47, 69.07], [22.45, 69.6],
+    [22.5, 70.05], [22.85, 70.4], [23.0, 70.62], [23.08, 70.76], [23.03, 70.45], [23.02, 70.2],
+    [22.9, 69.95], [22.78, 69.72], [22.82, 69.35], [22.98, 69.0], [23.2, 68.72], [23.45, 68.6],
+    [23.8, 68.6], [23.8, 79.8]
+  ],
+  "salt_flats": [
+    {"_comment": "Little Rann of Kutch (salt flat biome, flat, near sea level)",
+     "polygon": [[23.05, 70.85], [23.2, 70.75], [23.6, 70.9], [23.75, 71.4], [23.55, 71.85], [23.15, 71.6], [23.05, 71.2]]}
+  ],
+  "relief_lines": [
+    {"_comment": "Western Ghats crest (Sahyadri escarpment top), ending near Saputara; the Tapi lowland (Navapur, Songadh) lies north of it", "height_m": 720.0, "spacing_km": 6.0,
+     "points": [[15.3, 74.05], [15.9, 73.98], [16.5, 73.86], [16.98, 73.8], [17.5, 73.72], [18.0, 73.62],
+                [18.4, 73.5], [18.75, 73.42], [19.1, 73.62], [19.4, 73.68], [19.7, 73.57], [20.1, 73.6],
+                [20.5, 73.68], [20.72, 73.72]]},
+    {"_comment": "Escarpment foot (Konkan side, about 12-18 km west of the crest)", "height_m": 110.0, "spacing_km": 6.0,
+     "points": [[15.3, 73.9], [15.9, 73.8], [16.5, 73.68], [16.99, 73.66], [17.5, 73.57], [18.0, 73.47],
+                [18.4, 73.36], [18.79, 73.3], [19.1, 73.45], [19.4, 73.47], [19.64, 73.46], [20.1, 73.42],
+                [20.5, 73.45], [20.72, 73.5]]},
+    {"_comment": "Satmala / Ajanta range edge north of the Marathwada plateau (Autram ghat)", "height_m": 640.0, "spacing_km": 8.0,
+     "points": [[20.2, 74.4], [20.25, 74.8], [20.27, 75.14], [20.3, 75.5], [20.35, 75.9], [20.4, 76.3]]},
+    {"_comment": "Khandesh / Tapi lowland north of the Satmala edge", "height_m": 300.0, "spacing_km": 8.0,
+     "points": [[20.45, 74.4], [20.45, 74.9], [20.46, 75.01], [20.55, 75.5], [20.62, 76.0], [20.66, 76.3]]},
+    {"_comment": "Kutch interior low hills", "height_m": 220.0, "spacing_km": 10.0,
+     "points": [[23.25, 69.2], [23.35, 69.6], [23.4, 70.0], [23.35, 70.3]]}
+  ],
+  "relief_anchors": [
+    {"_comment": "Extra plateau anchors where no settlement sits (real metres)"},
+    [17.0, 76.0, 520.0], [16.4, 75.2, 560.0], [16.0, 76.5, 480.0], [18.7, 77.4, 450.0], [19.4, 77.0, 480.0],
+    [19.6, 78.0, 330.0], [18.6, 78.9, 300.0], [17.6, 79.3, 280.0], [16.2, 78.8, 380.0], [15.6, 77.3, 450.0],
+    [21.6, 77.0, 450.0], [21.7, 78.2, 380.0], [21.5, 79.4, 300.0], [22.2, 75.5, 300.0], [22.8, 74.5, 250.0],
+    [23.4, 75.8, 450.0], [23.5, 77.5, 450.0], [22.8, 78.9, 420.0], [23.4, 73.6, 180.0], [22.6, 71.2, 120.0],
+    [22.0, 70.8, 140.0], [21.6, 70.4, 160.0], [21.1, 71.1, 90.0], [23.5, 72.2, 90.0], [22.9, 73.6, 120.0]
+  ]
+}

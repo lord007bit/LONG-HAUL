@@ -5,7 +5,8 @@ Checks game/Data/Localization/MasterText.csv and WorldText.csv against the
 code base:
   * file is UTF-8 without BOM; exact header; unique, well-formed keys
   * every String ID used in GDScript or set on a node in a .tscn scene
-    (&"KEY" literals + declared dynamic families) exists in the master file
+    (&"KEY" literals + declared dynamic families), or stored in the world
+    data (game/Data/World/*.json), exists in the master file
                                                   -> error
   * keys in the file but never referenced         -> warning (or --strict error)
   * no empty English text (except META_ rows); no 'hi' column in MasterText
@@ -30,6 +31,7 @@ WORLD = LOC / "WorldText.csv"
 MASTER_HEADER = ["keys", "en", "_context_note", "_speaker", "_tone", "_max_length", "_translator_note"]
 WORLD_HEADER = ["keys", "en", "hi", "_context_note", "_max_length", "_translator_note"]
 KEY_RE = re.compile(r"^[A-Z][A-Z0-9]*(_[A-Z0-9]+)+$")
+DATA_KEY_RE = re.compile(r'"((?:MAP|WORLD|SIGN)_[A-Z0-9]+(?:_[A-Z0-9]+)*)"')
 LITERAL_RE = re.compile(r'&"([A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+)"')
 PLACEHOLDER_RE = re.compile(r"\{([^{}]*)\}")
 TAG_RE = re.compile(r"\[(/?)([a-z_]+)(=[^\]]*)?\]")
@@ -45,6 +47,7 @@ DYNAMIC = {
     "SET_AUDIO_": ["MASTER", "MUSIC", "SFX"],                           # SettingsService.AUDIO_BUSES
     "SET_ACTION_": ["ACCELERATE", "BRAKE", "STEER_LEFT", "STEER_RIGHT", "SHIFT_UP", "SHIFT_DOWN", "HANDBRAKE",
                     "HORN", "CAMERA_NEXT", "RESET_VEHICLE", "TOGGLE_PERF_HUD", "PAUSE_MENU"],  # InputSetup.ACTIONS
+    "MAP_POI_DHABA_": [f"{i:02d}" for i in range(1, 17)],               # RoadsidePlanner.DHABA_NAMES
     "HUD_SURFACE_": ["ASPHALT_DRY", "CONCRETE_DRY", "ASPHALT_WORN", "ASPHALT_WET", "GRAVEL", "EARTH_DRY", "MUD", "OIL"],  # TyreModel.SURFACE_MU
 }
 
@@ -65,6 +68,11 @@ def used_keys() -> dict[str, list[str]]:
     for p in gd_files():
         for n, line in enumerate(p.read_text(encoding="utf-8").splitlines(), 1):
             for m in LITERAL_RE.finditer(line):
+                used.setdefault(m.group(1), []).append(f"{p.relative_to(ROOT)}:{n}")
+    # World data files (places, corridors, sites, road classes) store keys.
+    for p in sorted((GAME / "Data" / "World").glob("*.json")):
+        for n, line in enumerate(p.read_text(encoding="utf-8").splitlines(), 1):
+            for m in DATA_KEY_RE.finditer(line):
                 used.setdefault(m.group(1), []).append(f"{p.relative_to(ROOT)}:{n}")
     for prefix, suffixes in DYNAMIC.items():
         for s in suffixes:
