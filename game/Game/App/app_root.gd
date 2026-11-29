@@ -34,6 +34,14 @@ func make_screen(id: StringName) -> Control:
 			return DealerScreen.create()
 		&"workshop":
 			return WorkshopScreen.create()
+		&"job_board":
+			return JobBoardScreen.create()
+		&"profile":
+			return ProfileScreen.create()
+		&"skills":
+			return SkillTreeScreen.create()
+		&"dialogue":
+			return DialogueScreen.create()
 	return null
 
 
@@ -56,7 +64,7 @@ func show_screen(id: StringName, params: Dictionary = {}, push_history: bool = t
 		&"drive":
 			# Back on the road from the garage / dealer / workshop yard.
 			FleetUi.ensure_career()
-			_enter_world(OpenWorld.new())
+			_enter_world(OpenWorld.new(FleetUi.truck_place()))
 			return
 		&"verification_area":
 			# Developer entry: the Stage 1 physics test track stays reachable.
@@ -70,7 +78,7 @@ func show_screen(id: StringName, params: Dictionary = {}, push_history: bool = t
 				_on_notify(&"ERR_SAVE_NOT_FOUND", {}, StatusBadge.Status.ERROR)
 				return
 			SimHost.replace_world(w)
-			_enter_world(OpenWorld.new())
+			_enter_world(OpenWorld.new(FleetUi.truck_place()))
 			return
 	var s: Control = make_screen(id)
 	if s == null:

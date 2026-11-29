@@ -1,0 +1,261 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://UI/Screens/job_board_screen.gd" id="1"]
+[ext_resource type="PackedScene" path="res://UI/Components/Base/loc_label.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://UI/Components/Base/loc_button.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://UI/Components/Data/status_badge.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://UI/Components/Data/data_table.tscn" id="5"]
+
+[node name="JobBoardScreen" type="MarginContainer" node_paths=PackedStringArray("place_label", "cash_label", "story_badge", "talk_button", "active_list", "active_empty", "result_card", "result_title", "result_rows", "result_bonus", "offers_flow", "offers_empty", "detail_title", "detail_rows", "detail_reason", "accept_button", "negotiate_button", "compare_button", "compare_card", "compare_table")]
+script = ExtResource("1")
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"ScreenMargin"
+place_label = NodePath("BodyScroll/Root/Head/Place")
+cash_label = NodePath("BodyScroll/Root/Head/Cash")
+story_badge = NodePath("BodyScroll/Root/Story/Badge")
+talk_button = NodePath("BodyScroll/Root/Story/Talk")
+active_list = NodePath("BodyScroll/Root/ActiveCard/VBox/List")
+active_empty = NodePath("BodyScroll/Root/ActiveCard/VBox/Empty")
+result_card = NodePath("BodyScroll/Root/ResultCard")
+result_title = NodePath("BodyScroll/Root/ResultCard/VBox/Title")
+result_rows = NodePath("BodyScroll/Root/ResultCard/VBox/Rows")
+result_bonus = NodePath("BodyScroll/Root/ResultCard/VBox/Bonus")
+offers_flow = NodePath("BodyScroll/Root/Main/OffersCard/VBox/Flow")
+offers_empty = NodePath("BodyScroll/Root/Main/OffersCard/VBox/Empty")
+detail_title = NodePath("BodyScroll/Root/Main/DetailCard/VBox/Title")
+detail_rows = NodePath("BodyScroll/Root/Main/DetailCard/VBox/Rows")
+detail_reason = NodePath("BodyScroll/Root/Main/DetailCard/VBox/Reason")
+accept_button = NodePath("BodyScroll/Root/Main/DetailCard/VBox/Actions/Accept")
+negotiate_button = NodePath("BodyScroll/Root/Main/DetailCard/VBox/Actions/Negotiate")
+compare_button = NodePath("BodyScroll/Root/Main/DetailCard/VBox/Actions/Compare")
+compare_card = NodePath("BodyScroll/Root/CompareCard")
+compare_table = NodePath("BodyScroll/Root/CompareCard/VBox/Table")
+
+[node name="BodyScroll" type="ScrollContainer" parent="."]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+vertical_scroll_mode = 1
+
+[node name="Root" type="VBoxContainer" parent="BodyScroll"]
+layout_mode = 2
+theme_override_constants/separation = 12
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="Head" type="HFlowContainer" parent="BodyScroll/Root"]
+layout_mode = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+
+[node name="Title" parent="BodyScroll/Root/Head" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelTitle"
+key = &"JOB_TITLE"
+
+[node name="Place" parent="BodyScroll/Root/Head" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelCaption"
+
+[node name="Cash" parent="BodyScroll/Root/Head" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelCaption"
+
+[node name="Profile" parent="BodyScroll/Root/Head" instance=ExtResource("3")]
+layout_mode = 2
+theme_type_variation = &"ButtonSecondary"
+key = &"JOB_ACTION_PROFILE"
+
+[node name="Skills" parent="BodyScroll/Root/Head" instance=ExtResource("3")]
+layout_mode = 2
+theme_type_variation = &"ButtonSecondary"
+key = &"JOB_ACTION_SKILLS"
+
+[node name="Drive" parent="BodyScroll/Root/Head" instance=ExtResource("3")]
+layout_mode = 2
+theme_type_variation = &"ButtonSecondary"
+key = &"JOB_ACTION_DRIVE"
+
+[node name="Back" parent="BodyScroll/Root/Head" instance=ExtResource("3")]
+layout_mode = 2
+theme_type_variation = &"ButtonSecondary"
+key = &"UI_COMMON_BACK"
+
+[node name="Story" type="HFlowContainer" parent="BodyScroll/Root"]
+layout_mode = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+
+[node name="Badge" parent="BodyScroll/Root/Story" instance=ExtResource("4")]
+layout_mode = 2
+
+[node name="Talk" parent="BodyScroll/Root/Story" instance=ExtResource("3")]
+layout_mode = 2
+theme_type_variation = &"ButtonPrimary"
+key = &"JOB_ACTION_TALK"
+
+[node name="ResultCard" type="PanelContainer" parent="BodyScroll/Root"]
+layout_mode = 2
+theme_type_variation = &"PanelCard"
+
+[node name="VBox" type="VBoxContainer" parent="BodyScroll/Root/ResultCard"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Caption" parent="BodyScroll/Root/ResultCard/VBox" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelHeading"
+key = &"RES_HEADING"
+
+[node name="Title" parent="BodyScroll/Root/ResultCard/VBox" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelHeading"
+autowrap_mode = 3
+
+[node name="Rows" type="VBoxContainer" parent="BodyScroll/Root/ResultCard/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="Bonus" parent="BodyScroll/Root/ResultCard/VBox" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelCaption"
+autowrap_mode = 3
+
+[node name="Dismiss" parent="BodyScroll/Root/ResultCard/VBox" instance=ExtResource("3")]
+layout_mode = 2
+theme_type_variation = &"ButtonSecondary"
+key = &"JOB_ACTION_DISMISS"
+
+[node name="ActiveCard" type="PanelContainer" parent="BodyScroll/Root"]
+layout_mode = 2
+theme_type_variation = &"PanelCard"
+
+[node name="VBox" type="VBoxContainer" parent="BodyScroll/Root/ActiveCard"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Caption" parent="BodyScroll/Root/ActiveCard/VBox" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelHeading"
+key = &"JOB_ACTIVE_HEADING"
+
+[node name="List" type="VBoxContainer" parent="BodyScroll/Root/ActiveCard/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Empty" parent="BodyScroll/Root/ActiveCard/VBox" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelCaption"
+key = &"JOB_ACTIVE_EMPTY"
+autowrap_mode = 3
+
+[node name="Main" type="HFlowContainer" parent="BodyScroll/Root"]
+layout_mode = 2
+theme_override_constants/h_separation = 12
+theme_override_constants/v_separation = 12
+
+[node name="OffersCard" type="PanelContainer" parent="BodyScroll/Root/Main"]
+layout_mode = 2
+theme_type_variation = &"PanelCard"
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(320, 0)
+
+[node name="VBox" type="VBoxContainer" parent="BodyScroll/Root/Main/OffersCard"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Caption" parent="BodyScroll/Root/Main/OffersCard/VBox" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelHeading"
+key = &"JOB_OFFERS_HEADING"
+
+[node name="Flow" type="HFlowContainer" parent="BodyScroll/Root/Main/OffersCard/VBox"]
+layout_mode = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+
+[node name="Empty" parent="BodyScroll/Root/Main/OffersCard/VBox" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelCaption"
+key = &"JOB_OFFERS_EMPTY"
+autowrap_mode = 3
+
+[node name="DetailCard" type="PanelContainer" parent="BodyScroll/Root/Main"]
+layout_mode = 2
+theme_type_variation = &"PanelCard"
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(320, 0)
+
+[node name="VBox" type="VBoxContainer" parent="BodyScroll/Root/Main/DetailCard"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Caption" parent="BodyScroll/Root/Main/DetailCard/VBox" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelHeading"
+key = &"JOB_DETAIL_HEADING"
+
+[node name="Title" parent="BodyScroll/Root/Main/DetailCard/VBox" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelHeading"
+autowrap_mode = 3
+
+[node name="Rows" type="VBoxContainer" parent="BodyScroll/Root/Main/DetailCard/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="Reason" parent="BodyScroll/Root/Main/DetailCard/VBox" instance=ExtResource("4")]
+layout_mode = 2
+
+[node name="Actions" type="HFlowContainer" parent="BodyScroll/Root/Main/DetailCard/VBox"]
+layout_mode = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+
+[node name="Accept" parent="BodyScroll/Root/Main/DetailCard/VBox/Actions" instance=ExtResource("3")]
+layout_mode = 2
+theme_type_variation = &"ButtonPrimary"
+key = &"JOB_ACTION_ACCEPT"
+
+[node name="Negotiate" parent="BodyScroll/Root/Main/DetailCard/VBox/Actions" instance=ExtResource("3")]
+layout_mode = 2
+theme_type_variation = &"ButtonSecondary"
+key = &"JOB_ACTION_NEGOTIATE"
+
+[node name="Compare" parent="BodyScroll/Root/Main/DetailCard/VBox/Actions" instance=ExtResource("3")]
+layout_mode = 2
+theme_type_variation = &"ButtonSecondary"
+key = &"JOB_ACTION_COMPARE"
+
+[node name="CompareCard" type="PanelContainer" parent="BodyScroll/Root"]
+layout_mode = 2
+theme_type_variation = &"PanelCard"
+
+[node name="VBox" type="VBoxContainer" parent="BodyScroll/Root/CompareCard"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Caption" parent="BodyScroll/Root/CompareCard/VBox" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelHeading"
+key = &"JOB_COMPARE_HEADING"
+
+[node name="Table" parent="BodyScroll/Root/CompareCard/VBox" instance=ExtResource("5")]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 170)
+
+[connection signal="pressed" from="BodyScroll/Root/Head/Profile" to="." method="_on_profile_pressed"]
+[connection signal="pressed" from="BodyScroll/Root/Head/Skills" to="." method="_on_skills_pressed"]
+[connection signal="pressed" from="BodyScroll/Root/Head/Drive" to="." method="_on_drive_pressed"]
+[connection signal="pressed" from="BodyScroll/Root/Head/Back" to="." method="_on_back_pressed"]
+[connection signal="pressed" from="BodyScroll/Root/Story/Talk" to="." method="_on_talk_pressed"]
+[connection signal="pressed" from="BodyScroll/Root/ResultCard/VBox/Dismiss" to="." method="_on_dismiss_pressed"]
+[connection signal="pressed" from="BodyScroll/Root/Main/DetailCard/VBox/Actions/Accept" to="." method="_on_accept_pressed"]
+[connection signal="pressed" from="BodyScroll/Root/Main/DetailCard/VBox/Actions/Negotiate" to="." method="_on_negotiate_pressed"]
+[connection signal="pressed" from="BodyScroll/Root/Main/DetailCard/VBox/Actions/Compare" to="." method="_on_compare_pressed"]

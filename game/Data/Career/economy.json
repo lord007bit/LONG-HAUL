@@ -1,0 +1,1525 @@
+{
+ "_comment": "Industrial and regional economy (business-economy section 3; contracts-cargo sections 4-5). Each industry is a freight site or a transport nagar from Data/World/sites.json (fictional operators). Rates in paise; (cal) anchored to Rs 3.78 per tonne-km [R12], truck per-km floors [R14], diesel Rs 97.83/L [R7].",
+ "version": 1,
+ "industries": [
+  {
+   "id": "jnpa_gate",
+   "name_key": "MAP_SITE_JNPA_GATE",
+   "place": "jnpa",
+   "tags": [
+    "port"
+   ],
+   "outputs": [
+    {
+     "cargo": "machinery",
+     "rate_t_day": 30,
+     "cap_t": 180
+    },
+    {
+     "cargo": "electronics",
+     "rate_t_day": 18,
+     "cap_t": 108
+    },
+    {
+     "cargo": "steel_coil",
+     "rate_t_day": 40,
+     "cap_t": 240
+    },
+    {
+     "cargo": "edible_oil",
+     "rate_t_day": 30,
+     "cap_t": 180
+    },
+    {
+     "cargo": "transformer",
+     "rate_t_day": 2,
+     "cap_t": 12
+    },
+    {
+     "cargo": "boiler_drum",
+     "rate_t_day": 2,
+     "cap_t": 12
+    }
+   ],
+   "inputs": [
+    {
+     "cargo": "cotton_bales",
+     "demand_t_day": 30,
+     "cap_t": 240
+    },
+    {
+     "cargo": "onions",
+     "demand_t_day": 25,
+     "cap_t": 200
+    },
+    {
+     "cargo": "auto_parts",
+     "demand_t_day": 20,
+     "cap_t": 160
+    },
+    {
+     "cargo": "textiles",
+     "demand_t_day": 20,
+     "cap_t": 160
+    },
+    {
+     "cargo": "sugar_bags",
+     "demand_t_day": 25,
+     "cap_t": 200
+    },
+    {
+     "cargo": "grapes",
+     "demand_t_day": 15,
+     "cap_t": 120
+    },
+    {
+     "cargo": "cars",
+     "demand_t_day": 10,
+     "cap_t": 80
+    }
+   ]
+  },
+  {
+   "id": "mundra_gate",
+   "name_key": "MAP_SITE_MUNDRA_GATE",
+   "place": "mundra",
+   "tags": [
+    "port"
+   ],
+   "outputs": [
+    {
+     "cargo": "edible_oil",
+     "rate_t_day": 40,
+     "cap_t": 240
+    },
+    {
+     "cargo": "coal",
+     "rate_t_day": 60,
+     "cap_t": 360
+    },
+    {
+     "cargo": "steel_coil",
+     "rate_t_day": 30,
+     "cap_t": 180
+    },
+    {
+     "cargo": "machinery",
+     "rate_t_day": 15,
+     "cap_t": 90
+    }
+   ],
+   "inputs": [
+    {
+     "cargo": "cotton_bales",
+     "demand_t_day": 25,
+     "cap_t": 200
+    },
+    {
+     "cargo": "ceramic_tiles",
+     "demand_t_day": 25,
+     "cap_t": 200
+    },
+    {
+     "cargo": "salt",
+     "demand_t_day": 20,
+     "cap_t": 160
+    },
+    {
+     "cargo": "wind_blade",
+     "demand_t_day": 2,
+     "cap_t": 16
+    }
+   ]
+  },
+  {
+   "id": "kandla_gate",
+   "name_key": "MAP_SITE_KANDLA_GATE",
+   "place": "kandla",
+   "tags": [
+    "port"
+   ],
+   "outputs": [
+    {
+     "cargo": "edible_oil",
+     "rate_t_day": 35,
+     "cap_t": 210
+    },
+    {
+     "cargo": "coal",
+     "rate_t_day": 40,
+     "cap_t": 240
+    },
+    {
+     "cargo": "salt",
+     "rate_t_day": 60,
+     "cap_t": 360
+    }
+   ],
+   "inputs": [
+    {
+     "cargo": "grain_bags",
+     "demand_t_day": 30,
+     "cap_t": 240
+    },
+    {
+     "cargo": "sugar_bags",
+     "demand_t_day": 15,
+     "cap_t": 120
+    }
+   ]
+  },
+  {
+   "id": "hazira_gate",
+   "name_key": "MAP_SITE_HAZIRA_GATE",
+   "place": "hazira",
+   "tags": [
+    "port"
+   ],
+   "outputs": [
+    {
+     "cargo": "steel_coil",
+     "rate_t_day": 50,
+     "cap_t": 300
+    },
+    {
+     "cargo": "glass",
+     "rate_t_day": 15,
+     "cap_t": 90
+    },
+    {
+     "cargo": "chemical_drums",
+     "rate_t_day": 20,
+     "cap_t": 120
+    },
+    {
+     "cargo": "transformer",
+     "rate_t_day": 2,
+     "cap_t": 12
+    },
+    {
+     "cargo": "wind_blade",
+     "rate_t_day": 2,
+     "cap_t": 12
+    }
+   ],
+   "inputs": [
+    {
+     "cargo": "textiles",
+     "demand_t_day": 20,
+     "cap_t": 160
+    },
+    {
+     "cargo": "salt",
+     "demand_t_day": 20,
+     "cap_t": 160
+    },
+    {
+     "cargo": "ceramic_tiles",
+     "demand_t_day": 15,
+     "cap_t": 120
+    }
+   ]
+  },
+  {
+   "id": "dharashiv_sugar",
+   "name_key": "MAP_SITE_DHARASHIV_SUGAR",
+   "place": "dharashiv",
+   "tags": [
+    "factory",
+    "agri"
+   ],
+   "outputs": [
+    {
+     "cargo": "sugar_bags",
+     "rate_t_day": 40,
+     "cap_t": 240
+    },
+    {
+     "cargo": "jaggery",
+     "rate_t_day": 10,
+     "cap_t": 60
+    }
+   ],
+   "inputs": [
+    {
+     "cargo": "sugarcane",
+     "demand_t_day": 120,
+     "cap_t": 960
+    },
+    {
+     "cargo": "coal",
+     "demand_t_day": 10,
+     "cap_t": 80
+    }
+   ]
+  },
+  {
+   "id": "dharashiv_midc",
+   "name_key": "MAP_SITE_DHARASHIV_MIDC",
+   "place": "dharashiv",
+   "tags": [
+    "factory"
+   ],
+   "outputs": [
+    {
+     "cargo": "auto_parts",
+     "rate_t_day": 10,
+     "cap_t": 60
+    },
+    {
+     "cargo": "fmcg_pallets",
+     "rate_t_day": 12,
+     "cap_t": 72
+    }
+   ],
+   "inputs": [
+    {
+     "cargo": "steel_rebar",
+     "demand_t_day": 12,
+     "cap_t": 96
+    },
+    {
+     "cargo": "cement",
+     "demand_t_day": 15,
+     "cap_t": 120
+    },
+    {
+     "cargo": "chemical_drums",
+     "demand_t_day": 5,
+     "cap_t": 40
+    }
+   ]
+  },
+  {
+   "id": "tuljapur_mandi",
+   "name_key": "MAP_SITE_TULJAPUR_MANDI",
+   "place": "tuljapur",
+   "tags": [
+    "mandi",
+    "agri"
+   ],
+   "outputs": [
+    {
+     "cargo": "soybean",
+     "rate_t_day": 50,
+     "cap_t": 300
+    },
+    {
+     "cargo": "tur",
+     "rate_t_day": 25,
+     "cap_t": 150
+    },
+    {
+     "cargo": "onions",
+     "rate_t_day": 25,
+     "cap_t": 150
+    },
+    {
+     "cargo": "sugarcane",
+     "rate_t_day": 60,
+     "cap_t": 360
+    },
+    {
+     "cargo": "grain_bags",
+     "rate_t_day": 20,
+     "cap_t": 120
+    }
+   ],
+   "inputs": [
+    {
+     "cargo": "fmcg_pallets",
+     "demand_t_day": 10,
+     "cap_t": 80
+    }
+   ]
+  },
+  {
+   "id": "latur_dal_mill",
+   "name_key": "MAP_SITE_LATUR_DAL_MILL",
+   "place": "latur",
+   "tags": [
+    "factory",
+    "agri"
+   ],
+   "outputs": [
+    {
+     "cargo": "grain_bags",
+     "rate_t_day": 35,
+     "cap_t": 210
+    }
+   ],
+   "inputs": [
+    {
+     "cargo": "tur",
+     "demand_t_day": 30,
+     "cap_t": 240
+    },
+    {
+     "cargo": "soybean",
+     "demand_t_day": 30,
+     "cap_t": 240
+    }
+   ]
+  },
+  {
+   "id": "solapur_textile",
+   "name_key": "MAP_SITE_SOLAPUR_TEXTILE",
+   "place": "solapur",
+   "tags": [
+    "factory"
+   ],
+   "outputs": [
+    {
+     "cargo": "textiles",
+     "rate_t_day": 25,
+     "cap_t": 150
+    }
+   ],
+   "inputs": [
+    {
+     "cargo": "cotton_bales",
+     "demand_t_day": 30,
+     "cap_t": 240
+    },
+    {
+     "cargo": "chemical_drums",
+     "demand_t_day": 4,
+     "cap_t": 32
+    }
+   ]
+  },
+  {
+   "id": "lasalgaon_apmc",
+   "name_key": "MAP_SITE_LASALGAON_APMC",
+   "place": "lasalgaon",
+   "tags": [
+    "mandi",
+    "agri"
+   ],
+   "outputs": [
+    {
+     "cargo": "onions",
+     "rate_t_day": 80,
+     "cap_t": 480
+    },
+    {
+     "cargo": "grapes",
+     "rate_t_day": 15,
+     "cap_t": 90
+    }
+   ],
+   "inputs": [
+    {
+     "cargo": "fmcg_pallets",
+     "demand_t_day": 8,
+     "cap_t": 64
+    }
+   ]
+  },
+  {
+   "id": "chakan_auto",
+   "name_key": "MAP_SITE_CHAKAN_AUTO",
+   "place": "chakan",
+   "tags": [
+    "factory"
+   ],
+   "outputs": [
+    {
+     "cargo": "cars",
+     "rate_t_day": 20,
+     "cap_t": 120
+    },
+    {
+     "cargo": "auto_parts",
+     "rate_t_day": 30,
+     "cap_t": 180
+    }
+   ],
+   "inputs": [
+    {
+     "cargo": "steel_coil",
+     "demand_t_day": 30,
+     "cap_t": 240
+    },
+    {
+     "cargo": "machinery",
+     "demand_t_day": 10,
+     "cap_t": 80
+    },
+    {
+     "cargo": "glass",
+     "demand_t_day": 8,
+     "cap_t": 64
+    }
+   ]
+  },
+  {
+   "id": "butibori_midc",
+   "name_key": "MAP_SITE_BUTIBORI_MIDC",
+   "place": "butibori",
+   "tags": [
+    "factory"
+   ],
+   "outputs": [
+    {
+     "cargo": "steel_rebar",
+     "rate_t_day": 30,
+     "cap_t": 180
+    },
+    {
+     "cargo": "fmcg_pallets",
+     "rate_t_day": 15,
+     "cap_t": 90
+    }
+   ],
+   "inputs": [
+    {
+     "cargo": "coal",
+     "demand_t_day": 30,
+     "cap_t": 240
+    },
+    {
+     "cargo": "steel_coil",
+     "demand_t_day": 20,
+     "cap_t": 160
+    },
+    {
+     "cargo": "transformer",
+     "demand_t_day": 1,
+     "cap_t": 8
+    }
+   ]
+  },
+  {
+   "id": "chandrapur_coal",
+   "name_key": "MAP_SITE_CHANDRAPUR_COAL",
+   "place": "chandrapur",
+   "tags": [
+    "mine"
+   ],
+   "outputs": [
+    {
+     "cargo": "coal",
+     "rate_t_day": 150,
+     "cap_t": 900
+    },
+    {
+     "cargo": "fly_ash",
+     "rate_t_day": 40,
+     "cap_t": 240
+    },
+    {
+     "cargo": "limestone",
+     "rate_t_day": 60,
+     "cap_t": 360
+    }
+   ],
+   "inputs": [
+    {
+     "cargo": "machinery",
+     "demand_t_day": 6,
+     "cap_t": 48
+    },
+    {
+     "cargo": "boiler_drum",
+     "demand_t_day": 1,
+     "cap_t": 8
+    }
+   ]
+  },
+  {
+   "id": "wadi_cement",
+   "name_key": "MAP_SITE_WADI_CEMENT",
+   "place": "wadi",
+   "tags": [
+    "factory",
+    "mine"
+   ],
+   "outputs": [
+    {
+     "cargo": "cement",
+     "rate_t_day": 90,
+     "cap_t": 540
+    },
+    {
+     "cargo": "aggregate",
+     "rate_t_day": 60,
+     "cap_t": 360
+    }
+   ],
+   "inputs": [
+    {
+     "cargo": "coal",
+     "demand_t_day": 40,
+     "cap_t": 320
+    },
+    {
+     "cargo": "limestone",
+     "demand_t_day": 50,
+     "cap_t": 400
+    },
+    {
+     "cargo": "fly_ash",
+     "demand_t_day": 30,
+     "cap_t": 240
+    }
+   ]
+  },
+  {
+   "id": "morbi_ceramics",
+   "name_key": "MAP_SITE_MORBI_CERAMICS",
+   "place": "morbi",
+   "tags": [
+    "factory"
+   ],
+   "outputs": [
+    {
+     "cargo": "ceramic_tiles",
+     "rate_t_day": 60,
+     "cap_t": 360
+    }
+   ],
+   "inputs": [
+    {
+     "cargo": "coal",
+     "demand_t_day": 25,
+     "cap_t": 200
+    },
+    {
+     "cargo": "sand",
+     "demand_t_day": 30,
+     "cap_t": 240
+    }
+   ]
+  },
+  {
+   "id": "ankleshwar_chemical",
+   "name_key": "MAP_SITE_ANKLESHWAR_CHEMICAL",
+   "place": "ankleshwar",
+   "tags": [
+    "factory"
+   ],
+   "outputs": [
+    {
+     "cargo": "chemical_drums",
+     "rate_t_day": 35,
+     "cap_t": 210
+    }
+   ],
+   "inputs": [
+    {
+     "cargo": "salt",
+     "demand_t_day": 30,
+     "cap_t": 240
+    },
+    {
+     "cargo": "edible_oil",
+     "demand_t_day": 5,
+     "cap_t": 40
+    }
+   ]
+  },
+  {
+   "id": "bhiwandi_warehouse",
+   "name_key": "MAP_SITE_BHIWANDI_WAREHOUSE",
+   "place": "bhiwandi",
+   "tags": [
+    "warehouse"
+   ],
+   "outputs": [
+    {
+     "cargo": "fmcg_pallets",
+     "rate_t_day": 50,
+     "cap_t": 300
+    },
+    {
+     "cargo": "parcels",
+     "rate_t_day": 40,
+     "cap_t": 240
+    },
+    {
+     "cargo": "electronics",
+     "rate_t_day": 15,
+     "cap_t": 90
+    }
+   ],
+   "inputs": [
+    {
+     "cargo": "fmcg_pallets",
+     "demand_t_day": 30,
+     "cap_t": 240
+    },
+    {
+     "cargo": "textiles",
+     "demand_t_day": 20,
+     "cap_t": 160
+    },
+    {
+     "cargo": "electronics",
+     "demand_t_day": 12,
+     "cap_t": 96
+    },
+    {
+     "cargo": "edible_oil",
+     "demand_t_day": 15,
+     "cap_t": 120
+    }
+   ]
+  },
+  {
+   "id": "vashi_apmc",
+   "name_key": "MAP_SITE_VASHI_APMC",
+   "place": "vashi",
+   "tags": [
+    "mandi",
+    "agri"
+   ],
+   "outputs": [
+    {
+     "cargo": "grain_bags",
+     "rate_t_day": 20,
+     "cap_t": 120
+    }
+   ],
+   "inputs": [
+    {
+     "cargo": "onions",
+     "demand_t_day": 50,
+     "cap_t": 400
+    },
+    {
+     "cargo": "grapes",
+     "demand_t_day": 15,
+     "cap_t": 120
+    },
+    {
+     "cargo": "soybean",
+     "demand_t_day": 15,
+     "cap_t": 120
+    },
+    {
+     "cargo": "sugar_bags",
+     "demand_t_day": 25,
+     "cap_t": 200
+    },
+    {
+     "cargo": "jaggery",
+     "demand_t_day": 10,
+     "cap_t": 80
+    },
+    {
+     "cargo": "tur",
+     "demand_t_day": 15,
+     "cap_t": 120
+    },
+    {
+     "cargo": "dairy",
+     "demand_t_day": 10,
+     "cap_t": 80
+    },
+    {
+     "cargo": "frozen_food",
+     "demand_t_day": 8,
+     "cap_t": 64
+    }
+   ]
+  },
+  {
+   "id": "kolhapur_foundry",
+   "name_key": "MAP_SITE_KOLHAPUR_FOUNDRY",
+   "place": "kolhapur",
+   "tags": [
+    "factory"
+   ],
+   "outputs": [
+    {
+     "cargo": "machinery",
+     "rate_t_day": 15,
+     "cap_t": 90
+    },
+    {
+     "cargo": "auto_parts",
+     "rate_t_day": 20,
+     "cap_t": 120
+    },
+    {
+     "cargo": "dairy",
+     "rate_t_day": 15,
+     "cap_t": 90
+    },
+    {
+     "cargo": "milk",
+     "rate_t_day": 25,
+     "cap_t": 150
+    }
+   ],
+   "inputs": [
+    {
+     "cargo": "steel_coil",
+     "demand_t_day": 20,
+     "cap_t": 160
+    },
+    {
+     "cargo": "coal",
+     "demand_t_day": 15,
+     "cap_t": 120
+    },
+    {
+     "cargo": "sand",
+     "demand_t_day": 20,
+     "cap_t": 160
+    }
+   ]
+  },
+  {
+   "id": "jalgaon_cotton",
+   "name_key": "MAP_SITE_JALGAON_COTTON",
+   "place": "jalgaon",
+   "tags": [
+    "mandi",
+    "agri"
+   ],
+   "outputs": [
+    {
+     "cargo": "cotton_bales",
+     "rate_t_day": 45,
+     "cap_t": 270
+    },
+    {
+     "cargo": "soybean",
+     "rate_t_day": 15,
+     "cap_t": 90
+    }
+   ],
+   "inputs": [
+    {
+     "cargo": "fmcg_pallets",
+     "demand_t_day": 8,
+     "cap_t": 64
+    }
+   ]
+  },
+  {
+   "id": "nashik_grapes",
+   "name_key": "MAP_SITE_NASHIK_GRAPES",
+   "place": "nashik",
+   "tags": [
+    "agri"
+   ],
+   "outputs": [
+    {
+     "cargo": "grapes",
+     "rate_t_day": 30,
+     "cap_t": 180
+    },
+    {
+     "cargo": "onions",
+     "rate_t_day": 30,
+     "cap_t": 180
+    }
+   ],
+   "inputs": [
+    {
+     "cargo": "fmcg_pallets",
+     "demand_t_day": 6,
+     "cap_t": 48
+    },
+    {
+     "cargo": "glass",
+     "demand_t_day": 4,
+     "cap_t": 32
+    }
+   ]
+  },
+  {
+   "id": "pandharpur_jaggery",
+   "name_key": "MAP_SITE_PANDHARPUR_JAGGERY",
+   "place": "pandharpur",
+   "tags": [
+    "factory",
+    "agri"
+   ],
+   "outputs": [
+    {
+     "cargo": "jaggery",
+     "rate_t_day": 20,
+     "cap_t": 120
+    }
+   ],
+   "inputs": [
+    {
+     "cargo": "sugarcane",
+     "demand_t_day": 50,
+     "cap_t": 400
+    }
+   ]
+  },
+  {
+   "id": "beed_cotton",
+   "name_key": "MAP_SITE_BEED_COTTON",
+   "place": "beed",
+   "tags": [
+    "mandi",
+    "agri"
+   ],
+   "outputs": [
+    {
+     "cargo": "cotton_bales",
+     "rate_t_day": 35,
+     "cap_t": 210
+    },
+    {
+     "cargo": "soybean",
+     "rate_t_day": 25,
+     "cap_t": 150
+    }
+   ],
+   "inputs": [
+    {
+     "cargo": "fmcg_pallets",
+     "demand_t_day": 6,
+     "cap_t": 48
+    }
+   ]
+  },
+  {
+   "id": "hyderabad_pharma",
+   "name_key": "MAP_SITE_HYDERABAD_PHARMA",
+   "place": "hyderabad",
+   "tags": [
+    "factory"
+   ],
+   "outputs": [
+    {
+     "cargo": "pharma",
+     "rate_t_day": 12,
+     "cap_t": 72
+    }
+   ],
+   "inputs": [
+    {
+     "cargo": "glass",
+     "demand_t_day": 10,
+     "cap_t": 80
+    },
+    {
+     "cargo": "chemical_drums",
+     "demand_t_day": 10,
+     "cap_t": 80
+    }
+   ]
+  },
+  {
+   "id": "tn_solapur",
+   "name_key": "MAP_SITE_TRANSPORT_NAGAR_SOLAPUR",
+   "place": "solapur",
+   "tags": [
+    "transport_nagar"
+   ],
+   "outputs": [
+    {
+     "cargo": "fmcg_pallets",
+     "rate_t_day": 20,
+     "cap_t": 120
+    },
+    {
+     "cargo": "parcels",
+     "rate_t_day": 15,
+     "cap_t": 90
+    },
+    {
+     "cargo": "steel_rebar",
+     "rate_t_day": 10,
+     "cap_t": 60
+    },
+    {
+     "cargo": "cement",
+     "rate_t_day": 15,
+     "cap_t": 90
+    }
+   ],
+   "inputs": [
+    {
+     "cargo": "fmcg_pallets",
+     "demand_t_day": 15,
+     "cap_t": 120
+    },
+    {
+     "cargo": "cement",
+     "demand_t_day": 20,
+     "cap_t": 160
+    },
+    {
+     "cargo": "steel_rebar",
+     "demand_t_day": 10,
+     "cap_t": 80
+    },
+    {
+     "cargo": "parcels",
+     "demand_t_day": 10,
+     "cap_t": 80
+    },
+    {
+     "cargo": "frozen_food",
+     "demand_t_day": 5,
+     "cap_t": 40
+    },
+    {
+     "cargo": "milk",
+     "demand_t_day": 10,
+     "cap_t": 80
+    },
+    {
+     "cargo": "water",
+     "demand_t_day": 30,
+     "cap_t": 240
+    },
+    {
+     "cargo": "cars",
+     "demand_t_day": 4,
+     "cap_t": 32
+    }
+   ]
+  },
+  {
+   "id": "tn_pune",
+   "name_key": "MAP_SITE_TRANSPORT_NAGAR_PUNE",
+   "place": "pune",
+   "tags": [
+    "transport_nagar"
+   ],
+   "outputs": [
+    {
+     "cargo": "fmcg_pallets",
+     "rate_t_day": 25,
+     "cap_t": 150
+    },
+    {
+     "cargo": "parcels",
+     "rate_t_day": 25,
+     "cap_t": 150
+    },
+    {
+     "cargo": "frozen_food",
+     "rate_t_day": 10,
+     "cap_t": 60
+    },
+    {
+     "cargo": "dairy",
+     "rate_t_day": 10,
+     "cap_t": 60
+    }
+   ],
+   "inputs": [
+    {
+     "cargo": "fmcg_pallets",
+     "demand_t_day": 20,
+     "cap_t": 160
+    },
+    {
+     "cargo": "cement",
+     "demand_t_day": 25,
+     "cap_t": 200
+    },
+    {
+     "cargo": "steel_rebar",
+     "demand_t_day": 20,
+     "cap_t": 160
+    },
+    {
+     "cargo": "glass",
+     "demand_t_day": 8,
+     "cap_t": 64
+    },
+    {
+     "cargo": "parcels",
+     "demand_t_day": 15,
+     "cap_t": 120
+    },
+    {
+     "cargo": "electronics",
+     "demand_t_day": 8,
+     "cap_t": 64
+    },
+    {
+     "cargo": "milk",
+     "demand_t_day": 15,
+     "cap_t": 120
+    },
+    {
+     "cargo": "cars",
+     "demand_t_day": 6,
+     "cap_t": 48
+    }
+   ]
+  },
+  {
+   "id": "tn_nagpur",
+   "name_key": "MAP_SITE_TRANSPORT_NAGAR_NAGPUR",
+   "place": "nagpur",
+   "tags": [
+    "transport_nagar"
+   ],
+   "outputs": [
+    {
+     "cargo": "fmcg_pallets",
+     "rate_t_day": 20,
+     "cap_t": 120
+    },
+    {
+     "cargo": "parcels",
+     "rate_t_day": 15,
+     "cap_t": 90
+    },
+    {
+     "cargo": "steel_rebar",
+     "rate_t_day": 10,
+     "cap_t": 60
+    }
+   ],
+   "inputs": [
+    {
+     "cargo": "fmcg_pallets",
+     "demand_t_day": 15,
+     "cap_t": 120
+    },
+    {
+     "cargo": "cement",
+     "demand_t_day": 20,
+     "cap_t": 160
+    },
+    {
+     "cargo": "parcels",
+     "demand_t_day": 10,
+     "cap_t": 80
+    },
+    {
+     "cargo": "edible_oil",
+     "demand_t_day": 10,
+     "cap_t": 80
+    },
+    {
+     "cargo": "water",
+     "demand_t_day": 20,
+     "cap_t": 160
+    },
+    {
+     "cargo": "dairy",
+     "demand_t_day": 6,
+     "cap_t": 48
+    }
+   ]
+  },
+  {
+   "id": "tn_bhiwandi",
+   "name_key": "MAP_SITE_TRANSPORT_NAGAR_BHIWANDI",
+   "place": "bhiwandi",
+   "tags": [
+    "transport_nagar"
+   ],
+   "outputs": [
+    {
+     "cargo": "parcels",
+     "rate_t_day": 30,
+     "cap_t": 180
+    },
+    {
+     "cargo": "fmcg_pallets",
+     "rate_t_day": 20,
+     "cap_t": 120
+    },
+    {
+     "cargo": "textiles",
+     "rate_t_day": 10,
+     "cap_t": 60
+    }
+   ],
+   "inputs": [
+    {
+     "cargo": "parcels",
+     "demand_t_day": 20,
+     "cap_t": 160
+    },
+    {
+     "cargo": "ceramic_tiles",
+     "demand_t_day": 15,
+     "cap_t": 120
+    },
+    {
+     "cargo": "glass",
+     "demand_t_day": 6,
+     "cap_t": 48
+    },
+    {
+     "cargo": "frozen_food",
+     "demand_t_day": 6,
+     "cap_t": 48
+    },
+    {
+     "cargo": "milk",
+     "demand_t_day": 10,
+     "cap_t": 80
+    }
+   ]
+  },
+  {
+   "id": "tn_ahmedabad",
+   "name_key": "MAP_SITE_TRANSPORT_NAGAR_AHMEDABAD",
+   "place": "ahmedabad",
+   "tags": [
+    "transport_nagar"
+   ],
+   "outputs": [
+    {
+     "cargo": "fmcg_pallets",
+     "rate_t_day": 25,
+     "cap_t": 150
+    },
+    {
+     "cargo": "textiles",
+     "rate_t_day": 20,
+     "cap_t": 120
+    },
+    {
+     "cargo": "edible_oil",
+     "rate_t_day": 15,
+     "cap_t": 90
+    }
+   ],
+   "inputs": [
+    {
+     "cargo": "ceramic_tiles",
+     "demand_t_day": 20,
+     "cap_t": 160
+    },
+    {
+     "cargo": "cement",
+     "demand_t_day": 20,
+     "cap_t": 160
+    },
+    {
+     "cargo": "steel_rebar",
+     "demand_t_day": 15,
+     "cap_t": 120
+    },
+    {
+     "cargo": "parcels",
+     "demand_t_day": 15,
+     "cap_t": 120
+    },
+    {
+     "cargo": "water",
+     "demand_t_day": 20,
+     "cap_t": 160
+    },
+    {
+     "cargo": "cars",
+     "demand_t_day": 5,
+     "cap_t": 40
+    }
+   ]
+  },
+  {
+   "id": "tn_hyderabad",
+   "name_key": "MAP_SITE_TRANSPORT_NAGAR_HYDERABAD",
+   "place": "hyderabad",
+   "tags": [
+    "transport_nagar"
+   ],
+   "outputs": [
+    {
+     "cargo": "fmcg_pallets",
+     "rate_t_day": 20,
+     "cap_t": 120
+    },
+    {
+     "cargo": "parcels",
+     "rate_t_day": 20,
+     "cap_t": 120
+    },
+    {
+     "cargo": "pharma",
+     "rate_t_day": 4,
+     "cap_t": 24
+    }
+   ],
+   "inputs": [
+    {
+     "cargo": "cement",
+     "demand_t_day": 20,
+     "cap_t": 160
+    },
+    {
+     "cargo": "steel_rebar",
+     "demand_t_day": 15,
+     "cap_t": 120
+    },
+    {
+     "cargo": "cotton_bales",
+     "demand_t_day": 10,
+     "cap_t": 80
+    },
+    {
+     "cargo": "parcels",
+     "demand_t_day": 10,
+     "cap_t": 80
+    },
+    {
+     "cargo": "frozen_food",
+     "demand_t_day": 5,
+     "cap_t": 40
+    },
+    {
+     "cargo": "dairy",
+     "demand_t_day": 6,
+     "cap_t": 48
+    }
+   ]
+  }
+ ],
+ "seasonality": {
+  "sugarcane": {
+   "1": 1.0,
+   "2": 1.0,
+   "3": 1.0,
+   "4": 0.0,
+   "5": 0.0,
+   "6": 0.0,
+   "7": 0.0,
+   "8": 0.0,
+   "9": 0.0,
+   "10": 1.0,
+   "11": 1.0,
+   "12": 1.0
+  },
+  "jaggery": {
+   "1": 1.3,
+   "2": 1.3,
+   "3": 1.3,
+   "4": 1.3,
+   "5": 0.5,
+   "6": 0.5,
+   "7": 0.5,
+   "8": 0.5,
+   "9": 0.5,
+   "10": 0.5,
+   "11": 1.3,
+   "12": 1.3
+  },
+  "soybean": {
+   "1": 0.5,
+   "2": 0.5,
+   "3": 0.5,
+   "4": 0.5,
+   "5": 0.5,
+   "6": 0.5,
+   "7": 0.5,
+   "8": 0.5,
+   "9": 0.5,
+   "10": 1.6,
+   "11": 1.6,
+   "12": 1.6
+  },
+  "cotton_bales": {
+   "1": 1.5,
+   "2": 0.6,
+   "3": 0.6,
+   "4": 0.6,
+   "5": 0.6,
+   "6": 0.6,
+   "7": 0.6,
+   "8": 0.6,
+   "9": 0.6,
+   "10": 1.5,
+   "11": 1.5,
+   "12": 1.5
+  },
+  "onions": {
+   "1": 1.3,
+   "2": 1.3,
+   "3": 1.3,
+   "4": 1.3,
+   "5": 1.3,
+   "6": 0.6,
+   "7": 0.6,
+   "8": 0.6,
+   "9": 0.6,
+   "10": 0.6,
+   "11": 1.3,
+   "12": 1.3
+  },
+  "grapes": {
+   "1": 0.0,
+   "2": 1.0,
+   "3": 1.0,
+   "4": 1.0,
+   "5": 0.0,
+   "6": 0.0,
+   "7": 0.0,
+   "8": 0.0,
+   "9": 0.0,
+   "10": 0.0,
+   "11": 0.0,
+   "12": 0.0
+  },
+  "tur": {
+   "1": 1.5,
+   "2": 1.5,
+   "3": 0.6,
+   "4": 0.6,
+   "5": 0.6,
+   "6": 0.6,
+   "7": 0.6,
+   "8": 0.6,
+   "9": 0.6,
+   "10": 0.6,
+   "11": 0.6,
+   "12": 1.5
+  },
+  "cement": {
+   "1": 1.0,
+   "2": 1.0,
+   "3": 1.0,
+   "4": 1.0,
+   "5": 1.0,
+   "6": 0.6,
+   "7": 0.6,
+   "8": 0.6,
+   "9": 0.6,
+   "10": 1.0,
+   "11": 1.0,
+   "12": 1.0
+  },
+  "fmcg_pallets": {
+   "1": 1.0,
+   "2": 1.0,
+   "3": 1.0,
+   "4": 1.0,
+   "5": 1.0,
+   "6": 1.0,
+   "7": 1.0,
+   "8": 1.0,
+   "9": 1.0,
+   "10": 1.4,
+   "11": 1.4,
+   "12": 1.0
+  }
+ },
+ "agri_cargo": [
+  "soybean",
+  "tur",
+  "onions",
+  "grapes",
+  "cotton_bales",
+  "sugarcane",
+  "grain_bags",
+  "jaggery"
+ ],
+ "diesel_paise_per_l": {
+  "konkan": 9783,
+  "desh": 9783,
+  "marathwada": 9783,
+  "vidarbha": 9783,
+  "gujarat": 9250,
+  "southern": 9560
+ },
+ "fuel_index": {
+  "start": 1.0,
+  "sigma_per_day": 0.004,
+  "reversion": 0.05,
+  "min": 0.85,
+  "max": 1.2
+ },
+ "rate_paise_per_tkm": {
+  "bulk": 320,
+  "secured_rigid": 390,
+  "fragile": 460,
+  "liquid": 400,
+  "reefer": 560,
+  "odc": 900
+ },
+ "cargo_rate_paise_per_tkm": {
+  "soybean": 420,
+  "tur": 420,
+  "onions": 400,
+  "grain_bags": 380,
+  "cotton_bales": 410,
+  "sugarcane": 300
+ },
+ "haul_discount": {
+  "from_km": 300,
+  "to_km": 1000,
+  "max": 0.15
+ },
+ "vehicle_classes": [
+  {
+   "id": "lcv_s",
+   "max_gvw_kg": 3500,
+   "floor_paise_per_km": 3000,
+   "kmpl": [
+    16.0,
+    20.0
+   ]
+  },
+  {
+   "id": "lcv",
+   "max_gvw_kg": 7500,
+   "floor_paise_per_km": 3800,
+   "kmpl": [
+    9.0,
+    11.5
+   ]
+  },
+  {
+   "id": "icv",
+   "max_gvw_kg": 16000,
+   "floor_paise_per_km": 4800,
+   "kmpl": [
+    5.0,
+    6.5
+   ]
+  },
+  {
+   "id": "mcv",
+   "max_gvw_kg": 25000,
+   "floor_paise_per_km": 6200,
+   "kmpl": [
+    4.4,
+    5.6
+   ]
+  },
+  {
+   "id": "hcv",
+   "max_gvw_kg": 31000,
+   "floor_paise_per_km": 7500,
+   "kmpl": [
+    3.6,
+    4.6
+   ]
+  },
+  {
+   "id": "mav",
+   "max_gvw_kg": 99000,
+   "floor_paise_per_km": 9500,
+   "kmpl": [
+    3.0,
+    4.0
+   ]
+  },
+  {
+   "id": "tractor",
+   "max_gvw_kg": 0,
+   "floor_paise_per_km": 10500,
+   "kmpl": [
+    2.6,
+    3.6
+   ]
+  }
+ ],
+ "stock_starved_fraction": 0.2,
+ "starved_premium": 1.15,
+ "competition": [
+  0.85,
+  1.1
+ ]
+}

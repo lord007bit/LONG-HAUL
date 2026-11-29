@@ -34,6 +34,7 @@ WORLD_HEADER = ["keys", "en", "hi", "_context_note", "_max_length", "_translator
 KEY_RE = re.compile(r"^[A-Z][A-Z0-9]*(_[A-Z0-9]+)+$")
 DATA_KEY_RE = re.compile(r'"((?:MAP|WORLD|SIGN)_[A-Z0-9]+(?:_[A-Z0-9]+)*)"')
 VEH_KEY_RE = re.compile(r'"((?:VEH|CARGO|COS|SHOP|UPG)_[A-Z0-9]+(?:_[A-Z0-9]+)*)"')
+CAREER_KEY_RE = re.compile(r'"((?:RPG|ACH|CON|QST|DLG|CARGO|IND|ECO|STY)_[A-Z0-9]+(?:_[A-Z0-9]+)*)"')
 LITERAL_RE = re.compile(r'&"([A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+)"')
 PLACEHOLDER_RE = re.compile(r"\{([^{}]*)\}")
 TAG_RE = re.compile(r"\[(/?)([a-z_]+)(=[^\]]*)?\]")
@@ -42,6 +43,10 @@ STAGE_L = os.environ.get("LH_STAGE_L") == "1"
 # Dynamic key families built at runtime as PREFIX + suffix.upper(). Keep in
 # sync with the code sites listed (the lint fails if a site's family is
 # missing a key, so additions are caught).
+def _career(name: str) -> dict:
+    return json.loads((GAME / "Data" / "Career" / name).read_text(encoding="utf-8"))
+
+
 DYNAMIC = {
     "UI_COMMON_SEVERITY_": ["OK", "WARN", "ERROR", "INFO"],            # toast.gd, component_gallery.gd
     "SET_LANGUAGE_NAME_": ["EN", "PSEUDO"],                             # settings_screen.gd
@@ -52,6 +57,15 @@ DYNAMIC = {
     "DLR_TENURE_": [str(m) for m in json.loads((GAME / "Data" / "Vehicles" / "finance.json").read_text(encoding="utf-8"))["tenures_months"]],  # dealer_screen.gd
     "UPG_EFFECT_": ["FADE_START_ADD", "LIMITER_KMH", "SPRING_MUL", "COOLING_MUL", "LAMP_RANGE_MUL", "FATIGUE_MUL",
                     "BRAKE_WEAR_MUL", "CHASSIS_WEAR_MUL", "ENGINE_WEAR_MUL", "SUSP_WEAR_MUL"],  # FleetViews.upgrade_preview (upgrades.json effects)
+    "RPG_EFFECT_": sorted({e.upper() for n in _career("skills.json")["nodes"] + _career("skills.json")["specialisations"]
+                           for e in n.get("effects", {})}
+                          | {e.upper() for b in _career("progression.json")["backgrounds"] for e in b.get("perk", {})}),  # RpgViews.node_detail / background perks
+    "DLG_SPEAKER_": sorted({nd["speaker"].upper() for d in _career("story.json")["dialogues"].values()
+                            for nd in d["nodes"].values()}),  # dialogue screen (story.json speakers)
+    "CON_VCLASS_": [v["id"].upper() for v in _career("economy.json")["vehicle_classes"]],  # ContractViews.detail
+    "RES_BONUS_": ["NIGHT", "RAIN", "GHAT", "ZERO_DAMAGE", "EARLY", "REPEAT", "FIRST_CUSTOMER"],  # ContractViews.result (RpgRules.delivery_xp parts)
+    "CON_ROUTE_": ["FASTEST", "SHORTEST"],  # ContractViews.detail (DriveAids.planner_modes)
+    "PRF_FATIGUE_": ["OK", "WARN", "SEVERE", "MICROSLEEP"],  # ProfileScreen (RpgRules.fatigue_level)
     "HUD_SURFACE_": ["ASPHALT_DRY", "CONCRETE_DRY", "ASPHALT_WORN", "ASPHALT_WET", "GRAVEL", "EARTH_DRY", "MUD", "OIL"],  # TyreModel.SURFACE_MU
 }
 
@@ -93,6 +107,11 @@ def used_keys() -> dict[str, list[str]]:
     for p in sorted((GAME / "Data" / "Vehicles").glob("*.json")):
         for n, line in enumerate(p.read_text(encoding="utf-8").splitlines(), 1):
             for m in VEH_KEY_RE.finditer(line):
+                used.setdefault(m.group(1), []).append(f"{p.relative_to(ROOT)}:{n}")
+    # Career data (skills, progression, contracts, economy, story) stores keys.
+    for p in sorted((GAME / "Data" / "Career").glob("*.json")):
+        for n, line in enumerate(p.read_text(encoding="utf-8").splitlines(), 1):
+            for m in CAREER_KEY_RE.finditer(line):
                 used.setdefault(m.group(1), []).append(f"{p.relative_to(ROOT)}:{n}")
     for prefix, suffixes in DYNAMIC.items():
         for s in suffixes:

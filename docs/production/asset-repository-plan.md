@@ -248,6 +248,8 @@ Round trip proven in the sandbox (bpy 5.3.0 → GLB → Godot 4.7.2 headless imp
 | Music | **Original commissioned score** + royalty-free tracks with explicit game licences | **No film/commercial songs without a licence** |
 | Voice | **Open decision D-8:** human voice actors per language (preferred for main cast) vs. AI TTS (with consent-cleared voice licences) for barks and secondary lines | Credits and consent records |
 
+**Recorded engine sound slot (Stage 4).** Each truck can ship a bank of recorded engine loops in `game/Assets/Audio/Trucks/<truck id>/engine.json` (or at a path set in `trucks.json` `sound.recorded`). When a bank exists, `TruckAudio` plays it and the procedural `EngineSynth` keeps only the turbo, hiss, rumble and horn layers. With no bank (every truck today), the synth plays the engine. How to record, cut, name, import, license and check a bank: **[recorded-engine-sound-guide.md](recorded-engine-sound-guide.md)**. The procedural engine is a placeholder accepted at the Stage 3 review; final production audio must replace it, at least for the starter LP1109 first.
+
 ## 7. Licence compliance checklist (every acquisition)
 
 - [ ] Licence permits commercial redistribution in a compiled game (Godot export)

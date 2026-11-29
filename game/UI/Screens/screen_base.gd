@@ -18,3 +18,21 @@ func go(screen_id: StringName, params: Dictionary = {}) -> void:
 
 func _on_back_pressed() -> void:
 	go(&"back")
+
+
+var _refresh_queued: bool = false
+
+
+## Rebuilds the screen once after a burst of Sim events (a trip emits many):
+## calls the subclass's refresh() deferred, at most once per frame.
+func queue_refresh() -> void:
+	if _refresh_queued:
+		return
+	_refresh_queued = true
+	_run_queued_refresh.call_deferred()
+
+
+func _run_queued_refresh() -> void:
+	_refresh_queued = false
+	if is_inside_tree() and has_method(&"refresh"):
+		call(&"refresh")

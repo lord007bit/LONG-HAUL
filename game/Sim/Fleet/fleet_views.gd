@@ -28,8 +28,8 @@ static func vehicle_card(world: SimWorld, cat: TruckCatalog, t: FleetTruck) -> D
 		status = STATUS_ERROR
 		status_key = &"GAR_STATUS_EMI_OVERDUE"
 	return {"id": t.id, "name_key": truck_name_key(cat, t.model), "plate": t.plate, "status": status, "status_key": status_key,
-		"condition_pm": roundi(overall * 1000.0), "fuel_capacity_l": roundi(s.fuel_tank_l), "fuel_l": roundi(s.fuel_tank_l),
-		"location_key": &"MAP_CITY_DHARASHIV"}
+		"condition_pm": roundi(overall * 1000.0), "fuel_capacity_l": roundi(s.fuel_tank_l), "fuel_l": roundi(maxf(t.fuel_l, 0.0)),
+		"location_key": StringName(ContractCommands.place_key(t.location))}
 
 # StatusBadge.Status values (UI enum mirrored as ints: OK, WARN, ERROR, INFO).
 const STATUS_OK: int = 0
@@ -90,6 +90,43 @@ static func ownership_rows(world: SimWorld, cat: TruckCatalog, t: FleetTruck) ->
 	else:
 		rows.append({"label_key": &"GAR_OWN_LOAN_OUTSTANDING", "value_key": &"GAR_VALUE_NO_LOAN", "args": {}})
 	return rows
+
+
+## Skill-unlocked planning rows on the garage screen. Financial Planning
+## (aid_cashflow): next EMI, days to it and cash left after it. Maintenance
+## Planning (aid_service_calendar): the next component service and the km
+## left to it. Empty without the skills.
+static func planner_rows(world: SimWorld, cat: TruckCatalog, t: FleetTruck) -> Array[Dictionary]:
+	var rows: Array[Dictionary] = []
+	if RpgRules.has_flag(world.profile, "aid_cashflow"):
+		var due: int = 0
+		for l: TruckLoan in world.fleet.loans.values():
+			due += l.emi_paise + l.arrears_paise
+		var days: int = SimClock.DAYS_PER_MONTH - world.clock.day() % SimClock.DAYS_PER_MONTH
+		rows.append({"label_key": &"GAR_PLAN_EMI_IN", "value_key": &"GAR_VALUE_DAYS", "args": {"value": days}})
+		rows.append({"label_key": &"GAR_PLAN_CASH_AFTER_EMI", "money": world.ledger.balance(&"cash") - due})
+	if RpgRules.has_flag(world.profile, "aid_service_calendar"):
+		var next: Dictionary = next_service(cat, t)
+		if next.is_empty():
+			rows.append({"label_key": &"GAR_PLAN_NEXT_SERVICE", "value_key": &"WSH_SERVICE_NONE", "args": {}})
+		else:
+			rows.append({"label_key": &"GAR_PLAN_NEXT_SERVICE", "value_key": &"GAR_PLAN_SERVICE_IN",
+				"args": {"part": {"key": String(next["key"])}, "km": int(next["km_left"])}})
+	return rows
+
+
+## The component whose service interval runs out first: {component, key,
+## km_left} (km_left <= 0 = overdue), or {} if none has an interval.
+static func next_service(cat: TruckCatalog, t: FleetTruck) -> Dictionary:
+	var best: Dictionary = {}
+	for c: StringName in VehicleCondition.COMPONENTS:
+		var interval: float = float(cat.component(c).get("service_km", 0))
+		if interval <= 0.0:
+			continue
+		var left: int = roundi(interval - float(t.condition.km_since_service.get(c, 0.0)))
+		if best.is_empty() or left < int(best["km_left"]):
+			best = {"component": c, "key": component_key(cat, c), "km_left": left}
+	return best
 
 
 ## Condition meters: [{component, key, percent, km_since, interval_km}].
@@ -169,14 +206,17 @@ static func workshop_rows(cat: TruckCatalog, t: FleetTruck, tier: int) -> Array[
 
 
 ## Dealer inventory rows. New: every model sold new. Used: the dealer's listings.
-static func dealer_new_rows(cat: TruckCatalog, year: int) -> Array[Dictionary]:
+## `world` (optional) applies the player's new-truck discount (Business
+## Negotiation) so the listed price is the price BuyNewTruck charges.
+static func dealer_new_rows(cat: TruckCatalog, year: int, world: SimWorld = null) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for m: StringName in cat.ids():
 		var d: Dictionary = cat.truck_data(m)
 		if not bool(d.get("sold_new", true)):
 			continue
 		out.append({"model": m, "listing": -1, "name_key": StringName(d["name_key"]), "role_key": StringName(d.get("role_key", "")),
-			"year": year, "km": 0, "condition": 100, "price": FleetPricing.new_price_paise(cat, m), "body": String(d.get("body", ""))})
+			"year": year, "km": 0, "condition": 100,
+			"price": FleetCommands.new_truck_price(world, cat, m) if world != null else FleetPricing.new_price_paise(cat, m), "body": String(d.get("body", ""))})
 	return out
 
 
@@ -192,11 +232,14 @@ static func dealer_used_rows(world: SimWorld, cat: TruckCatalog, dealer: StringN
 
 
 ## Finance quote: {down, principal, emi, fee, total_interest, apr_bp, min_down}.
-static func finance_quote(cat: TruckCatalog, price: int, used: bool, down: int, tenure: int) -> Dictionary:
+## `world` (optional) applies the player's loan terms (skills / background).
+static func finance_quote(cat: TruckCatalog, price: int, used: bool, down: int, tenure: int, world: SimWorld = null) -> Dictionary:
 	if tenure <= 0:
 		return {"down": price, "principal": 0, "emi": 0, "fee": 0, "total_interest": 0, "apr_bp": 0, "min_down": price}
 	var principal: int = maxi(price - down, 0)
-	var apr: int = FleetPricing.apr_bp(cat, used)
+	var apr_add: int = int(RpgRules.effect(world.profile, "loan_apr_add_bp")) if world != null else 0
+	var fee_mul: float = RpgRules.effect(world.profile, "processing_fee_mul") if world != null else 1.0
+	var apr: int = maxi(FleetPricing.apr_bp(cat, used) + apr_add, 0)
 	var emi: int = FleetPricing.emi(principal, apr, tenure)
-	return {"down": down, "principal": principal, "emi": emi, "fee": FleetPricing.processing_fee(cat, principal),
+	return {"down": down, "principal": principal, "emi": emi, "fee": int(float(FleetPricing.processing_fee(cat, principal)) * fee_mul),
 		"total_interest": maxi(emi * tenure - principal, 0), "apr_bp": apr, "min_down": FleetPricing.min_down_paise(cat, price, used)}

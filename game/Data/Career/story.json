@@ -1,0 +1,255 @@
+{
+ "_comment": "Quest-engine core (story-characters section 4): quests are state machines advanced by typed Sim events; dialogue graphs are String IDs in MasterText.csv. Stage 4 ships the Chapter 1 opening; the full campaign is Stage 6.",
+ "version": 1,
+ "quests": [
+  {
+   "id": "ch1_pehla_load",
+   "chapter": 1,
+   "title_key": "QST_CH1_PEHLA_LOAD_TITLE",
+   "after": [],
+   "start_dialogue": "ch1_keys",
+   "objectives": [
+    {
+     "event": "contract_completed",
+     "count": 1,
+     "key": "QST_CH1_PEHLA_LOAD_OBJ"
+    }
+   ],
+   "reward": {
+    "xp": 250
+   }
+  },
+  {
+   "id": "ch1_mandi_rules",
+   "chapter": 1,
+   "title_key": "QST_CH1_MANDI_RULES_TITLE",
+   "after": [
+    "ch1_pehla_load"
+   ],
+   "start_dialogue": "ch1_mandi",
+   "objectives": [
+    {
+     "event": "contract_completed",
+     "where": {
+      "origin_tag": "mandi"
+     },
+     "count": 1,
+     "key": "QST_CH1_MANDI_RULES_OBJ"
+    }
+   ],
+   "reward": {
+    "xp": 700
+   }
+  },
+  {
+   "id": "ch1_anwars_garage",
+   "chapter": 1,
+   "title_key": "QST_CH1_ANWARS_GARAGE_TITLE",
+   "after": [
+    "ch1_pehla_load"
+   ],
+   "start_dialogue": "ch1_garage",
+   "objectives": [
+    {
+     "event": "truck_repaired",
+     "count": 1,
+     "key": "QST_CH1_GARAGE_OBJ"
+    }
+   ],
+   "reward": {
+    "xp": 600
+   }
+  },
+  {
+   "id": "ch1_patil_offer",
+   "chapter": 1,
+   "title_key": "QST_CH1_PATIL_OFFER_TITLE",
+   "after": [
+    "ch1_mandi_rules"
+   ],
+   "start_dialogue": "ch1_patil",
+   "objectives": [
+    {
+     "event": "dialogue_finished",
+     "where": {
+      "dialogue": "ch1_patil"
+     },
+     "count": 1,
+     "key": "QST_CH1_PATIL_OBJ"
+    }
+   ],
+   "reward": {
+    "xp": 500
+   }
+  },
+  {
+   "id": "ch1_the_emi",
+   "chapter": 1,
+   "title_key": "QST_CH1_THE_EMI_TITLE",
+   "after": [
+    "ch1_pehla_load"
+   ],
+   "start_dialogue": "",
+   "objectives": [
+    {
+     "event": "emi_paid",
+     "count": 1,
+     "key": "QST_CH1_EMI_OBJ"
+    }
+   ],
+   "reward": {
+    "xp": 1000,
+    "flags": {
+     "ch1_complete": 1,
+     "owner_operator": 1
+    },
+    "end_dialogue": "ch1_emi"
+   }
+  }
+ ],
+ "dialogues": {
+  "ch1_keys": {
+   "start": "a",
+   "nodes": {
+    "a": {
+     "speaker": "datta",
+     "line": "DLG_CH01_KEYS_001",
+     "next": "b"
+    },
+    "b": {
+     "speaker": "datta",
+     "line": "DLG_CH01_KEYS_002",
+     "next": "c",
+     "effects": [
+      {
+       "story_contract": "pehla_load"
+      }
+     ]
+    },
+    "c": {
+     "speaker": "player",
+     "line": "DLG_CH01_KEYS_003",
+     "end": true
+    }
+   }
+  },
+  "ch1_mandi": {
+   "start": "a",
+   "nodes": {
+    "a": {
+     "speaker": "broker",
+     "line": "DLG_CH01_MANDI_001",
+     "next": "b"
+    },
+    "b": {
+     "speaker": "broker",
+     "line": "DLG_CH01_MANDI_002",
+     "end": true
+    }
+   }
+  },
+  "ch1_garage": {
+   "start": "a",
+   "nodes": {
+    "a": {
+     "speaker": "anwar",
+     "line": "DLG_CH01_GARAGE_001",
+     "next": "b"
+    },
+    "b": {
+     "speaker": "anwar",
+     "line": "DLG_CH01_GARAGE_002",
+     "end": true
+    }
+   }
+  },
+  "ch1_patil": {
+   "start": "a",
+   "nodes": {
+    "a": {
+     "speaker": "patil",
+     "line": "DLG_CH01_PATIL_001",
+     "next": "b"
+    },
+    "b": {
+     "speaker": "player",
+     "line": "DLG_CH01_PATIL_002",
+     "choices": [
+      {
+       "text": "DLG_CH01_PATIL_CHOICE_ACCEPT",
+       "effects": [
+        {
+         "flag": "patil_accepted",
+         "value": 1
+        },
+        {
+         "integrity": -10
+        },
+        {
+         "story_contract": "patil_overload"
+        }
+       ],
+       "next": "c"
+      },
+      {
+       "text": "DLG_CH01_PATIL_CHOICE_REFUSE",
+       "effects": [
+        {
+         "flag": "patil_refused",
+         "value": 1
+        },
+        {
+         "integrity": 10
+        }
+       ],
+       "next": "d"
+      }
+     ]
+    },
+    "c": {
+     "speaker": "patil",
+     "line": "DLG_CH01_PATIL_003",
+     "end": true
+    },
+    "d": {
+     "speaker": "patil",
+     "line": "DLG_CH01_PATIL_004",
+     "end": true
+    }
+   }
+  },
+  "ch1_emi": {
+   "start": "a",
+   "nodes": {
+    "a": {
+     "speaker": "datta",
+     "line": "DLG_CH01_EMI_001",
+     "end": true
+    }
+   }
+  }
+ },
+ "story_contracts": {
+  "pehla_load": {
+   "origin": "dharashiv_midc",
+   "dest": "tuljapur_mandi",
+   "cargo": "fmcg_pallets",
+   "weight_frac": 0.6,
+   "tags": [
+    "story"
+   ],
+   "pay_mul": 1.1
+  },
+  "patil_overload": {
+   "origin": "tn_solapur",
+   "dest": "tn_pune",
+   "cargo": "cement",
+   "weight_frac": 1.2,
+   "tags": [
+    "story",
+    "overload"
+   ],
+   "pay_mul": 1.35
+  }
+ }
+}

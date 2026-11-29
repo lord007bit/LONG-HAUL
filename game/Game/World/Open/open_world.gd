@@ -40,6 +40,8 @@ var spawn_game: Transform3D
 var region: StringName = &"marathwada"
 var route: RoadRoute = null
 var route_place: StringName = &""
+## Last town the truck entered (ArriveAt fires once per entry).
+var _last_town: StringName = &""
 var start_place: StringName = START_PLACE
 ## Theme for the HUD/map controls (the app's screen theme).
 var ui_theme: Theme = null
@@ -48,6 +50,10 @@ var worst_stream_usec: int = 0
 var frame_parts: Dictionary = {}
 var _data_task: int = -1
 var _env_timer: float = 0.0
+## DriveAids context (weather, cargo, eco band), refreshed with the environment.
+var _aid_ctx: Dictionary = {}
+## Career bridge (cargo, diesel, tolls, weighbridges, contract steps).
+var career: CareerDrive = null
 var _headlights: Array[SpotLight3D] = []
 
 
@@ -165,6 +171,10 @@ func _start_playing() -> void:
 	truck.auto_shift = true
 	add_child(truck)
 	truck.global_transform = Transform3D(spawn_game.basis, streamer.to_scene(spawn_game.origin))
+	_last_town = start_place
+	if _driven_truck != &"":
+		career = CareerDrive.new(_driven_truck)
+		career.apply_to_body(SimHost.world, truck)
 	TruckAudio.attach(truck)
 	_add_headlights()
 	camera = ChaseCamera.new()
@@ -224,7 +234,11 @@ func _play(delta: float) -> void:
 	traffic.advance(delta, gp, fwd, truck.linear_velocity.dot(fwd))
 	var t2: int = Time.get_ticks_usec()
 	var t: Dictionary = truck.telemetry()
+	if career != null:
+		career.accumulate(delta, absf(truck.speed_ms()))
 	hud.show_telemetry(t, &"HUD_MODEL_CUSTOM_RIGID")
+	if SimHost.has_world():
+		hud.show_aids(DriveAids.readouts(SimHost.world.profile, t, _aid_ctx))
 	_env_timer += delta
 	var env: bool = _env_timer >= ENV_REFRESH
 	if env:
@@ -251,8 +265,20 @@ func _refresh_environment() -> void:
 		var night: bool = SkyController.is_night(sky.hour_f) or sky.visibility_m < 600.0
 		for l: SpotLight3D in _headlights:
 			l.visible = night
+		_aid_ctx = aid_context(w, region, night)
 	world_hud.show_world(world_view_model(g2, w))
 	_check_arrival(g2)
+	if career != null and w != null and _driven_truck != &"":
+		_toasts(career.roadside(w, network, g2, truck.linear_velocity.length(), truck, region))
+
+
+## DriveAids context for the driven truck in the given region.
+func aid_context(w: SimWorld, p_region: StringName, night: bool) -> Dictionary:
+	var e: EngineModel = truck.spec.engine
+	return {"weather": w.weather.condition_id(p_region), "visibility_m": w.weather.visibility_m(p_region), "night": night,
+		"cargo_class": truck.cargo.cls if truck.cargo != null else &"", "tractor": truck.spec.is_tractor(),
+		"eco_rpm": DriveAids.eco_band(e.idle_rpm, e.redline_rpm),
+		"odc_dims": truck.cargo.odc_dims if truck.cargo != null else Vector3.ZERO}
 
 
 ## HUD view-model for a game-space position.
@@ -333,12 +359,35 @@ static func _nearest_on(s: RoadSegment, p: Vector2) -> Dictionary:
 
 
 func _check_arrival(g2: Vector2) -> void:
+	_check_town(g2)
 	if route_place == &"":
 		return
 	if (world_data.places[route_place]["pos"] as Vector2).distance_to(g2) < ARRIVE_RADIUS:
 		notify.emit(&"HUD_WORLD_ROUTE_ARRIVED", {"place": StringName(world_data.places[route_place]["name_key"])})
 		route = null
 		route_place = &""
+
+
+## Entering a town with a career truck: the wear so far is recorded and
+## FleetCommands.ArriveAt moves the truck there (location for job boards,
+## first-visit exploration XP).
+func _check_town(g2: Vector2) -> void:
+	var here: StringName = nearest_place(g2, ARRIVE_RADIUS)
+	if here == &"" or here == _last_town:
+		return
+	_last_town = here
+	if _driven_truck == &"" or not SimHost.has_world():
+		return
+	record_truck_use()
+	SimHost.execute(FleetCommands.ArriveAt.new(_driven_truck, here))
+	if career != null:
+		_toasts(career.arrive(SimHost.world, here, truck, region))
+
+
+func _toasts(list: Array) -> void:
+	for t: Variant in list:
+		var pair: Array = t
+		notify.emit(StringName(pair[0]), pair[1] as Dictionary)
 
 
 ## Route + RoutePanel view-model from the player to a place (map provider).
@@ -422,19 +471,17 @@ func _career_truck() -> TruckBody:
 	if ft == null:
 		return TruckBody.new(TruckSpec.sahyadri_lp1109(3000.0))
 	var cat: TruckCatalog = TruckCatalog.shared()
-	# Stage 3 drives with a part load until Stage 4 contracts supply cargo.
-	var s: TruckSpec = ft.build_spec(cat, 0.3 * s_payload(cat, ft))
+	# Empty deck; CareerDrive.apply_to_body loads the contract cargo (and the
+	# career's diesel) once the body is in the tree.
+	var s: TruckSpec = ft.build_spec(cat)
 	var body: TruckBody = TruckBody.new(s)
 	body.condition = VehicleCondition.deserialize(ft.condition.serialize())
 	body.paint = Color(ft.paint_hex(cat))
 	if s.has_meta(&"limiter_kmh"):
 		body.speed_limit_kmh = float(s.get_meta(&"limiter_kmh"))
+	body.exhaust_blend = DriveAids.exhaust_blend(SimHost.world.profile)
 	_driven_truck = ft.id
 	return body
-
-
-static func s_payload(cat: TruckCatalog, ft: FleetTruck) -> float:
-	return ft.build_spec(cat).max_payload_kg()
 
 
 ## Writes the truck's wear and odometer back to the career (Sim command, so
@@ -445,7 +492,11 @@ func record_truck_use() -> void:
 	var ft: FleetTruck = SimHost.world.fleet.truck(_driven_truck)
 	if ft == null:
 		return
-	SimHost.execute(FleetCommands.RecordTruckUse.new(_driven_truck, truck.condition.serialize()))
+	var use: Dictionary = career.take_use(truck) if career != null else {}
+	SimHost.execute(FleetCommands.RecordTruckUse.new(_driven_truck, truck.condition.serialize(), use))
+	if career != null and truck.powertrain != null:
+		# Skills (fuel_mul) can make the Sim burn less than the gauge did.
+		truck.powertrain.fuel_l = clampf(ft.fuel_l, 0.0, truck.spec.fuel_tank_l)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -471,5 +522,21 @@ func _unhandled_input(event: InputEvent) -> void:
 		record_truck_use()
 		_driven_truck = &""
 		screen_requested.emit(&"garage")
+	elif _driven_truck != &"" and (event.is_action_pressed(&"open_jobs") or event.is_action_pressed(&"open_skills")
+			or event.is_action_pressed(&"open_profile")):
+		# Career screens: the truck parks where it stands (its town is the
+		# board shown) and the drive resumes from the yard with "Drive".
+		var target: StringName = &"job_board"
+		if event.is_action_pressed(&"open_skills"):
+			target = &"skills"
+		elif event.is_action_pressed(&"open_profile"):
+			target = &"profile"
+		record_truck_use()
+		_driven_truck = &""
+		screen_requested.emit(target)
+	elif event.is_action_pressed(&"rest_stop") and career != null and SimHost.has_world():
+		var gp2: Vector3 = player_game_position()
+		record_truck_use()
+		_toasts(career.rest(SimHost.world, network, Vector2(gp2.x, gp2.z), truck.speed_ms(), region))
 	elif event.is_action_pressed(&"pause_menu"):
 		exit_requested.emit()

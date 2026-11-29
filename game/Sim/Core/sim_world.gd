@@ -7,7 +7,12 @@ extends RefCounted
 ## v3 (Stage 3): fleet (owned trucks, loans, dealer listings) and the
 ## depreciation / customisation / asset_disposal accounts. v2 saves load
 ## with an empty fleet and the missing accounts added (migrate()).
-const SAVE_VERSION: int = 3
+## v4 (Stage 4): RPG profile, economy stockpiles, contracts, story and the
+## per-truck fuel level. v3 saves load as a fresh Khalasi profile with
+## half-full stockpiles, the story started and every tank full.
+const SAVE_VERSION: int = 4
+## Guard against runaway event cascades in post-processing.
+const MAX_FOLLOW_UPS: int = 200
 ## Upper bound of game days processed by one tick() call (long sleeps).
 const MAX_DAYS_PER_TICK: int = 400
 
@@ -19,6 +24,12 @@ var weather: WeatherState
 var traffic: TrafficMacro
 ## Stage 3: owned trucks, truck finance and dealer stock.
 var fleet: FleetState = FleetState.new()
+## Stage 4: the owner-driver (RPG), the industrial economy, contracts and
+## the quest engine.
+var profile: RpgProfile = RpgProfile.new()
+var economy: EconomyState = EconomyState.new()
+var contracts: ContractState = ContractState.new()
+var story: StoryState = StoryState.new()
 var ids: Ids = Ids.new()
 var career_name_key: StringName = &""
 var event_log: Array[SimEvent] = []
@@ -33,12 +44,18 @@ func _init(seed_value: int = 0, start_seconds: int = 0) -> void:
 	traffic = TrafficMacro.new()
 	# Initial draw so a new career does not start with every region "clear".
 	weather.step_hour(clock, rng.stream(&"weather"))
+	RpgCommands.apply_background(profile, StringName(CareerData.shared().progression.get("default_background", "khalasi")))
+	profile.professional = float(CareerData.shared().progression["reputation"]["start_professional"])
+	economy.init_stock()
+	economy.last_day = clock.day()
+	RpgRules.seed_home(profile, &"dharashiv")
 
 
 ## The single entry point for state changes.
 func execute(cmd: SimCommand) -> SimResult:
 	var result: SimResult = cmd.apply(self)
 	if result.ok:
+		result.events.append_array(_follow_ups(result.events))
 		for e: SimEvent in result.events:
 			_log(e)
 	return result
@@ -55,14 +72,39 @@ func tick(seconds: int) -> Array[SimEvent]:
 	for _h: int in mini(hours_after - hours_before, 48):
 		weather.step_hour(clock, rng.stream(&"weather"))
 		traffic.step_hour(rng.stream(&"traffic_macro"))
+	if hours_after != hours_before:
+		produced.append_array(contracts.hourly(self))
 	if clock.day() != day_before:
 		var first: int = maxi(day_before + 1, clock.day() - MAX_DAYS_PER_TICK + 1)
 		for d: int in range(first, clock.day() + 1):
 			produced.append_array(fleet.daily(self, TruckCatalog.shared(), d))
+			economy.daily(self, d)
+			RpgRules.daily(self)
 		produced.append(SimEvent.new(&"day_changed", clock.game_seconds, {"day": clock.day()}))
+	produced.append_array(_follow_ups(produced))
 	for e: SimEvent in produced:
 		_log(e)
 	return produced
+
+
+## Events caused by other events: quest objectives, achievements and the
+## lifetime stats that come from fleet events (loans closed). Runs to a fixed
+## point (follow-ups can complete further quests) with a hard cap.
+func _follow_ups(events: Array[SimEvent]) -> Array[SimEvent]:
+	var out: Array[SimEvent] = []
+	var pending: Array[SimEvent] = events.duplicate()
+	var guard: int = 0
+	while not pending.is_empty() and guard < MAX_FOLLOW_UPS:
+		guard += 1
+		var e: SimEvent = pending.pop_front()
+		if e.type == &"loan_closed":
+			profile.add_stat("loans_closed", 1.0)
+		var more: Array[SimEvent] = story.observe(self, e)
+		out.append_array(more)
+		pending.append_array(more)
+	var ach: Array[SimEvent] = RpgRules.check_achievements(self)
+	out.append_array(ach)
+	return out
 
 
 func _log(e: SimEvent) -> void:
@@ -83,6 +125,10 @@ func serialize() -> Dictionary:
 		"weather": weather.serialize(),
 		"traffic": traffic.serialize(),
 		"fleet": fleet.serialize(),
+		"profile": profile.serialize(),
+		"economy": economy.serialize(),
+		"contracts": contracts.serialize(),
+		"story": story.serialize(),
 	})
 
 
@@ -96,7 +142,16 @@ static func deserialize(data: Dictionary) -> SimWorld:
 	w.traffic = TrafficMacro.new()
 	w.traffic.load_state(data.get("traffic", {}))
 	w.fleet = FleetState.deserialize(data.get("fleet", {}))
-	migrate(w, int(data.get("version", 1)))
+	if data.has("profile"):
+		w.profile = RpgProfile.deserialize(data["profile"])
+	if data.has("economy"):
+		w.economy = EconomyState.deserialize(data["economy"])
+	w.contracts = ContractState.deserialize(data.get("contracts", {}))
+	w.story = StoryState.deserialize(data.get("story", {}))
+	var from_version: int = int(data.get("version", 1))
+	if not data.has("economy"):
+		from_version = mini(from_version, int(data.get("migrated_from", 3)))
+	migrate(w, from_version)
 	return w
 
 
@@ -104,9 +159,19 @@ static func deserialize(data: Dictionary) -> SimWorld:
 ## The chart of accounts is checked on every load, so a save written before an
 ## account existed (v2 → v3 added depreciation / customisation /
 ## asset_disposal) gains it with a zero balance.
-static func migrate(w: SimWorld, _from_version: int) -> void:
+static func migrate(w: SimWorld, from_version: int) -> void:
 	for a: Dictionary in Ledger.DEFAULT_ACCOUNTS:
 		w.ledger.add_account(a["id"], a["type"], a["name_key"])
+	# v3 -> v4: tanks full, economy dated today, story started (its opening
+	# events are not replayed; the first dialogue is simply open).
+	var cat: TruckCatalog = TruckCatalog.shared()
+	for t: FleetTruck in w.fleet.trucks.values():
+		if t.fuel_l < 0.0:
+			t.fuel_l = t.tank_l(cat)
+	if from_version < 4:
+		w.economy.last_day = w.clock.day()
+		if not w.fleet.trucks.is_empty():
+			w.story.start(w)
 
 
 ## Canonical hash of all authoritative state (sorted keys, so dictionary

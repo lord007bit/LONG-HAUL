@@ -206,3 +206,39 @@ func test_workshop_full_service() -> void:
 			serviced += 1
 			assert_almost_eq(float(t.condition.km_since_service.get(StringName(comp["id"]), -1.0)), 0.0, 0.01, "%s service interval reset" % comp["id"])
 	assert_gt(serviced, 2, "service covers the serviceable parts")
+
+
+func test_workshop_diy_locked_without_repair_proficiency() -> void:
+	var ws: WorkshopScreen = WorkshopScreen.create()
+	_host(ws)
+	await wait_process_frames(2)
+	var idx: int = VehicleCondition.COMPONENTS.find(&"brakes")
+	ws._on_row_selected(idx, ws.table._rows[idx])
+	assert_true(ws.diy_repair_button.disabled, "DIY repair needs Repair Proficiency")
+	assert_true(ws.diy_service_button.disabled, "DIY service needs its node")
+	assert_true(ws.diy_inspect_button.disabled, "DIY inspection needs Engine Diagnostics")
+	assert_eq(ws.diy_status.key, &"WSH_DIY_LOCKED", "locked note")
+
+
+func test_workshop_diy_repair_costs_parts_and_time() -> void:
+	_inject_cash(100000)
+	var w: SimWorld = SimHost.world
+	var p: RpgProfile = w.profile
+	p.skills[&"repair_proficiency"] = 1
+	p.attributes[&"mechanical"] = 10
+	var t: FleetTruck = w.fleet.active()
+	t.condition.condition[&"brakes"] = 0.4
+	var ws: WorkshopScreen = WorkshopScreen.create()
+	_host(ws)
+	await wait_process_frames(2)
+	var idx: int = VehicleCondition.COMPONENTS.find(&"brakes")
+	ws._on_row_selected(idx, ws.table._rows[idx])
+	assert_false(ws.diy_repair_button.disabled, "DIY repair available")
+	assert_eq(ws.diy_quote.key, &"WSH_DIY_QUOTE", "parts quote shown")
+	var cash0: int = w.ledger.balance(&"cash")
+	var t0: int = w.clock.game_seconds
+	ws._on_diy_repair_pressed()
+	assert_gt(t.condition.get_c(&"brakes"), 0.4, "brakes improved")
+	assert_lte(t.condition.get_c(&"brakes"), RpgRules.diy_quality(p) + 0.001, "capped by DIY quality")
+	assert_lt(w.ledger.balance(&"cash"), cash0, "parts paid")
+	assert_gt(w.clock.game_seconds, t0, "your own time passed")

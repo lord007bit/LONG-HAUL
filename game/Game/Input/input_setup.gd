@@ -27,6 +27,10 @@ const ACTIONS: Dictionary = {
 	&"trailer_couple": {"key": KEY_T, "joy_button": JOY_BUTTON_DPAD_UP},
 	&"engine_toggle": {"key": KEY_I},
 	&"open_garage": {"key": KEY_G},
+	&"open_jobs": {"key": KEY_J},
+	&"open_skills": {"key": KEY_K},
+	&"open_profile": {"key": KEY_O},
+	&"rest_stop": {"key": KEY_Z},
 }
 
 

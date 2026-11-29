@@ -4,7 +4,7 @@
 [ext_resource type="PackedScene" path="res://UI/Components/Data/key_value_row.tscn" id="2"]
 [ext_resource type="PackedScene" path="res://UI/Components/Base/loc_label.tscn" id="3"]
 
-[node name="DrivingHud" type="MarginContainer" node_paths=PackedStringArray("panel", "speed_row", "rpm_row", "gear_row", "surface_row", "brake_row", "model_row", "hint")]
+[node name="DrivingHud" type="MarginContainer" node_paths=PackedStringArray("panel", "speed_row", "rpm_row", "gear_row", "surface_row", "brake_row", "model_row", "hint", "aids_box")]
 script = ExtResource("1")
 layout_mode = 3
 anchors_preset = 2
@@ -22,6 +22,7 @@ surface_row = NodePath("Panel/Rows/Surface")
 brake_row = NodePath("Panel/Rows/BrakeTemp")
 model_row = NodePath("Panel/Rows/PhysicsModel")
 hint = NodePath("Panel/Rows/Hint")
+aids_box = NodePath("Panel/Rows/Aids")
 
 [node name="Panel" type="PanelContainer" parent="."]
 layout_mode = 2
@@ -61,3 +62,9 @@ label_key = &"HUD_PHYSICS_MODEL"
 layout_mode = 2
 theme_type_variation = &"LabelCaption"
 key = &"HUD_CONTROLS_HINT"
+
+[node name="Aids" type="VBoxContainer" parent="Panel/Rows"]
+visible = false
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 2

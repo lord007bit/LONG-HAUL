@@ -1,0 +1,184 @@
+class_name CareerDrive
+extends RefCounted
+## Live-driving bridge between the open world and the career Sim (Stage 4).
+## The driven truck carries the real contract cargo (ContractRules.cargo_load
+## on the deck, or empty), starts with the career's diesel and reports what
+## it burned; FASTag tolls are debited once per plaza pass; a loaded truck
+## crossing a weighbridge is weighed; stopping at a fuel station fills the
+## tank; entering a town runs the contract's pickup / drop / delivery step.
+## Every change goes through SimHost (Sim commands); this class only decides
+## when. Returns toasts as [key, args] pairs for the world to show.
+
+const TOLL_RADIUS: float = 45.0
+const SITE_RADIUS: float = 70.0
+const LEAVE_RADIUS: float = 450.0
+const STOP_MPS: float = 1.5
+const MOVING_MPS: float = 0.5
+## Fill at a pump only when the tank is below this share.
+const FILL_BELOW: float = 0.95
+
+var truck_id: StringName = &""
+## FASTag paid since each contract's pickup (contract id -> paise), for
+## toll-reimbursed contracts.
+var tolls_by_contract: Dictionary = {}
+var drive_game_s: float = 0.0
+var _handled: Dictionary = {}    # poi id -> true until the truck leaves
+
+
+func _init(p_truck: StringName = &"") -> void:
+	truck_id = p_truck
+
+
+## The contract whose cargo is on this truck (first in transit), or null.
+func loaded_contract(w: SimWorld) -> Contract:
+	for c: Contract in w.contracts.active_list():
+		if c.truck == truck_id and c.state == Contract.IN_TRANSIT:
+			return c
+	return null
+
+
+## Tank and deck from the career: called after the body is in the tree (its
+## powertrain and wheel rig exist) and after every pickup / delivery.
+func apply_to_body(w: SimWorld, body: TruckBody) -> void:
+	var ft: FleetTruck = w.fleet.truck(truck_id)
+	if ft == null or body == null or body.powertrain == null:
+		return
+	body.powertrain.fuel_l = clampf(ft.fuel_l, 0.0, body.spec.fuel_tank_l)
+	var c: Contract = loaded_contract(w)
+	if c == null:
+		if body.cargo != null:
+			body.load_cargo(null)
+		return
+	if body.cargo != null and body.cargo.mass_kg == float(c.loaded_kg if c.loaded_kg > 0 else c.weight_kg):
+		return
+	var deck_l: float = body.spec.body_length_m if body.spec.body_length_m > 0.0 else 5.5
+	var deck_w: float = maxf(body.spec.width_m - 0.1, 1.8)
+	body.load_cargo(ContractRules.cargo_load(w, c, deck_l, deck_w, TruckCatalog.shared().body(ft.body_id)))
+
+
+## Counts game seconds of actual driving (fatigue / driving-hours input).
+func accumulate(delta: float, speed_mps: float) -> void:
+	if speed_mps > MOVING_MPS:
+		drive_game_s += delta * float(SimHost.TIME_SCALE)
+
+
+## The RecordTruckUse `use` payload: diesel left in the body's tank and the
+## driving seconds since the last report (consumed).
+func take_use(body: TruckBody) -> Dictionary:
+	var s: int = int(drive_game_s)
+	drive_game_s -= float(s)
+	return {"fuel_l": body.powertrain.fuel_l if body.powertrain != null else 0.0, "drive_s": s}
+
+
+## Roadside sites near `g2` (game metres): tolls, weighbridges, fuel.
+func roadside(w: SimWorld, network: RoadNetwork, g2: Vector2, speed_mps: float, body: TruckBody, region: StringName) -> Array:
+	var toasts: Array = []
+	for poi: RoadPoi in network.pois:
+		var d: float = poi.pos.distance_to(g2)
+		if _handled.has(poi.id):
+			if d > LEAVE_RADIUS:
+				_handled.erase(poi.id)
+			continue
+		match poi.kind:
+			RoadPoi.KIND_TOLL:
+				if d < TOLL_RADIUS:
+					_handled[poi.id] = true
+					toasts.append_array(_pay_toll(w, poi))
+			&"weighbridge":
+				if d < SITE_RADIUS and loaded_contract(w) != null:
+					_handled[poi.id] = true
+					toasts.append_array(_weigh())
+			RoadPoi.KIND_FUEL:
+				if d < SITE_RADIUS and speed_mps < STOP_MPS:
+					_handled[poi.id] = true
+					toasts.append_array(_refuel(w, body, region))
+	return toasts
+
+
+func _pay_toll(w: SimWorld, poi: RoadPoi) -> Array:
+	var r: SimResult = SimHost.execute(FleetCommands.PayToll.new(truck_id, poi.id))
+	if not r.ok or r.events.is_empty():
+		return []
+	var amount: int = int(r.events[0].payload.get("amount", 0))
+	for c: Contract in w.contracts.active_list():
+		if c.truck == truck_id and c.state == Contract.IN_TRANSIT:
+			tolls_by_contract[c.id] = int(tolls_by_contract.get(c.id, 0)) + amount
+	return [[&"HUD_TOLL_PAID", {"name": poi.name_key, "amount": {"money": amount}}]]
+
+
+func _weigh() -> Array:
+	var r: SimResult = SimHost.execute(ContractCommands.WeighbridgeCheck.new(truck_id))
+	if not r.ok or r.events.is_empty():
+		return []
+	var p: Dictionary = r.events[0].payload
+	if bool(p.get("overloaded", false)):
+		return [[&"HUD_WEIGH_FINED", {"amount": {"money": int(p.get("fine", 0))}, "kg": int(p.get("carried_kg", 0))}]]
+	return [[&"HUD_WEIGH_OK", {"kg": int(p.get("carried_kg", 0)), "legal": int(p.get("legal_kg", 0))}]]
+
+
+func _refuel(w: SimWorld, body: TruckBody, region: StringName) -> Array:
+	var ft: FleetTruck = w.fleet.truck(truck_id)
+	if ft == null or body == null:
+		return []
+	# Report the burn so far first, so the Sim's tank matches the gauge.
+	SimHost.execute(FleetCommands.RecordTruckUse.new(truck_id, body.condition.serialize(), take_use(body)))
+	var tank: float = ft.tank_l(TruckCatalog.shared())
+	if ft.fuel_l >= tank * FILL_BELOW:
+		return []
+	var r: SimResult = SimHost.execute(FleetCommands.BuyFuel.new(truck_id, tank - ft.fuel_l, region))
+	if not r.ok or r.events.is_empty():
+		return []
+	body.powertrain.fuel_l = clampf(ft.fuel_l, 0.0, body.spec.fuel_tank_l)
+	var p: Dictionary = r.events[0].payload
+	return [[&"HUD_FUEL_BOUGHT", {"litres": roundi(float(p.get("litres", 0.0))), "amount": {"money": int(p.get("cost", 0))}}]]
+
+
+## A rest stop where the truck stands (stopped): a meal at a dhaba, else a
+## sleep in the cab. The clock advances by the rest's minutes.
+func rest(w: SimWorld, network: RoadNetwork, g2: Vector2, speed_mps: float, region: StringName) -> Array:
+	if speed_mps > STOP_MPS:
+		return [[&"HUD_REST_STOP_FIRST", {}]]
+	var kind: StringName = &"sleep_cab"
+	for poi: RoadPoi in network.pois:
+		if poi.kind == RoadPoi.KIND_DHABA and poi.pos.distance_to(g2) < SITE_RADIUS:
+			kind = &"meal"
+			break
+	var r: SimResult = SimHost.execute_timed(RpgCommands.Rest.new(kind, region))
+	if not r.ok or r.events.is_empty():
+		return []
+	var p: Dictionary = r.events[0].payload
+	return [[&"HUD_RESTED", {"rest": StringName("RPG_REST_" + String(kind).to_upper()), "value": roundi(float(p.get("after", 0.0)))}]]
+
+
+## Contract steps at `place` for this truck (pickup, drop, delivery).
+func arrive(w: SimWorld, place: StringName, body: TruckBody, region: StringName) -> Array:
+	var toasts: Array = []
+	for c: Contract in w.contracts.active_list():
+		if c.truck != truck_id:
+			continue
+		var step: Dictionary = ContractViews.next_step(c)
+		if StringName(step["place"]) != place:
+			continue
+		match StringName(step["kind"]):
+			&"pickup":
+				var r: SimResult = SimHost.execute_timed(ContractCommands.PickUpCargo.new(c.id, place))
+				if r.ok:
+					tolls_by_contract[c.id] = 0
+					toasts.append([&"HUD_CARGO_LOADED", {"cargo": ContractViews.cargo_key(c.cargo), "kg": c.loaded_kg,
+						"to": ContractViews.place_key(c.dest_place)}])
+			&"drop":
+				var rd: SimResult = SimHost.execute_timed(ContractCommands.DropAtStop.new(c.id, place))
+				if rd.ok:
+					toasts.append([&"HUD_CARGO_DROPPED", {"place": ContractViews.place_key(place)}])
+			&"deliver":
+				var dmg: float = body.cargo.damage if body != null and body.cargo != null else 0.0
+				var report: Dictionary = {"damage": snappedf(dmg, 0.0001), "tolls_paid": int(tolls_by_contract.get(c.id, 0)),
+					"docked": false, "rain": w.weather.rain_intensity(region) > 0.0, "ghat_clean": dmg < 0.02}
+				var rr: SimResult = SimHost.execute(ContractCommands.DeliverContract.new(c.id, place, report))
+				if rr.ok:
+					tolls_by_contract.erase(c.id)
+					var p: Dictionary = rr.events[0].payload
+					toasts.append([&"JOB_TOAST_DELIVERED", {"amount": {"money": int(p.get("payment", 0))}, "xp": int(p.get("xp", 0))}])
+	if not toasts.is_empty():
+		apply_to_body(w, body)
+	return toasts
