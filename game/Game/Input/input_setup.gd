@@ -18,6 +18,15 @@ const ACTIONS: Dictionary = {
 	&"toggle_perf_hud": {"key": KEY_F3},
 	&"pause_menu": {"key": KEY_ESCAPE, "joy_button": JOY_BUTTON_START},
 	&"open_map": {"key": KEY_M, "joy_button": JOY_BUTTON_X},
+	&"clutch": {"key": KEY_SHIFT},
+	&"parking_brake": {"key": KEY_P, "joy_button": JOY_BUTTON_DPAD_DOWN},
+	&"retarder_up": {"key": KEY_PERIOD, "joy_button": JOY_BUTTON_DPAD_RIGHT},
+	&"retarder_down": {"key": KEY_COMMA, "joy_button": JOY_BUTTON_DPAD_LEFT},
+	&"diff_lock": {"key": KEY_L},
+	&"lift_axle": {"key": KEY_U},
+	&"trailer_couple": {"key": KEY_T, "joy_button": JOY_BUTTON_DPAD_UP},
+	&"engine_toggle": {"key": KEY_I},
+	&"open_garage": {"key": KEY_G},
 }
 
 

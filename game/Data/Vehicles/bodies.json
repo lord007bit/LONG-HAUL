@@ -1,0 +1,135 @@
+{
+ "_comment": "Swappable rigid-truck bodies (vehicles-physics section 2). Body mass = base_kg + kg_per_m x the truck's body_length; height above the deck is capped so deck + body stays within the 3.8 m CMVR limit. (cal)",
+ "version": 1,
+ "bodies": [
+  {
+   "id": "open_highside",
+   "name_key": "VEH_BODY_OPEN_HIGHSIDE",
+   "base_kg": 250,
+   "kg_per_m": 110,
+   "h": 1.8,
+   "cda_add": 1.2,
+   "classes": [
+    "secured_rigid",
+    "bulk",
+    "fragile"
+   ],
+   "closed": false,
+   "price_inr_per_m": 26000
+  },
+  {
+   "id": "half_body",
+   "name_key": "VEH_BODY_HALF",
+   "base_kg": 150,
+   "kg_per_m": 70,
+   "h": 0.9,
+   "cda_add": 0.4,
+   "classes": [
+    "secured_rigid",
+    "bulk"
+   ],
+   "closed": false,
+   "price_inr_per_m": 16000
+  },
+  {
+   "id": "container",
+   "name_key": "VEH_BODY_CONTAINER",
+   "base_kg": 350,
+   "kg_per_m": 180,
+   "h": 2.3,
+   "cda_add": 0.0,
+   "classes": [
+    "secured_rigid",
+    "fragile"
+   ],
+   "closed": true,
+   "price_inr_per_m": 52000
+  },
+  {
+   "id": "reefer",
+   "name_key": "VEH_BODY_REEFER",
+   "base_kg": 900,
+   "kg_per_m": 230,
+   "h": 2.3,
+   "cda_add": 0.1,
+   "classes": [
+    "reefer",
+    "fragile"
+   ],
+   "closed": true,
+   "reefer_unit": true,
+   "price_inr_per_m": 140000
+  },
+  {
+   "id": "tipper_box",
+   "name_key": "VEH_BODY_TIPPER_BOX",
+   "base_kg": 900,
+   "kg_per_m": 450,
+   "h": 1.35,
+   "cda_add": 0.6,
+   "classes": [
+    "bulk"
+   ],
+   "closed": false,
+   "tipper": true,
+   "price_inr_per_m": 90000
+  },
+  {
+   "id": "tipper_rock",
+   "name_key": "VEH_BODY_TIPPER_ROCK",
+   "base_kg": 1100,
+   "kg_per_m": 560,
+   "h": 1.25,
+   "cda_add": 0.6,
+   "classes": [
+    "bulk"
+   ],
+   "closed": false,
+   "tipper": true,
+   "price_inr_per_m": 110000
+  },
+  {
+   "id": "tanker_single",
+   "name_key": "VEH_BODY_TANKER_SINGLE",
+   "base_kg": 600,
+   "kg_per_m": 300,
+   "h": 1.9,
+   "cda_add": 0.3,
+   "classes": [
+    "liquid"
+   ],
+   "closed": true,
+   "compartments": 1,
+   "baffles": false,
+   "price_inr_per_m": 85000
+  },
+  {
+   "id": "tanker_multi",
+   "name_key": "VEH_BODY_TANKER_MULTI",
+   "base_kg": 700,
+   "kg_per_m": 340,
+   "h": 1.9,
+   "cda_add": 0.3,
+   "classes": [
+    "liquid"
+   ],
+   "closed": true,
+   "compartments": 3,
+   "baffles": true,
+   "price_inr_per_m": 105000
+  },
+  {
+   "id": "bulker",
+   "name_key": "VEH_BODY_BULKER",
+   "base_kg": 800,
+   "kg_per_m": 320,
+   "h": 2.2,
+   "cda_add": 0.5,
+   "classes": [
+    "bulk"
+   ],
+   "closed": true,
+   "price_inr_per_m": 95000
+  }
+ ]
+}

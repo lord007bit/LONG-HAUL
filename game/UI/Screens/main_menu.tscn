@@ -6,7 +6,7 @@
 [ext_resource type="PackedScene" path="res://UI/Components/General/dialog.tscn" id="4"]
 [ext_resource type="PackedScene" path="res://UI/Components/General/scroll_list.tscn" id="5"]
 
-[node name="MainMenu" type="MarginContainer" node_paths=PackedStringArray("title", "subtitle", "new_button", "continue_button", "load_button", "settings_button", "quit_button", "gallery_button", "ledger_button", "verification_button", "load_dialog", "careers_list")]
+[node name="MainMenu" type="MarginContainer" node_paths=PackedStringArray("title", "subtitle", "new_button", "continue_button", "load_button", "settings_button", "quit_button", "gallery_button", "ledger_button", "garage_button", "verification_button", "load_dialog", "careers_list")]
 script = ExtResource("1")
 layout_mode = 3
 anchors_preset = 15
@@ -24,6 +24,7 @@ settings_button = NodePath("BodyScroll/Center/Card/VBox/Settings")
 quit_button = NodePath("BodyScroll/Center/Card/VBox/Quit")
 gallery_button = NodePath("BodyScroll/Center/Card/VBox/Gallery")
 ledger_button = NodePath("BodyScroll/Center/Card/VBox/Ledger")
+garage_button = NodePath("BodyScroll/Center/Card/VBox/Garage")
 verification_button = NodePath("BodyScroll/Center/Card/VBox/Verification")
 load_dialog = NodePath("BodyScroll/Center/LoadDialog")
 careers_list = NodePath("BodyScroll/Center/LoadDialog/VBox/Content/CareersList")
@@ -76,6 +77,11 @@ layout_mode = 2
 theme_type_variation = &"ButtonSecondary"
 key = &"UI_MAIN_LOAD"
 
+[node name="Garage" parent="BodyScroll/Center/Card/VBox" instance=ExtResource("3")]
+layout_mode = 2
+theme_type_variation = &"ButtonSecondary"
+key = &"UI_MAIN_GARAGE"
+
 [node name="Settings" parent="BodyScroll/Center/Card/VBox" instance=ExtResource("3")]
 layout_mode = 2
 theme_type_variation = &"ButtonSecondary"
@@ -127,6 +133,7 @@ metadata/dialog_result = &"cancel"
 [connection signal="pressed" from="BodyScroll/Center/Card/VBox/Quit" to="." method="_on_quit_pressed"]
 [connection signal="pressed" from="BodyScroll/Center/Card/VBox/Gallery" to="." method="_on_gallery_pressed"]
 [connection signal="pressed" from="BodyScroll/Center/Card/VBox/Ledger" to="." method="_on_ledger_pressed"]
+[connection signal="pressed" from="BodyScroll/Center/Card/VBox/Garage" to="." method="_on_garage_pressed"]
 
 [editable path="BodyScroll/Center/LoadDialog"]
 [connection signal="pressed" from="BodyScroll/Center/Card/VBox/Verification" to="." method="_on_verification_pressed"]

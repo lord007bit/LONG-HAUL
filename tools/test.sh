@@ -79,6 +79,14 @@ tail -n 40 "$OUT/gut.log"
 [ $gut_rc -eq 0 ] || { echo "!! GUT exit $gut_rc"; fail=1; }
 scan_scripts "$OUT/gut.log" || fail=1
 
+step "vehicles: §9 envelope bench (all roster trucks, rollover, slosh, jackknife, fade, repeatability)"
+"$GODOT" --headless --path "$GAME" --fixed-fps 120 -s res://Tests/Bench/envelope_bench.gd \
+  >"$OUT/envelope.log" 2>&1
+env_rc=$?
+grep -E "^VERDICT|^envelope_bench:" "$OUT/envelope.log"
+[ $env_rc -eq 0 ] || { echo "!! envelope bench exit $env_rc"; fail=1; }
+scan_scripts "$OUT/envelope.log" || fail=1
+
 step "smoke: main scene 300 frames"
 "$GODOT" --headless --path "$GAME" --quit-after 300 >"$OUT/smoke.log" 2>&1
 scan "$OUT/smoke.log" || fail=1

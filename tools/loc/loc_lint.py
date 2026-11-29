@@ -19,6 +19,7 @@ from __future__ import annotations
 import csv
 import io
 import os
+import json
 import re
 import sys
 from pathlib import Path
@@ -32,6 +33,7 @@ MASTER_HEADER = ["keys", "en", "_context_note", "_speaker", "_tone", "_max_lengt
 WORLD_HEADER = ["keys", "en", "hi", "_context_note", "_max_length", "_translator_note"]
 KEY_RE = re.compile(r"^[A-Z][A-Z0-9]*(_[A-Z0-9]+)+$")
 DATA_KEY_RE = re.compile(r'"((?:MAP|WORLD|SIGN)_[A-Z0-9]+(?:_[A-Z0-9]+)*)"')
+VEH_KEY_RE = re.compile(r'"((?:VEH|CARGO|COS|SHOP|UPG)_[A-Z0-9]+(?:_[A-Z0-9]+)*)"')
 LITERAL_RE = re.compile(r'&"([A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+)"')
 PLACEHOLDER_RE = re.compile(r"\{([^{}]*)\}")
 TAG_RE = re.compile(r"\[(/?)([a-z_]+)(=[^\]]*)?\]")
@@ -47,6 +49,9 @@ DYNAMIC = {
     "SET_AUDIO_": ["MASTER", "MUSIC", "SFX"],                           # SettingsService.AUDIO_BUSES
     "SET_ACTION_": [],  # filled from InputSetup.ACTIONS below (settings lists every action)
     "MAP_POI_DHABA_": [f"{i:02d}" for i in range(1, 17)],               # RoadsidePlanner.DHABA_NAMES
+    "DLR_TENURE_": [str(m) for m in json.loads((GAME / "Data" / "Vehicles" / "finance.json").read_text(encoding="utf-8"))["tenures_months"]],  # dealer_screen.gd
+    "UPG_EFFECT_": ["FADE_START_ADD", "LIMITER_KMH", "SPRING_MUL", "COOLING_MUL", "LAMP_RANGE_MUL", "FATIGUE_MUL",
+                    "BRAKE_WEAR_MUL", "CHASSIS_WEAR_MUL", "ENGINE_WEAR_MUL", "SUSP_WEAR_MUL"],  # FleetViews.upgrade_preview (upgrades.json effects)
     "HUD_SURFACE_": ["ASPHALT_DRY", "CONCRETE_DRY", "ASPHALT_WORN", "ASPHALT_WET", "GRAVEL", "EARTH_DRY", "MUD", "OIL"],  # TyreModel.SURFACE_MU
 }
 
@@ -83,6 +88,11 @@ def used_keys() -> dict[str, list[str]]:
     for p in sorted((GAME / "Data" / "World").glob("*.json")):
         for n, line in enumerate(p.read_text(encoding="utf-8").splitlines(), 1):
             for m in DATA_KEY_RE.finditer(line):
+                used.setdefault(m.group(1), []).append(f"{p.relative_to(ROOT)}:{n}")
+    # Vehicle data (roster, bodies, trailers, cargo, upgrades, shops).
+    for p in sorted((GAME / "Data" / "Vehicles").glob("*.json")):
+        for n, line in enumerate(p.read_text(encoding="utf-8").splitlines(), 1):
+            for m in VEH_KEY_RE.finditer(line):
                 used.setdefault(m.group(1), []).append(f"{p.relative_to(ROOT)}:{n}")
     for prefix, suffixes in DYNAMIC.items():
         for s in suffixes:

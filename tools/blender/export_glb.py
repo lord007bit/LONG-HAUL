@@ -136,23 +136,40 @@ def build_milestone() -> None:
 
 
 def build_truck_greybox() -> None:
-    """Greybox of the starter rigid truck (Sahyadri LP 1109 proportions from
-    TruckSpec: wheelbase 4.2 m, track 1.9 m, wheel r 0.49 m). Blender -Y is
-    the truck's front so that it faces +Z in Godot (glTF +Y-up conversion maps
-    Blender -Y to glTF +Z). Visual wheels only; physics wheels are ray contacts."""
+    """Greybox cab + chassis of the starter rigid truck at real scale: Tata
+    LPT 1109 (4200 wb) brochure, the same numbers as trucks.json lp1109 -
+    L 7575, W 2270, H 2527 mm, front overhang 1180, cab 1750, track
+    1800 (front) / 1690 (rear, duals), wheel r 0.49 m, deck height 1.25 m.
+    Origin: ground level at mid-wheelbase (TruckBody's axle frame; TruckVisual
+    drops it to the ground). Blender -Y is the truck's front so that it faces
+    +Z in Godot (glTF +Y-up conversion maps Blender -Y to glTF +Z).
+    Node names are a contract with TruckVisual and test_import_hints: _cab
+    takes the paint, _wheel_* and the hull are stripped (physics wheels are
+    ray contacts), _deck is replaced by the spec-driven body when one is
+    fitted."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
     paint = _mat("M_paint_orange", (0.77, 0.38, 0.23))
     metal = _mat("M_metal_dark", (0.12, 0.12, 0.13))
     deck = _mat("M_wood_deck", (0.12, 0.42, 0.27))
     rubber = _mat("M_rubber_black", (0.03, 0.03, 0.03))
-    wb, track, r = 4.2, 1.9, 0.49
-    _cube("truck_lp1109_cab", (2.3, 1.8, 2.0), (0, -(wb / 2 + 0.6), r + 1.3), paint)
-    _cube("truck_lp1109_chassis", (0.9, wb + 2.6, 0.25), (0, 0.2, r + 0.1), metal)
-    _cube("truck_lp1109_deck", (2.3, wb + 0.4, 1.0), (0, 0.9, r + 0.75), deck)
-    for side, x in (("l", -track / 2), ("r", track / 2)):
-        _cyl(f"truck_lp1109_wheel_f{side}", r, 0.3, (x, -wb / 2, r), rubber)
-        _cyl(f"truck_lp1109_wheel_r{side}", r, 0.55, (x, wb / 2, r), rubber)
-    _cube("truck_lp1109_hull-convcolonly", (2.3, wb + 2.6, 2.2), (0, 0.2, r + 1.1))   # convex physics hull
+    wb, r = 4.2, 0.49
+    length, width, height = 7.575, 2.27, 2.527
+    front_oh, cab_len, deck_h, body_len = 1.18, 1.75, 1.25, 5.1
+    track_f, track_r = 1.80, 1.69
+    front_y = -(wb / 2 + front_oh)                    # bumper (Blender -Y = front)
+    rear_y = front_y + length
+    cab_floor = 0.65
+    _cube("truck_lp1109_cab", (width, cab_len, height - cab_floor),
+          (0, front_y + cab_len / 2, (height + cab_floor) / 2), paint)
+    rail_top = deck_h - 0.14
+    _cube("truck_lp1109_chassis", (0.86, length - 0.2, 0.26), (0, (front_y + 0.2 + rear_y) / 2, rail_top - 0.13), metal)
+    body_front = rear_y - body_len
+    _cube("truck_lp1109_deck", (width, body_len, 0.12), (0, (body_front + rear_y) / 2, deck_h - 0.06), deck)
+    for side, sx in (("l", -1.0), ("r", 1.0)):
+        _cyl(f"truck_lp1109_wheel_f{side}", r, 0.24, (sx * track_f / 2, -wb / 2, r), rubber)
+        _cyl(f"truck_lp1109_wheel_r{side}", r, 0.50, (sx * track_r / 2, wb / 2, r), rubber)
+    _cube("truck_lp1109_hull-convcolonly", (width, length, height - 0.3),
+          (0, (front_y + rear_y) / 2, (height + 0.3) / 2))   # convex physics hull
 
 
 def build_road_straight() -> None:
@@ -259,6 +276,30 @@ def _blob(name: str, radius: float, loc, mat, subdiv: int = 2, squash: float = 0
     return o
 
 
+def _tri(name: str, side: float, depth: float, centre, mat):
+    """Flat equilateral triangle prism, apex up (+Z), normal along -Y, centred
+    on its centroid (Blender Z-up)."""
+    import bmesh  # type: ignore
+    h = side * 0.8660254
+    cx, cy, cz = centre
+    pts = [(-side / 2, -h / 3), (side / 2, -h / 3), (0.0, 2 * h / 3)]
+    me = bpy.data.meshes.new(name + "_mesh")
+    bm = bmesh.new()
+    front = [bm.verts.new((cx + x, cy - depth / 2, cz + z)) for x, z in pts]
+    back = [bm.verts.new((cx + x, cy + depth / 2, cz + z)) for x, z in pts]
+    bm.faces.new(front[::-1])
+    bm.faces.new(back)
+    for i in range(3):
+        j = (i + 1) % 3
+        bm.faces.new((front[i], front[j], back[j], back[i]))
+    bm.to_mesh(me)
+    bm.free()
+    o = bpy.data.objects.new(name, me)
+    bpy.context.collection.objects.link(o)
+    me.materials.append(mat)
+    return o
+
+
 def _hull(name: str, size, loc):
     return _cube(name + "-convcolonly", size, loc)
 
@@ -324,6 +365,10 @@ def build_dhaba() -> None:
                 parts.append(_cube("leg", (0.06, 0.06, 0.45), (x + dx, -1.0 + dy, 0.22), wood))
     _join("bld_dhaba_body", parts)
     _hull("bld_dhaba_hull", (14.0, 1.2, 3.0), (0, 4.4, 1.5))
+    # Posts and roof collide too (trucks park alongside the open shed).
+    for x in (-6.8, -2.3, 2.3, 6.8):
+        _cube(f"bld_dhaba_post{int(x * 10 + 100)}-colonly", (0.16, 0.16, 3.4), (x, -4.3, 1.7))
+    _cube("bld_dhaba_roof-colonly", (14.0, 9.0, 0.3), (0, 0, 3.4))
 
 
 def build_crash_barrier() -> None:
@@ -365,7 +410,15 @@ def build_fuel_canopy() -> None:
         parts.append(_cube("island", (1.2, 4.0, 0.2), (x, 0, 0.1), white))
         parts.append(_cube("disp", (0.8, 0.5, 1.8), (x, 0, 1.1), brand))
     _join("prop_fuel_canopy_body", parts)
-    _hull("prop_fuel_canopy_hull", (9.0, 6.0, 2.0), (0, 0, 1.0))
+    # Collision matches the structure: 7.2 m clear between columns for the
+    # forecourt lane and 5.2 m clear under the canopy (> 3.8 m legal height).
+    for x in (-4.0, 4.0):
+        sx = "l" if x < 0 else "r"
+        _hull(f"prop_fuel_canopy_island{sx}", (1.2, 4.0, 2.0), (x, 0, 1.0))
+        for y in (-2.5, 2.5):
+            sy = "f" if y < 0 else "b"
+            _hull(f"prop_fuel_canopy_col{sx}{sy}", (0.4, 0.4, 5.2), (x, y, 2.6))
+    _hull("prop_fuel_canopy_slab", (14.0, 9.0, 0.8), (0, 0, 5.6))
 
 
 def build_sign_board() -> None:
@@ -387,11 +440,10 @@ def build_sign_warning() -> None:
     bpy.ops.wm.read_factory_settings(use_empty=True)
     red = _mat("M_sign_red", (0.80, 0.10, 0.10))
     white = _mat("M_sign_white", (0.95, 0.95, 0.95))
-    outer = _cone("outer", 0.55, 0.55, 0.03, (0, 0, 2.4), red, segments=3, rot=(1.5708, 0.0, 0.0))
-    inner = _cone("inner", 0.40, 0.40, 0.03, (0, -0.012, 2.4), white, segments=3, rot=(1.5708, 0.0, 0.0))
-    for o in (outer, inner):
-        # Cone axis -> -Y (board faces traffic), first vertex -> +Z (apex up).
-        o.rotation_euler = (1.5708, -1.5708, 0.0)
+    # Apex-up equilateral triangles facing -Y (traffic): 900 mm outer side
+    # (IRC 67, highways), white field inset by the red border.
+    outer = _tri("outer", 0.9, 0.03, (0, 0, 2.39), red)
+    inner = _tri("inner", 0.62, 0.03, (0, -0.012, 2.39), white)
     post = _cyl("post", 0.04, 2.2, (0, 0.03, 1.1), white, rot=(0, 0, 0), segments=8)
     _join("prop_sign_warning_body", [outer, inner, post])
 
@@ -401,11 +453,13 @@ def build_neem_tree() -> None:
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bark = _mat("M_bark_brown", (0.30, 0.22, 0.15))
     leaf = _mat("M_leaf_neem", (0.22, 0.42, 0.16))
-    parts = [_cone("trunk", 0.35, 0.22, 3.2, (0, 0, 1.6), bark, segments=10)]
-    for dx, dy, dz, r in ((0, 0, 5.0, 2.8), (1.6, 0.6, 4.4, 2.0), (-1.5, -0.8, 4.5, 2.1), (0.4, -1.6, 4.2, 1.8), (-0.6, 1.5, 4.6, 1.9)):
-        parts.append(_blob("crown", r, (dx, dy, dz), leaf, subdiv=2, squash=0.7))
+    # Mature roadside neem (KitDims.neem): 12 m tall, ~10 m crown, 0.7 m
+    # trunk with ~4 m clear bole (placement scales 0.7-1.3).
+    parts = [_cone("trunk", 0.35, 0.25, 6.0, (0, 0, 3.0), bark, segments=10)]
+    for dx, dy, dz, r in ((0, 0, 9.0, 4.2), (2.5, 0.9, 7.6, 2.6), (-2.4, -1.0, 7.7, 2.7), (0.6, -2.4, 7.4, 2.5), (-0.8, 2.3, 7.8, 2.6)):
+        parts.append(_blob("crown", r, (dx, dy, dz), leaf, subdiv=2, squash=0.72))
     _join("veg_neem_tree_body", parts)
-    _cube("veg_neem_tree_trunk-colonly", (0.5, 0.5, 3.0), (0, 0, 1.5))
+    _cube("veg_neem_tree_trunk-colonly", (0.7, 0.7, 4.0), (0, 0, 2.0))
 
 
 def build_babul_shrub() -> None:
@@ -430,8 +484,9 @@ def build_traffic_car() -> None:
     bpy.ops.wm.read_factory_settings(use_empty=True)
     body = _mat("M_paint_body", (0.9, 0.9, 0.9))
     dark = _mat("M_trim_dark", (0.06, 0.07, 0.08))
-    parts = [_cube("lower", (1.7, 3.8, 0.75), (0, 0, 0.62), body), _cube("cabin", (1.55, 2.2, 0.62), (0, 0.25, 1.3), body),
-             _cube("glass", (1.57, 2.0, 0.42), (0, 0.25, 1.32), dark), _cube("bumper", (1.72, 0.12, 0.25), (0, -1.9, 0.4), dark)]
+    # KitDims.car: Maruti Swift class 3845 x 1735 x 1530 mm.
+    parts = [_cube("lower", (1.735, 3.845, 0.75), (0, 0, 0.62), body), _cube("cabin", (1.55, 2.2, 0.54), (0, 0.25, 1.26), body),
+             _cube("glass", (1.57, 2.0, 0.38), (0, 0.25, 1.27), dark), _cube("bumper", (1.735, 0.12, 0.25), (0, -1.86, 0.4), dark)]
     _wheels(parts, dark, [(-0.75, -1.2), (0.75, -1.2), (-0.75, 1.25), (0.75, 1.25)], 0.3, 0.2)
     _join("traffic_car_hatch_body", parts)
 
@@ -441,8 +496,9 @@ def build_traffic_auto() -> None:
     bpy.ops.wm.read_factory_settings(use_empty=True)
     body = _mat("M_paint_body", (0.9, 0.9, 0.9))
     dark = _mat("M_canopy_black", (0.05, 0.05, 0.05))
-    parts = [_cube("tub", (1.3, 2.0, 0.6), (0, 0.3, 0.55), body), _cube("nose", (0.6, 0.6, 0.9), (0, -0.9, 0.7), body),
-             _cube("canopy", (1.35, 2.3, 0.08), (0, 0.15, 1.75), dark), _cube("frame", (1.3, 0.05, 0.9), (0, -0.85, 1.3), dark)]
+    # KitDims.auto: Bajaj RE class 2635 x 1300 x 1700 mm.
+    parts = [_cube("tub", (1.3, 2.1, 0.6), (0, 0.35, 0.55), body), _cube("nose", (0.6, 0.6, 0.9), (0, -0.9, 0.7), body),
+             _cube("canopy", (1.3, 2.42, 0.08), (0, 0.19, 1.66), dark), _cube("frame", (1.28, 0.05, 0.9), (0, -0.85, 1.2), dark)]
     _wheels(parts, dark, [(0, -1.0), (-0.6, 0.9), (0.6, 0.9)], 0.22, 0.12)
     _join("traffic_auto_rickshaw_body", parts)
 
@@ -452,10 +508,26 @@ def build_traffic_two_wheeler() -> None:
     bpy.ops.wm.read_factory_settings(use_empty=True)
     body = _mat("M_paint_body", (0.9, 0.9, 0.9))
     dark = _mat("M_trim_dark", (0.06, 0.06, 0.06))
+    # KitDims.two_wheeler: Hero Splendor+ class 2000 x 720 mm (handlebar),
+    # 1.236 m wheelbase; seated rider to ~1.75 m.
     parts = [_cube("frame", (0.3, 1.3, 0.35), (0, 0, 0.6), body), _cube("tank", (0.32, 0.5, 0.2), (0, -0.2, 0.85), body),
-             _cube("rider", (0.42, 0.35, 0.65), (0, 0.15, 1.25), dark), _blob("helmet", 0.14, (0, 0.05, 1.7), dark, subdiv=1, squash=1.0)]
-    _wheels(parts, dark, [(0, -0.65), (0, 0.65)], 0.3, 0.1)
+             _cube("bar", (0.72, 0.05, 0.05), (0, -0.5, 1.02), dark), _cube("carrier", (0.25, 0.4, 0.05), (0, 0.8, 0.8), dark),
+             _cube("rider", (0.42, 0.35, 0.6), (0, 0.15, 1.15), dark), _blob("helmet", 0.14, (0, 0.05, 1.61), dark, subdiv=1, squash=1.0)]
+    _wheels(parts, dark, [(0, -0.62), (0, 0.62)], 0.3, 0.1)
     _join("traffic_two_wheeler_body", parts)
+
+
+def build_traffic_bicycle() -> None:
+    """28-inch roadster bicycle with rider (KitDims.bicycle: ~1.78 m long,
+    0.6 m handlebar, ~1.7 m with the seated rider)."""
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    body = _mat("M_paint_body", (0.9, 0.9, 0.9))
+    dark = _mat("M_trim_dark", (0.06, 0.06, 0.06))
+    parts = [_cube("frame", (0.06, 1.0, 0.06), (0, 0, 0.62), body), _cube("seatpost", (0.05, 0.05, 0.4), (0, 0.25, 0.8), body),
+             _cube("fork", (0.05, 0.05, 0.55), (0, -0.52, 0.7), body), _cube("bar", (0.6, 0.04, 0.04), (0, -0.48, 1.02), dark),
+             _cube("rider", (0.4, 0.3, 0.6), (0, 0.15, 1.25), dark), _blob("head", 0.12, (0, 0.05, 1.58), dark, subdiv=1, squash=1.0)]
+    _wheels(parts, dark, [(0, -0.54), (0, 0.54)], 0.35, 0.05)
+    _join("traffic_bicycle_body", parts)
 
 
 def build_traffic_bus() -> None:
@@ -463,7 +535,8 @@ def build_traffic_bus() -> None:
     bpy.ops.wm.read_factory_settings(use_empty=True)
     body = _mat("M_paint_body", (0.9, 0.9, 0.9))
     dark = _mat("M_trim_dark", (0.06, 0.07, 0.08))
-    parts = [_cube("box", (2.5, 11.0, 2.5), (0, 0, 1.75), body), _cube("glass", (2.52, 9.8, 0.8), (0, 0.4, 2.3), dark),
+    # KitDims.bus: 11 m state transport bus at the 2.6 m legal width.
+    parts = [_cube("box", (2.58, 11.0, 2.5), (0, 0, 1.75), body), _cube("glass", (2.6, 9.8, 0.8), (0, 0.4, 2.3), dark),
              _cube("wind", (2.3, 0.05, 1.0), (0, -5.51, 2.2), dark), _cube("rack", (2.2, 7.0, 0.15), (0, 0.5, 3.1), dark)]
     _wheels(parts, dark, [(-1.05, -3.6), (1.05, -3.6), (-1.05, 3.0), (1.05, 3.0)], 0.5, 0.35)
     _join("traffic_bus_state_body", parts)
@@ -475,11 +548,12 @@ def build_traffic_tractor() -> None:
     body = _mat("M_paint_body", (0.9, 0.9, 0.9))
     dark = _mat("M_trim_dark", (0.07, 0.07, 0.06))
     parts = [_cube("bonnet", (0.9, 1.6, 0.8), (0, -1.6, 1.1), body), _cube("seat", (1.2, 0.8, 0.5), (0, -0.4, 1.4), dark),
-             _cube("trolley", (2.2, 4.5, 1.4), (0, 2.8, 1.5), body), _cube("cane", (2.3, 4.6, 0.9), (0, 2.8, 2.6), dark),
-             _cube("hitch", (0.15, 1.0, 0.15), (0, 0.4, 0.7), dark)]
+             _cube("trolley", (2.2, 4.6, 1.4), (0, 3.45, 1.5), body), _cube("cane", (2.3, 4.7, 0.9), (0, 3.45, 2.6), dark),
+             _cube("hitch", (0.15, 1.4, 0.15), (0, 0.6, 0.7), dark)]
+    # KitDims.tractor: 3.5 m tractor + drawbar + 4.7 m trolley = 8.2 m.
     _wheels(parts, dark, [(-0.6, -1.9), (0.6, -1.9)], 0.4, 0.2)
     _wheels(parts, dark, [(-0.85, -0.4), (0.85, -0.4)], 0.75, 0.4)
-    _wheels(parts, dark, [(-1.0, 2.8), (1.0, 2.8)], 0.5, 0.3)
+    _wheels(parts, dark, [(-1.0, 3.45), (1.0, 3.45)], 0.5, 0.3)
     _join("traffic_tractor_trolley_body", parts)
 
 
@@ -489,9 +563,10 @@ def build_traffic_truck() -> None:
     bpy.ops.wm.read_factory_settings(use_empty=True)
     body = _mat("M_paint_body", (0.9, 0.9, 0.9))
     dark = _mat("M_trim_dark", (0.07, 0.07, 0.07))
-    parts = [_cube("cab", (2.4, 2.0, 2.2), (0, -3.6, 1.8), body), _cube("deck", (2.5, 6.6, 1.6), (0, 1.2, 1.9), body),
-             _cube("chassis", (1.0, 9.0, 0.3), (0, 0, 0.75), dark), _cube("wind", (2.2, 0.05, 0.9), (0, -4.61, 2.3), dark),
-             _cube("tarp", (2.55, 6.6, 0.6), (0, 1.2, 3.0), dark)]
+    # KitDims.truck: 9.45 m 10-wheeler, 2.5 m body (+ tarpaulin).
+    parts = [_cube("cab", (2.4, 2.0, 2.2), (0, -3.72, 1.8), body), _cube("deck", (2.5, 6.9, 1.6), (0, 1.27, 1.9), body),
+             _cube("chassis", (1.0, 9.2, 0.3), (0, 0.1, 0.75), dark), _cube("wind", (2.2, 0.05, 0.9), (0, -4.73, 2.3), dark),
+             _cube("tarp", (2.5, 6.9, 0.6), (0, 1.27, 3.0), dark)]
     _wheels(parts, dark, [(-1.0, -3.3), (1.0, -3.3), (-1.0, 1.6), (1.0, 1.6), (-1.0, 2.9), (1.0, 2.9)], 0.5, 0.45)
     _join("traffic_truck_tenwheel_body", parts)
 
@@ -503,7 +578,7 @@ STAGE2_SAMPLES = {
     "prop_sign_warning": (build_sign_warning, 5000, 2), "veg_neem_tree": (build_neem_tree, 15000, 2),
     "veg_babul_shrub": (build_babul_shrub, 15000, 2), "traffic_car_hatch": (build_traffic_car, 25000, 2),
     "traffic_auto_rickshaw": (build_traffic_auto, 25000, 2), "traffic_two_wheeler": (build_traffic_two_wheeler, 25000, 2),
-    "traffic_bus_state": (build_traffic_bus, 25000, 2), "traffic_tractor_trolley": (build_traffic_tractor, 25000, 2),
+    "traffic_bus_state": (build_traffic_bus, 25000, 2), "traffic_bicycle": (build_traffic_bicycle, 25000, 2), "traffic_tractor_trolley": (build_traffic_tractor, 25000, 2),
     "traffic_truck_tenwheel": (build_traffic_truck, 25000, 2),
 }
 

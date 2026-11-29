@@ -9,7 +9,8 @@ extends SceneTree
 ##
 ## Scenarios
 ##   accel_brake: settle 1 s → full throttle (auto-shift) to 60 km/h → release,
-##                0.4 s lag, full service brake to standstill (§9 braking row).
+##                full service brake to standstill with the §9 0.4 s lag (in
+##                the air-brake model for TruckBody, scripted for the baseline).
 ##   grade6:      start on a flat apron, full throttle up a 6 % ramp for 80 s;
 ##                steady speed = mean of the last 10 s (§9 gradeability row).
 ## Every run starts from the physics-frame callback (identical context), and
@@ -177,7 +178,11 @@ func _on_physics() -> void:
 		return
 	if _phase == &"brake":
 		c.throttle = 0.0
-		c.brake = 0.0 if _phase_tick < int(0.4 * TICKS_PER_S) else 1.0   # 0.4 s lag (§9)
+		# §9 lag 0.4 s: TruckBody models it in AirBrakeSystem (dead time +
+		# first-order apply = 0.4 s equivalent); the VehicleBody3D baseline has
+		# no actuation model, so its pedal is delayed by the script.
+		var scripted_lag: bool = StringName(_current["model"]) != &"custom_rigid"
+		c.brake = 0.0 if (scripted_lag and _phase_tick < int(0.4 * TICKS_PER_S)) else 1.0
 		if (absf(v) < 0.3 and _phase_tick > int(0.5 * TICKS_PER_S)) or _phase_tick >= int(MAX_BRAKE_S * TICKS_PER_S):
 			_rec["brake_dist_m"] = _truck.global_position.z - float(_rec["brake_start_z"])
 			_end_run()

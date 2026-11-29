@@ -20,9 +20,9 @@ const PHYSICAL_RADIUS: float = 140.0
 const NEW_BODY_MIN_DIST: float = 14.0
 const TELEPORT_DIST: float = 6.0
 const VIS_RANGE: float = 1100.0
-const CLASS_MESH: Array[StringName] = [&"two_wheeler", &"car", &"auto", &"bus", &"truck", &"tractor", &"two_wheeler"]
-## Cycles reuse the two-wheeler mesh, scaled down (no dedicated kit yet).
-const CLASS_SCALE: Array[float] = [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 0.8]
+## Kit mesh per class; every mesh is built at real-world scale (KitDims), so
+## instances are drawn unscaled and physics boxes use the same dimensions.
+const CLASS_MESH: Array[StringName] = [&"two_wheeler", &"car", &"auto", &"bus", &"truck", &"tractor", &"bicycle"]
 
 var sim: TrafficSim
 var streamer: WorldStreamer
@@ -118,12 +118,10 @@ func _draw(alpha: float, player_game_pos: Vector3) -> void:
 			if pv.origin.distance_to(cur.origin) < 15.0:
 				xf = pv.interpolate_with(cur, clampf(alpha, 0.0, 1.0))
 		xf.origin -= off
-		var sc: float = CLASS_SCALE[a.cls]
-		var draw_xf: Transform3D = xf.scaled_local(Vector3(sc, sc, sc)) if sc != 1.0 else xf
 		var mm: MultiMesh = _mmis[a.cls].multimesh
 		var i: int = counts[a.cls]
 		if i < mm.instance_count:
-			mm.set_instance_transform(i, draw_xf)
+			mm.set_instance_transform(i, xf)
 			mm.set_instance_color(i, a.color)
 			counts[a.cls] = i + 1
 		var d: float = (xf.origin + off).distance_to(player_game_pos)
@@ -157,12 +155,18 @@ func _draw(alpha: float, player_game_pos: Vector3) -> void:
 		# step (that launched the player's truck at 888 km/h in the probe).
 		b.process_mode = Node.PROCESS_MODE_DISABLED
 		var box: BoxShape3D = (b.get_child(0) as CollisionShape3D).shape as BoxShape3D
-		var hgt: float = 1.4 if a2.width() < 1.0 else (3.0 if a2.length() > 7.0 else 1.6)
-		box.size = Vector3(a2.width(), hgt, a2.length())
-		(b.get_child(0) as CollisionShape3D).position = Vector3(0, hgt * 0.5 + 0.1, 0)
+		box.size = body_box_size(a2.cls)
+		(b.get_child(0) as CollisionShape3D).position = Vector3(0, box.size.y * 0.5 + 0.1, 0)
 		b.global_transform = xf2
 		_body_cls[i] = a2.cls
 		b.process_mode = Node.PROCESS_MODE_INHERIT
+
+
+## Physics box of a traffic class: the real vehicle envelope (KitDims), with
+## the bottom 0.1 m left open for ground clearance.
+static func body_box_size(cls: int) -> Vector3:
+	var d: Vector3 = KitDims.traffic_dims(cls)
+	return Vector3(d.x, d.y - 0.1, d.z)
 
 
 ## Stable agent -> physics-body binding. `prev` holds the agent id per body

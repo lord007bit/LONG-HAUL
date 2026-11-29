@@ -75,6 +75,18 @@ func test_ledger_fits() -> void:
 	await _check(func() -> Control: return LedgerScreen.create(), "Ledger")
 
 
+func test_garage_fits() -> void:
+	await _check(func() -> Control: return GarageScreen.create(), "Garage")
+
+
+func test_dealer_fits() -> void:
+	await _check(func() -> Control: return DealerScreen.create(), "Dealer")
+
+
+func test_workshop_fits() -> void:
+	await _check(func() -> Control: return WorkshopScreen.create(), "Workshop")
+
+
 func test_gallery_fits() -> void:
 	await _check(func() -> Control: return ComponentGallery.create(), "ComponentGallery")
 

@@ -8,6 +8,8 @@ extends Node3D
 
 signal exit_requested
 signal notify(key: StringName, args: Dictionary)
+## Asks AppRoot to leave the road for a career screen (garage, dealer, ...).
+signal screen_requested(id: StringName)
 
 enum Phase { LOADING_DATA, LOADING_TILES, PLAYING }
 
@@ -26,6 +28,7 @@ var streamer: WorldStreamer
 var traffic: TrafficSystem
 var sky: SkyController
 var truck: TruckBody
+var _driven_truck: StringName = &""
 var camera: ChaseCamera
 var ui_layer: CanvasLayer
 var hud: DrivingHud
@@ -86,6 +89,7 @@ static func _load_data() -> void:
 
 
 func _exit_tree() -> void:
+	record_truck_use()
 	if _data_task >= 0:
 		WorkerThreadPool.wait_for_task_completion(_data_task)
 		_data_task = -1
@@ -155,12 +159,13 @@ static func spawn_transform(net: RoadNetwork, place: StringName) -> Transform3D:
 
 func _start_playing() -> void:
 	world_hud.set_loading(false)
-	truck = TruckBody.new(TruckSpec.sahyadri_lp1109(3000.0))
+	truck = _career_truck()
 	truck.player_controlled = true
 	# Long-distance driving: automatic gear changes (Q/E still override).
 	truck.auto_shift = true
 	add_child(truck)
 	truck.global_transform = Transform3D(spawn_game.basis, streamer.to_scene(spawn_game.origin))
+	TruckAudio.attach(truck)
 	_add_headlights()
 	camera = ChaseCamera.new()
 	camera.target = truck
@@ -410,6 +415,39 @@ func reset_to_road(force_dir: int = 0) -> void:
 	truck.reset_to(Transform3D(Basis.looking_at(-Vector3(f2.x, 0, f2.y), Vector3.UP), streamer.to_scene(p)))
 
 
+## The career's active truck (spec with its body and fitted upgrades, its
+## worn condition and paint) or, with no career, the LP1109 demo truck.
+func _career_truck() -> TruckBody:
+	var ft: FleetTruck = SimHost.world.fleet.active() if SimHost.has_world() else null
+	if ft == null:
+		return TruckBody.new(TruckSpec.sahyadri_lp1109(3000.0))
+	var cat: TruckCatalog = TruckCatalog.shared()
+	# Stage 3 drives with a part load until Stage 4 contracts supply cargo.
+	var s: TruckSpec = ft.build_spec(cat, 0.3 * s_payload(cat, ft))
+	var body: TruckBody = TruckBody.new(s)
+	body.condition = VehicleCondition.deserialize(ft.condition.serialize())
+	body.paint = Color(ft.paint_hex(cat))
+	if s.has_meta(&"limiter_kmh"):
+		body.speed_limit_kmh = float(s.get_meta(&"limiter_kmh"))
+	_driven_truck = ft.id
+	return body
+
+
+static func s_payload(cat: TruckCatalog, ft: FleetTruck) -> float:
+	return ft.build_spec(cat).max_payload_kg()
+
+
+## Writes the truck's wear and odometer back to the career (Sim command, so
+## it is validated, journaled and saved like any other change).
+func record_truck_use() -> void:
+	if _driven_truck == &"" or truck == null or not SimHost.has_world():
+		return
+	var ft: FleetTruck = SimHost.world.fleet.truck(_driven_truck)
+	if ft == null:
+		return
+	SimHost.execute(FleetCommands.RecordTruckUse.new(_driven_truck, truck.condition.serialize()))
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if phase != Phase.PLAYING:
 		if event.is_action_pressed(&"pause_menu"):
@@ -428,5 +466,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		var fwd: Vector3 = truck.global_transform.basis.z
 		map_panel.open_at(Vector2(gp.x, gp.z), atan2(fwd.x, -fwd.z), route.segments if route != null else PackedInt32Array())
 		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed(&"open_garage") and _driven_truck != &"":
+		# Stage 3 has one yard (Dharashiv); Stage 4 ties it to depots.
+		record_truck_use()
+		_driven_truck = &""
+		screen_requested.emit(&"garage")
 	elif event.is_action_pressed(&"pause_menu"):
 		exit_requested.emit()

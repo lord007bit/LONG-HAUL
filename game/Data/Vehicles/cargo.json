@@ -1,0 +1,225 @@
+{
+ "_comment": "Cargo types by behaviour class (vehicles-physics section 4). Livestock is intentionally not included. Values (cal).",
+ "version": 1,
+ "classes": [
+  "secured_rigid",
+  "bulk",
+  "liquid",
+  "fragile",
+  "reefer",
+  "odc"
+ ],
+ "cargo": [
+  {
+   "id": "steel_coil",
+   "name_key": "CARGO_STEEL_COIL",
+   "class": "secured_rigid",
+   "density": 7850,
+   "block_h": 1.3,
+   "securing_g": 0.8,
+   "value_inr_per_t": 62000
+  },
+  {
+   "id": "machinery",
+   "name_key": "CARGO_MACHINERY",
+   "class": "secured_rigid",
+   "density": 1600,
+   "block_h": 1.6,
+   "securing_g": 0.5,
+   "value_inr_per_t": 180000
+  },
+  {
+   "id": "fmcg_pallets",
+   "name_key": "CARGO_FMCG_PALLETS",
+   "class": "secured_rigid",
+   "density": 350,
+   "block_h": 1.8,
+   "securing_g": 0.4,
+   "value_inr_per_t": 90000
+  },
+  {
+   "id": "cars",
+   "name_key": "CARGO_CARS",
+   "class": "secured_rigid",
+   "density": 120,
+   "block_h": 1.5,
+   "securing_g": 0.7,
+   "value_inr_per_t": 650000
+  },
+  {
+   "id": "sand",
+   "name_key": "CARGO_SAND",
+   "class": "bulk",
+   "density": 1600,
+   "heap": 0.35,
+   "value_inr_per_t": 1200,
+   "cover_required": true
+  },
+  {
+   "id": "aggregate",
+   "name_key": "CARGO_AGGREGATE",
+   "class": "bulk",
+   "density": 1500,
+   "heap": 0.3,
+   "value_inr_per_t": 900,
+   "cover_required": false
+  },
+  {
+   "id": "coal",
+   "name_key": "CARGO_COAL",
+   "class": "bulk",
+   "density": 850,
+   "heap": 0.35,
+   "value_inr_per_t": 6500,
+   "cover_required": true
+  },
+  {
+   "id": "grain_bags",
+   "name_key": "CARGO_GRAIN_BAGS",
+   "class": "bulk",
+   "density": 700,
+   "heap": 0.15,
+   "value_inr_per_t": 24000,
+   "cover_required": true
+  },
+  {
+   "id": "cement",
+   "name_key": "CARGO_CEMENT",
+   "class": "bulk",
+   "density": 1400,
+   "heap": 0.0,
+   "value_inr_per_t": 7000,
+   "cover_required": true
+  },
+  {
+   "id": "milk",
+   "name_key": "CARGO_MILK",
+   "class": "liquid",
+   "density": 1030,
+   "value_inr_per_t": 45000
+  },
+  {
+   "id": "water",
+   "name_key": "CARGO_WATER",
+   "class": "liquid",
+   "density": 1000,
+   "value_inr_per_t": 300
+  },
+  {
+   "id": "edible_oil",
+   "name_key": "CARGO_EDIBLE_OIL",
+   "class": "liquid",
+   "density": 920,
+   "value_inr_per_t": 110000
+  },
+  {
+   "id": "diesel_bulk",
+   "name_key": "CARGO_DIESEL_BULK",
+   "class": "liquid",
+   "density": 835,
+   "value_inr_per_t": 105000
+  },
+  {
+   "id": "electronics",
+   "name_key": "CARGO_ELECTRONICS",
+   "class": "fragile",
+   "density": 250,
+   "block_h": 1.8,
+   "securing_g": 0.4,
+   "fragility_g": 0.35,
+   "value_inr_per_t": 900000
+  },
+  {
+   "id": "glass",
+   "name_key": "CARGO_GLASS",
+   "class": "fragile",
+   "density": 900,
+   "block_h": 1.6,
+   "securing_g": 0.45,
+   "fragility_g": 0.25,
+   "value_inr_per_t": 70000
+  },
+  {
+   "id": "ceramic_tiles",
+   "name_key": "CARGO_CERAMIC_TILES",
+   "class": "fragile",
+   "density": 1300,
+   "block_h": 1.2,
+   "securing_g": 0.45,
+   "fragility_g": 0.4,
+   "value_inr_per_t": 35000
+  },
+  {
+   "id": "dairy",
+   "name_key": "CARGO_DAIRY",
+   "class": "reefer",
+   "density": 600,
+   "block_h": 1.8,
+   "securing_g": 0.4,
+   "temp_min_c": 2,
+   "temp_max_c": 6,
+   "value_inr_per_t": 160000
+  },
+  {
+   "id": "frozen_food",
+   "name_key": "CARGO_FROZEN_FOOD",
+   "class": "reefer",
+   "density": 550,
+   "block_h": 1.8,
+   "securing_g": 0.4,
+   "temp_min_c": -22,
+   "temp_max_c": -15,
+   "value_inr_per_t": 220000
+  },
+  {
+   "id": "pharma",
+   "name_key": "CARGO_PHARMA",
+   "class": "reefer",
+   "density": 300,
+   "block_h": 1.8,
+   "securing_g": 0.4,
+   "temp_min_c": 2,
+   "temp_max_c": 8,
+   "value_inr_per_t": 1500000
+  },
+  {
+   "id": "transformer",
+   "name_key": "CARGO_TRANSFORMER",
+   "class": "odc",
+   "mass_kg": 48000,
+   "dims": [
+    3.0,
+    3.6,
+    7.5
+   ],
+   "securing_g": 0.6,
+   "value_inr_per_t": 400000
+  },
+  {
+   "id": "wind_blade",
+   "name_key": "CARGO_WIND_BLADE",
+   "class": "odc",
+   "mass_kg": 12000,
+   "dims": [
+    3.2,
+    3.0,
+    48.0
+   ],
+   "securing_g": 0.6,
+   "value_inr_per_t": 900000
+  },
+  {
+   "id": "boiler_drum",
+   "name_key": "CARGO_BOILER_DRUM",
+   "class": "odc",
+   "mass_kg": 30000,
+   "dims": [
+    3.4,
+    3.4,
+    11.0
+   ],
+   "securing_g": 0.6,
+   "value_inr_per_t": 300000
+  }
+ ]
+}

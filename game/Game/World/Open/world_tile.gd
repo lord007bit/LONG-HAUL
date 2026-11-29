@@ -194,6 +194,24 @@ func _build_vegetation() -> void:
 	var v: Dictionary = data["vegetation"]
 	_multimesh(_kit.meshes.get(&"neem", null), v["trees"], VIS_TREE, "Trees")
 	_multimesh(_kit.meshes.get(&"babul", null), v["shrubs"], VIS_SHRUB, "Shrubs", false)
+	# Tree trunks collide (real-scale clearance and collision testing).
+	var trees: Array[Transform3D] = v["trees"]
+	if trees.is_empty():
+		return
+	var body: StaticBody3D = StaticBody3D.new()
+	body.name = "TreeTrunks"
+	body.set_meta(&"surface_dry", &"earth_dry")
+	body.set_meta(&"surface", &"earth_dry")
+	for xf: Transform3D in trees:
+		var sc: float = xf.basis.get_scale().y
+		var cs: CollisionShape3D = CollisionShape3D.new()
+		var cyl: CylinderShape3D = CylinderShape3D.new()
+		cyl.radius = KitDims.NEEM_TRUNK_RADIUS * sc
+		cyl.height = KitDims.NEEM_TRUNK_HEIGHT * sc
+		cs.shape = cyl
+		cs.position = xf.origin + Vector3(0, cyl.height * 0.5, 0)
+		body.add_child(cs)
+	add_child(body)
 
 
 func _build_buildings() -> void:
@@ -216,7 +234,8 @@ func _build_buildings() -> void:
 	body.name = "Buildings"
 	body.set_meta(&"surface_dry", &"concrete_dry")
 	body.set_meta(&"surface", &"concrete_dry")
-	for e: Array in boxes:
+	var all_boxes: Array = boxes + (b.get("details", []) as Array)
+	for e: Array in all_boxes:
 		var cs: CollisionShape3D = CollisionShape3D.new()
 		var box: BoxShape3D = BoxShape3D.new()
 		box.size = e[1]
@@ -224,6 +243,27 @@ func _build_buildings() -> void:
 		cs.transform = e[0]
 		body.add_child(cs)
 	add_child(body)
+
+
+## Sign text node. Every world sign uses the shared world-text font (Noto
+## Sans with the Noto Sans Devanagari fallback), so any Unicode/Devanagari
+## string from WorldText.csv renders and shapes without per-sign setup
+## (user requirement 2026-11-29; Hindi arrives at Stage L).
+static func make_sign_label(text: String, pos: Vector3, font_size: int = 64, width: float = 600.0) -> Label3D:
+	var label: Label3D = Label3D.new()
+	label.name = "SignText"
+	label.font = ThemeFactory.world_text_font()
+	label.text = text
+	label.font_size = font_size
+	label.pixel_size = 0.0045
+	label.outline_size = 0
+	label.modulate = Color.WHITE
+	label.width = width
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.position = pos
+	label.visibility_range_end = VIS_LABEL
+	label.double_sided = false
+	return label
 
 
 func _build_signs() -> void:
@@ -236,25 +276,12 @@ func _build_signs() -> void:
 		n.transform = sgn["xform"]
 		_cap_visibility(n, VIS_PROP)
 		add_child(n)
-		var label: Label3D = Label3D.new()
-		label.name = "SignText"
-		label.font_size = 64
-		label.pixel_size = 0.0045
-		label.outline_size = 0
-		label.modulate = Color.WHITE
-		label.width = 600.0
-		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		label.visibility_range_end = VIS_LABEL
-		label.double_sided = false
+		var label: Label3D
 		if kind == &"warning":
-			label.text = tr(StringName(sgn["text_key"]))
-			label.position = Vector3(0, 1.5, 0.05)
+			label = make_sign_label(tr(StringName(sgn["text_key"])), Vector3(0, 1.5, 0.05), 40, 300.0)
 			label.modulate = Color(0.1, 0.1, 0.1)
-			label.font_size = 40
-			label.width = 300.0
 		else:
-			label.text = sign_text(sgn)
-			label.position = Vector3(0, 3.1, 0.05)
+			label = make_sign_label(sign_text(sgn), Vector3(0, 3.1, 0.05))
 		n.add_child(label)
 
 
@@ -289,6 +316,18 @@ func _place(id: StringName, xf: Transform3D, range_end: float = VIS_PROP) -> Nod
 
 ## Tier-B POI blockouts from the shared kit (the business logic that will use
 ## them arrives in later stages; here they are geometry plus a name board).
+## Lateral offsets (from the road centre line) of the toll islands: one just
+## outside each paved edge, plus one on the median when the median is wide
+## enough to hold it (never inside a traffic lane). Pure; test_stage2_kit
+## checks every lane's legal-width truck envelope against these islands.
+static func toll_island_offsets(half_width: float, median_w: float) -> PackedFloat32Array:
+	var edge: float = half_width + KitDims.TOLL_ISLAND_W * 0.5 + 0.3
+	var out: PackedFloat32Array = PackedFloat32Array([-edge, edge])
+	if median_w >= KitDims.TOLL_ISLAND_W:
+		out.append(0.0)
+	return out
+
+
 func _build_pois() -> void:
 	for p: Dictionary in data["pois"]:
 		var kind: StringName = p["kind"]
@@ -299,16 +338,14 @@ func _build_pois() -> void:
 		var back: Vector3 = -face * 18.0
 		match kind:
 			&"toll":
-				# One booth module per lane each way plus the island between.
-				var lane_w: float = float(p["lane_w"])
-				var lanes: int = int(p["lanes"])
+				# Toll islands at real scale (KitDims, IRC SP:84): one beyond
+				# each shoulder and one on a wide-enough median, so every lane
+				# keeps clear room for a 2.6 m legal-width truck. (Per-lane booths need a widened plaza apron: road
+				# geometry for the art pass.)
 				var side_axis: Vector3 = Vector3(fwd.z, 0, -fwd.x)  # left of travel
 				var booth_basis: Basis = Basis.looking_at(fwd, Vector3.UP)
-				var half: float = float(p["median_w"]) * 0.5
-				for dir: float in [-1.0, 1.0]:
-					for lane: int in lanes + 1:
-						var off: float = dir * (half + lane * lane_w)
-						_place(&"toll_booth", Transform3D(booth_basis, pos + side_axis * off), VIS_BUILDING)
+				for off: float in toll_island_offsets(float(p["half_width"]), float(p["median_w"])):
+					_place(&"toll_booth", Transform3D(booth_basis, pos + side_axis * off), VIS_BUILDING)
 			&"weighbridge":
 				_place(&"toll_booth", Transform3D(Basis.looking_at(fwd, Vector3.UP), pos + Vector3(fwd.z, 0, -fwd.x) * (float(p["half_width"]) + 3.0)), VIS_BUILDING)
 			_:
@@ -322,12 +359,4 @@ func _build_pois() -> void:
 			var board_pos: Vector3 = pos - face * 2.0 if face.length_squared() > 0.0 else pos
 			var n: Node3D = _place(&"sign_board", Transform3D(Basis.looking_at(fwd, Vector3.UP), board_pos))
 			if n != null:
-				var label: Label3D = Label3D.new()
-				label.text = tr(key)
-				label.font_size = 64
-				label.pixel_size = 0.0045
-				label.width = 600.0
-				label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-				label.position = Vector3(0, 3.1, 0.05)
-				label.visibility_range_end = VIS_LABEL
-				n.add_child(label)
+				n.add_child(make_sign_label(tr(key), Vector3(0, 3.1, 0.05)))

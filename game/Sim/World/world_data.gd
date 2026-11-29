@@ -19,6 +19,19 @@ var places: Dictionary = {}
 var place_order: Array[StringName] = []
 var errors: PackedStringArray = []
 
+## Fixed world-generation seed (user requirement, 2026-11-29: regenerated
+## world files must be identical every time). world.json "gen_seed" is the
+## one seed behind every procedural choice in world generation: corridor
+## meanders, ghat hairpins, local and village roads (RoadNetworkBuilder),
+## detail terrain noise, vegetation and building scatter (TileBuilder). The
+## macro relief compiler (tools/world/build_relief.gd) uses no randomness at
+## all. Nothing in world generation reads the clock, the global RNG or the
+## career seed. SHIPPED_GEN_SEED is the shipped world; derived streams are
+## `base ^ seed_salt(seed)` with seed_salt(SHIPPED_GEN_SEED) == 0, so the
+## shipped seed reproduces the Stage 2 world bit for bit and any other seed
+## regenerates a different, equally deterministic world.
+const SHIPPED_GEN_SEED: int = 7
+
 static var _cached: WorldData = null
 
 
@@ -102,6 +115,15 @@ static func _read_json(path: String, errs: PackedStringArray) -> Dictionary:
 		errs.append("%s is not a JSON object" % path)
 		return {}
 	return parsed
+
+
+func gen_seed() -> int:
+	return int(world.get("gen_seed", SHIPPED_GEN_SEED))
+
+
+## Per-world salt XORed into every derived generation stream.
+static func seed_salt(seed_value: int) -> int:
+	return ((seed_value - SHIPPED_GEN_SEED) * 0x9E3779B1) & 0x7fffffff
 
 
 func road_classes() -> Dictionary:

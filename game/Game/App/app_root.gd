@@ -28,6 +28,12 @@ func make_screen(id: StringName) -> Control:
 			return ComponentGallery.create()
 		&"ledger":
 			return LedgerScreen.create()
+		&"garage":
+			return GarageScreen.create()
+		&"dealer":
+			return DealerScreen.create()
+		&"workshop":
+			return WorkshopScreen.create()
 	return null
 
 
@@ -41,10 +47,15 @@ func show_screen(id: StringName, params: Dictionary = {}, push_history: bool = t
 			get_tree().quit()
 			return
 		&"new_career":
-			# Stage 2: a new career starts in the open world at Dharashiv with a
-			# fresh, seeded sim world (seed from wall clock is injected here,
-			# not in Sim).
-			SimHost.new_world(int(Time.get_unix_time_from_system()), Money.rupees(500000))
+			# A new career starts in the open world at Dharashiv with a fresh,
+			# seeded sim world (seed from wall clock is injected here, not in
+			# Sim) and the finance.json starter: the used LP1109 on a loan.
+			SimHost.new_career(int(Time.get_unix_time_from_system()))
+			_enter_world(OpenWorld.new())
+			return
+		&"drive":
+			# Back on the road from the garage / dealer / workshop yard.
+			FleetUi.ensure_career()
 			_enter_world(OpenWorld.new())
 			return
 		&"verification_area":
@@ -92,6 +103,7 @@ func _enter_world(area: Node3D) -> void:
 	elif area is OpenWorld:
 		(area as OpenWorld).ui_theme = screen_host.theme
 		(area as OpenWorld).notify.connect(func(key: StringName, args: Dictionary) -> void: _on_notify(key, args, StatusBadge.Status.INFO))
+		(area as OpenWorld).screen_requested.connect(func(id: StringName) -> void: show_screen(id))
 	add_child(world_area)
 	if area is VerificationArea:
 		(area as VerificationArea).hud.theme = screen_host.theme

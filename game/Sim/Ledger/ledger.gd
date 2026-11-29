@@ -23,6 +23,10 @@ const DEFAULT_ACCOUNTS: Array[Dictionary] = [
 	{"id": &"interest", "type": AccountType.EXPENSE, "name_key": &"FIN_ACCOUNT_INTEREST"},
 	{"id": &"food_rest", "type": AccountType.EXPENSE, "name_key": &"FIN_ACCOUNT_FOOD_REST"},
 	{"id": &"fines", "type": AccountType.EXPENSE, "name_key": &"FIN_ACCOUNT_FINES"},
+	# Stage 3: truck ownership.
+	{"id": &"depreciation", "type": AccountType.EXPENSE, "name_key": &"FIN_ACCOUNT_DEPRECIATION"},
+	{"id": &"customisation", "type": AccountType.EXPENSE, "name_key": &"FIN_ACCOUNT_CUSTOMISATION"},
+	{"id": &"asset_disposal", "type": AccountType.EXPENSE, "name_key": &"FIN_ACCOUNT_ASSET_DISPOSAL"},
 ]
 
 const DIMENSIONS: Array[StringName] = [&"truck", &"driver", &"customer", &"depot"]
@@ -177,7 +181,7 @@ func profit_and_loss(from_ts: int, to_ts: int, filter: Dictionary = {}) -> Dicti
 func serialize() -> Dictionary:
 	var accounts: Array = []
 	var ids: Array = _accounts.keys()
-	ids.sort()
+	SimSort.by_text(ids)   # StringName sort() is pointer order
 	for id: StringName in ids:
 		accounts.append({"id": String(id), "type": int(_accounts[id]["type"]), "name_key": String(_accounts[id]["name_key"])})
 	var posts: Array = []

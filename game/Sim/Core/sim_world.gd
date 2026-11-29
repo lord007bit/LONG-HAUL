@@ -4,7 +4,12 @@ extends RefCounted
 ## RNG streams and the module states. Built only from injected inputs, so the
 ## same seed + the same commands + the same ticks give the same state_hash().
 
-const SAVE_VERSION: int = 2
+## v3 (Stage 3): fleet (owned trucks, loans, dealer listings) and the
+## depreciation / customisation / asset_disposal accounts. v2 saves load
+## with an empty fleet and the missing accounts added (migrate()).
+const SAVE_VERSION: int = 3
+## Upper bound of game days processed by one tick() call (long sleeps).
+const MAX_DAYS_PER_TICK: int = 400
 
 var clock: SimClock
 var rng: SimRngSet
@@ -12,6 +17,8 @@ var ledger: Ledger
 ## Stage 2: regional weather and macro traffic, stepped every game hour.
 var weather: WeatherState
 var traffic: TrafficMacro
+## Stage 3: owned trucks, truck finance and dealer stock.
+var fleet: FleetState = FleetState.new()
 var ids: Ids = Ids.new()
 var career_name_key: StringName = &""
 var event_log: Array[SimEvent] = []
@@ -49,6 +56,9 @@ func tick(seconds: int) -> Array[SimEvent]:
 		weather.step_hour(clock, rng.stream(&"weather"))
 		traffic.step_hour(rng.stream(&"traffic_macro"))
 	if clock.day() != day_before:
+		var first: int = maxi(day_before + 1, clock.day() - MAX_DAYS_PER_TICK + 1)
+		for d: int in range(first, clock.day() + 1):
+			produced.append_array(fleet.daily(self, TruckCatalog.shared(), d))
 		produced.append(SimEvent.new(&"day_changed", clock.game_seconds, {"day": clock.day()}))
 	for e: SimEvent in produced:
 		_log(e)
@@ -61,8 +71,10 @@ func _log(e: SimEvent) -> void:
 		event_log.pop_front()
 
 
+## Canonical form: integral floats become ints (as after a JSON round trip),
+## so state_hash() and the save checksum are identical before and after load.
 func serialize() -> Dictionary:
-	return {
+	return SaveCodec.canonical({
 		"version": SAVE_VERSION,
 		"clock": clock.serialize(),
 		"rng": rng.serialize(),
@@ -70,7 +82,8 @@ func serialize() -> Dictionary:
 		"ids": ids.serialize(),
 		"weather": weather.serialize(),
 		"traffic": traffic.serialize(),
-	}
+		"fleet": fleet.serialize(),
+	})
 
 
 static func deserialize(data: Dictionary) -> SimWorld:
@@ -82,7 +95,18 @@ static func deserialize(data: Dictionary) -> SimWorld:
 	w.weather = WeatherState.deserialize(data.get("weather", {}))
 	w.traffic = TrafficMacro.new()
 	w.traffic.load_state(data.get("traffic", {}))
+	w.fleet = FleetState.deserialize(data.get("fleet", {}))
+	migrate(w, int(data.get("version", 1)))
 	return w
+
+
+## Brings older state up to SAVE_VERSION (additive only: nothing is lost).
+## The chart of accounts is checked on every load, so a save written before an
+## account existed (v2 → v3 added depreciation / customisation /
+## asset_disposal) gains it with a zero balance.
+static func migrate(w: SimWorld, _from_version: int) -> void:
+	for a: Dictionary in Ledger.DEFAULT_ACCOUNTS:
+		w.ledger.add_account(a["id"], a["type"], a["name_key"])
 
 
 ## Canonical hash of all authoritative state (sorted keys, so dictionary

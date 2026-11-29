@@ -54,6 +54,8 @@ func _spawn_truck() -> void:
 		truck = v
 	truck.transform = spawn
 	add_child(truck)
+	if truck is TruckBody:
+		TruckAudio.attach(truck as TruckBody)
 	if camera != null:
 		camera.target = truck
 

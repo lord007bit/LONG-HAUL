@@ -1,117 +1,233 @@
 class_name TruckBody
 extends RigidBody3D
-## Custom RigidBody3D truck (vehicles-physics §3.1, architecture §6.2 rule 6).
-## This adapter only gathers contacts (ray casts) and applies forces; the
-## engine, gearbox, tyre and brake maths live in pure Sim/VehicleModel classes.
-## The wheel-spin/tyre loop is sub-stepped (SUBSTEPS per physics tick) and
-## integrated semi-implicitly: the tyre force is linearised around the current
-## slip, so the stiff wheel/tyre coupling stays stable at any speed. (Stage 1
-## spike finding: explicit Euler went unstable once C·r²·dt/(I·v) > 2, which
-## capped the truck at ~33 km/h. See docs/stage-1/stage-1-report.md.)
-## Any axle count from TruckSpec (axle 0 steered, the rest driven); each
-## wheel-end is one contact (rear duals act as one wide wheel).
+## Custom RigidBody3D truck (vehicles-physics §3, D-17). This adapter gathers
+## contacts and applies forces; every model lives in pure Sim/VehicleModel
+## classes: SuspensionModel (leaf/parabolic/air, bogies), TyreModel (Pacejka,
+## relaxation), SteeringModel (Ackermann), Powertrain (engine dynamics,
+## turbo, clutch, gearbox, AMT, fuel), RetarderModel (exhaust brake and
+## hydraulic retarder), AirBrakeSystem (lag, reservoir, spring brakes),
+## BrakeModel (fade), CargoLoad (shift, slosh, fragile, reefer) and
+## VehicleCondition (wear, failures). Any axle layout from TruckSpec
+## (twin steer, tag/pusher lift axles, tandem drive, tractors). Semi-trailers
+## couple at the fifth wheel (TrailerBody + Generic6DOFJoint3D).
+##
+## The wheel/tyre loop is sub-stepped (SUBSTEPS per physics tick) and
+## integrated semi-implicitly (Stage 1 finding: explicit Euler went unstable
+## once C·r²·dt/(I·v) > 2). Wheel-ends are ray contacts (duals = one wide
+## wheel, rendered as twins).
 
 signal telemetry_updated(t: Dictionary)
+signal vehicle_event(id: StringName)
 
 const SUBSTEPS: int = 2
-const WHEEL_INERTIA: float = 18.0           # kg·m², dual wheel set (cal)
-const STEER_MAX_RAD: float = 0.6            # ~34°
-const STEER_RATE: float = 1.6               # rad/s
-const SUSPENSION_TRAVEL: float = 0.22       # m
+const STEER_LOCK_TIME_S: float = 1.6        # centre to full lock (power steering)
+const WEAR_APPLY_S: float = 1.0
+const DIFF_LOCK_MAX_KMH: float = 20.0
+const LIFT_MAX_PAYLOAD_FRACTION: float = 0.4
+const COUPLE_LATERAL_TOL_M: float = 0.30
+const COUPLE_HEIGHT_TOL_M: float = 0.18
+const COUPLE_YAW_TOL_RAD: float = 0.35
+const COUPLE_MAX_SPEED_MS: float = 1.0
+const KINGPIN_PITCH_LIMIT_RAD: float = 0.21  # ±12°
+const KINGPIN_ROLL_LIMIT_RAD: float = 0.05   # ±3°
+const KINGPIN_YAW_LIMIT_RAD: float = 1.48    # ±85° (cab contact)
+const IMPACT_G: float = 0.6
+const ASR_SLIP: float = 0.12
+const ASR_MIN: float = 0.15
+const ABS_RETARDER_SLIP: float = 0.15
 
 var spec: TruckSpec
 var controls: TruckControls = TruckControls.new()
 var player_controlled: bool = false
-var auto_shift: bool = false
 var steer_angle: float = 0.0
-var wheels: Array[Dictionary] = []
-var brakes: Array[BrakeModel] = []
+var rig: WheelRig = WheelRig.new()
+var powertrain: Powertrain
+var air: AirBrakeSystem
+var retarder: RetarderModel
+var condition: VehicleCondition = VehicleCondition.new()
+var wear_rng: SimRng = SimRng.new(&"wear", 1)
+var cargo: CargoLoad = null
+var trailer: TrailerBody = null
+var diff_lock: bool = false
+var axle_lifted: bool = false
 var engine_rpm: float = 0.0
 var last_script_usec: int = 0
 var surface_default: StringName = &"asphalt_dry"
-var _visual_wheels: Array[MeshInstance3D] = []
+var ambient_c: float = 30.0
+var wind_ms: Vector3 = Vector3.ZERO
+var speed_limit_kmh: float = 0.0             # speed limiter upgrade (0 = none)
+## Steering-wheel input (or a scripted driver): `controls.steer` maps
+## straight to the lock fraction, without the keyboard/gamepad speed filter.
+var analog_steer: bool = false
+var paint: Color = Color("c4623a")
+var wear_input: VehicleCondition.WearInput = VehicleCondition.WearInput.new()
+var _joint: Generic6DOFJoint3D = null
+var _diff_groups: Array = []
+var _visual: TruckVisual = null
+var _prev_velocity: Vector3 = Vector3.ZERO
+var _body_accel: Vector3 = Vector3.ZERO
+var _wear_t: float = 0.0
+var _slosh_mass: float = 0.0
+var _rated_power_w: float = 1.0
+var _engine_power_w: float = 0.0
+var _clutch_j_prev: float = 0.0
+var _overrev_prev: float = 0.0
+var _service_km: Dictionary = {}
+var _events: Array[StringName] = []
 
 
 func _init(p_spec: TruckSpec = null) -> void:
 	spec = p_spec if p_spec != null else TruckSpec.sahyadri_lp1109(3000.0)
 
 
+## auto_shift proxies the powertrain's automatic shifting (AMT or assist).
+var auto_shift: bool:
+	get:
+		return powertrain.auto_shift if powertrain != null else _auto_shift_pending
+	set(value):
+		_auto_shift_pending = value
+		if powertrain != null:
+			powertrain.auto_shift = value
+var _auto_shift_pending: bool = false
+
+
 func _ready() -> void:
-	mass = spec.total_mass()
+	add_to_group(&"trucks")
 	center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
-	center_of_mass = Vector3(0, spec.cog_height_m - 0.9, spec.cog_z_m())
 	can_sleep = false
 	# All resistance is modelled explicitly (tyres, rolling, aero). Godot's
-	# default damping (physics/3d/default_linear_damp = 0.1/s, COMBINE) would
-	# add ~6.3 kN (m·c·v) at 30 km/h on 7.6 t — spike finding, Stage 1.
+	# default damping (0.1/s, COMBINE) would add ~6.3 kN at 30 km/h on 7.6 t.
 	linear_damp_mode = RigidBody3D.DAMP_MODE_REPLACE
 	linear_damp = 0.0
 	angular_damp_mode = RigidBody3D.DAMP_MODE_REPLACE
 	angular_damp = 0.0
 	continuous_cd = false
-	engine_rpm = spec.engine.idle_rpm
-	spec.gearbox.set_gear(1)
+	contact_monitor = true
+	max_contacts_reported = 4
+	powertrain = Powertrain.new(spec)
+	powertrain.auto_shift = _auto_shift_pending or spec.gearbox_type == &"amt"
+	air = AirBrakeSystem.for_spec(spec)
+	retarder = RetarderModel.for_spec(spec)
+	rig.surface_default = surface_default
+	rig.has_abs = spec.has_abs
+	for comp: Dictionary in _catalog_components():
+		_service_km[StringName(comp["id"])] = float(comp.get("service_km", 0.0))
+	_rated_power_w = _rated_power()
+	_build_rig()
+	_apply_mass()
 	_build_body()
-	var half_track: float = spec.track_m * 0.5
-	var axles: PackedFloat32Array = spec.axle_z()
-	for i: int in spec.wheel_end_count():
-		var axle: int = i / 2
-		var mount: Vector3 = Vector3(-half_track if i % 2 == 0 else half_track, -0.35, axles[axle])
-		wheels.append({"mount": mount, "front": axle == 0, "driven": spec.is_driven_axle(axle), "omega": 0.0,
-			"compression": 0.0, "load": 0.0, "contact": false, "surface": surface_default,
-			"slip_ratio": 0.0, "slip_angle": 0.0,
-			"k": spec.spring_rate_n_per_m(axle), "c": spec.damper_rate_ns_per_m(axle)})
-		var b: BrakeModel = BrakeModel.new()
-		# Per wheel-end (rear duals share one drum), same as LongitudinalSim.
-		b.max_torque_nm = spec.brake_torque_per_wheel_nm
-		brakes.append(b)
-		var wm: MeshInstance3D = MeshInstance3D.new()
-		var cyl: CylinderMesh = CylinderMesh.new()
-		cyl.top_radius = spec.wheel_radius_m
-		cyl.bottom_radius = spec.wheel_radius_m
-		cyl.height = 0.3 if axle == 0 else 0.55
-		wm.mesh = cyl
-		wm.rotation = Vector3(0, 0, PI / 2)
-		add_child(wm)
-		_visual_wheels.append(wm)
+	_refresh_condition_effects()
+	engine_rpm = powertrain.engine_rpm
+	_prev_velocity = linear_velocity
+
+
+func _catalog_components() -> Array[Dictionary]:
+	return TruckCatalog.shared().components()
+
+
+func _rated_power() -> float:
+	var p: float = 0.0
+	var e: EngineModel = spec.engine
+	for i: int in e.rpm_points.size():
+		p = maxf(p, e.torque_points[i] * e.rpm_points[i] * TAU / 60.0)
+	return maxf(p, 1.0)
+
+
+func _build_rig() -> void:
+	var n: int = spec.axles.size()
+	var static_n: PackedFloat32Array = PackedFloat32Array()
+	var design_n: PackedFloat32Array = PackedFloat32Array()
+	var bt: PackedFloat32Array = PackedFloat32Array()
+	for i: int in n:
+		static_n.append(spec.static_wheel_load_n(i))
+		design_n.append(maxf(spec.axles[i].gvw_load_kg, spec.axle_load_kg(i)) * LongitudinalSim.G * 0.5)
+		bt.append(spec.brake_torque_for_axle(i))
+	var rate_mul: float = float(spec.get_meta(&"spring_mul", 1.0)) if spec.has_meta(&"spring_mul") else 1.0
+	var susp_override: StringName = StringName(spec.get_meta(&"rear_susp", "")) if spec.has_meta(&"rear_susp") else &""
+	var legacy: bool = spec.turning_circle_m <= 0.0
+	if legacy:
+		for a: TruckSpec.AxleSpec in spec.axles:
+			a.suspension = &"legacy"
+	rig.build(spec.axles, spec.axle_z(), -spec.wheelbase_m * 0.5, spec.tyre, spec.wheel_radius_m, static_n, design_n, bt,
+		rate_mul, susp_override)
+	if spec.has_meta(&"fade_start_add"):
+		for w: WheelRig.Wheel in rig.wheels:
+			w.brake.fade_start_c += float(spec.get_meta(&"fade_start_add"))
+			w.brake.fade_full_c += float(spec.get_meta(&"fade_start_add"))
+	_rebuild_diff_groups()
+
+
+func _apply_mass() -> void:
+	_slosh_mass = cargo.slosh_mass_kg() if cargo != null else 0.0
+	mass = maxf(spec.total_mass() - _slosh_mass, 100.0)
+	center_of_mass = Vector3(0, spec.cog_height_m - WheelRig.ORIGIN_HEIGHT, spec.cog_z_m())
+	var l: float = maxf(spec.length_m, spec.wheelbase_m + 2.4)
+	var w: float = spec.width_m
+	var h: float = 2.0 * maxf(spec.cog_height_m, 0.8)
+	inertia = Vector3(mass * (h * h + l * l) / 12.0, mass * (w * w + l * l) / 12.0, mass * (w * w + h * h) / 12.0)
 
 
 func _build_body() -> void:
+	var front_z: float = spec.wheelbase_m * 0.5 + spec.front_overhang_m
+	var length: float = spec.length_m if spec.length_m > 0.0 else spec.wheelbase_m + 2.4 + spec.tandem_spacing_m * float(spec.axle_count - 2)
+	if spec.length_m <= 0.0:
+		front_z = length * 0.5
+	var ground: float = -WheelRig.ORIGIN_HEIGHT
+	var bottom: float = ground + maxf(spec.wheel_radius_m + 0.1, 0.55)
+	var cab_len: float = spec.cab_length_m
+	var cab_h: float = spec.cab_height_m if spec.cab_height_m > 0.0 else 2.2
+	_add_box(&"CabCollider", Vector3(spec.width_m, ground + cab_h - bottom, cab_len), Vector3(0, (bottom + ground + cab_h) * 0.5, front_z - cab_len * 0.5))
+	var rear_len: float = length - cab_len - 0.05
+	var top: float = ground + spec.deck_height_m
+	if spec.body_id != &"" and not spec.is_tractor():
+		var b: Dictionary = TruckCatalog.shared().body(spec.body_id)
+		top = ground + spec.deck_height_m + float(b.get("h", 0.0))
+	elif spec.turning_circle_m <= 0.0:
+		top = ground + 2.0
+	_add_box(&"BodyCollider", Vector3(spec.width_m, top - bottom, rear_len), Vector3(0, (top + bottom) * 0.5, front_z - cab_len - 0.05 - rear_len * 0.5))
+	_visual = TruckVisual.build(spec, paint)
+	add_child(_visual)
+
+
+func _add_box(n: StringName, size: Vector3, pos: Vector3) -> void:
 	var shape: CollisionShape3D = CollisionShape3D.new()
+	shape.name = n
 	var box: BoxShape3D = BoxShape3D.new()
-	box.size = Vector3(2.3, 1.2, spec.wheelbase_m + 2.4 + spec.tandem_spacing_m * float(spec.axle_count - 2))
+	box.size = Vector3(maxf(size.x, 0.1), maxf(size.y, 0.1), maxf(size.z, 0.1))
 	shape.shape = box
-	shape.position = Vector3(0, 0.45, 0)
+	shape.position = pos
 	add_child(shape)
-	var cab: MeshInstance3D = MeshInstance3D.new()
-	var cab_mesh: BoxMesh = BoxMesh.new()
-	cab_mesh.size = Vector3(2.3, 2.0, 1.8)
-	cab.mesh = cab_mesh
-	cab.position = Vector3(0, 1.0, spec.wheelbase_m * 0.5 + 0.6)
-	var cab_mat: StandardMaterial3D = StandardMaterial3D.new()
-	cab_mat.albedo_color = Color("c4623a")
-	cab.material_override = cab_mat
-	add_child(cab)
-	var deck: MeshInstance3D = MeshInstance3D.new()
-	var deck_mesh: BoxMesh = BoxMesh.new()
-	deck_mesh.size = Vector3(2.3, 1.4, spec.wheelbase_m + 0.4)
-	deck.mesh = deck_mesh
-	deck.position = Vector3(0, 0.75, -0.7)
-	var deck_mat: StandardMaterial3D = StandardMaterial3D.new()
-	deck_mat.albedo_color = Color("1f6b45")
-	deck.material_override = deck_mat
-	add_child(deck)
+
+
+func _rebuild_diff_groups() -> void:
+	# Open cross-axle diffs split torque equally (each wheel spins freely);
+	# a locked one couples the axle's two wheels. An open inter-axle diff
+	# lets tandem axles turn at different mean speeds; a locked (or absent)
+	# one forces equal mean axle speeds.
+	_diff_groups = [[], []]
+	var driven_axles: Array[int] = []
+	for i: int in spec.axles.size():
+		if spec.axles[i].driven:
+			driven_axles.append(i)
+	if diff_lock:
+		for ai: int in driven_axles:
+			(_diff_groups[0] as Array).append([ai * 2, ai * 2 + 1])
+	if driven_axles.size() > 1 and (not spec.inter_axle_diff or diff_lock):
+		(_diff_groups[1] as Array).append(driven_axles)
 
 
 func _physics_process(_delta: float) -> void:
 	if player_controlled:
 		controls.read_player_input()
-	if controls.shift_up_requested:
-		spec.gearbox.shift_up()
-		controls.shift_up_requested = false
-	if controls.shift_down_requested:
-		spec.gearbox.shift_down()
-		controls.shift_down_requested = false
+	if controls.couple_toggle_requested:
+		controls.couple_toggle_requested = false
+		if trailer != null:
+			uncouple()
+		else:
+			try_couple_nearest()
+	if controls.lift_axle_toggle_requested:
+		controls.lift_axle_toggle_requested = false
+		set_axle_lifted(not axle_lifted)
 
 
 func speed_ms() -> float:
@@ -119,102 +235,393 @@ func speed_ms() -> float:
 	return global_transform.basis.z.dot(linear_velocity)
 
 
+func _consume_controls(fwd_speed: float) -> void:
+	if controls.shift_up_requested:
+		controls.shift_up_requested = false
+		powertrain.request_shift(1, controls.clutch)
+	if controls.shift_down_requested:
+		controls.shift_down_requested = false
+		powertrain.request_shift(-1, controls.clutch)
+	if controls.retarder_delta != 0:
+		retarder.set_stage(retarder.stage + controls.retarder_delta)
+		controls.retarder_delta = 0
+	if controls.parking_toggle_requested:
+		controls.parking_toggle_requested = false
+		air.parking_applied = not air.parking_applied
+	if controls.diff_lock_toggle_requested:
+		controls.diff_lock_toggle_requested = false
+		set_diff_lock(not diff_lock, fwd_speed)
+	if controls.engine_toggle_requested:
+		controls.engine_toggle_requested = false
+		powertrain.toggle_engine()
+
+
+func set_diff_lock(on: bool, fwd_speed: float = 0.0) -> bool:
+	if on and (not spec.has_diff_lock or absf(fwd_speed) * 3.6 > DIFF_LOCK_MAX_KMH):
+		_events.append(&"diff_lock_refused")
+		return false
+	diff_lock = on
+	_rebuild_diff_groups()
+	return true
+
+
+## Raises/lowers the liftable (tag/pusher) axles. Raising is refused above
+## LIFT_MAX_PAYLOAD_FRACTION of the legal payload (the remaining axles would
+## be overloaded).
+func set_axle_lifted(on: bool) -> bool:
+	var any: bool = false
+	for w: WheelRig.Wheel in rig.wheels:
+		any = any or w.liftable
+	if not any:
+		return false
+	if on and spec.payload_kg > spec.max_payload_kg() * LIFT_MAX_PAYLOAD_FRACTION:
+		_events.append(&"lift_refused")
+		return false
+	axle_lifted = on
+	for w: WheelRig.Wheel in rig.wheels:
+		if w.liftable:
+			w.lifted = on
+	return true
+
+
 func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 	var t0: int = Time.get_ticks_usec()
 	var dt: float = state.step
 	var basis: Basis = state.transform.basis
-	var space: PhysicsDirectSpaceState3D = state.get_space_state()
 	var fwd_speed: float = basis.z.dot(state.linear_velocity)
-	# Steering: rate-limited, reduced with speed.
-	var target: float = controls.steer * STEER_MAX_RAD / (1.0 + absf(fwd_speed) / 15.0)
-	steer_angle = move_toward(steer_angle, target, STEER_RATE * dt)
-	if auto_shift:
-		_auto_shift(fwd_speed)
-	# 1) Contacts + suspension (once per tick).
-	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.new()
-	query.exclude = [get_rid()]
-	var ray_len: float = SUSPENSION_TRAVEL + spec.wheel_radius_m
-	for i: int in wheels.size():
-		var w: Dictionary = wheels[i]
-		var origin: Vector3 = state.transform * (w["mount"] as Vector3)
-		query.from = origin
-		query.to = origin - basis.y * ray_len
-		var hit: Dictionary = space.intersect_ray(query)
-		var prev_comp: float = w["compression"]
-		if hit.is_empty():
-			w["contact"] = false
-			w["compression"] = 0.0
-			w["load"] = 0.0
-			continue
-		var dist: float = origin.distance_to(hit["position"])
-		var comp: float = clampf(ray_len - dist, 0.0, SUSPENSION_TRAVEL)
-		var comp_vel: float = (comp - prev_comp) / dt
-		var fz: float = maxf(float(w["k"]) * comp + float(w["c"]) * comp_vel, 0.0)
-		w["contact"] = true
-		w["compression"] = comp
-		w["load"] = fz
-		w["point"] = hit["position"]
-		w["normal"] = hit["normal"]
-		var col: Object = hit.get("collider")
-		w["surface"] = SurfaceTags.surface_of(col, surface_default)
-		state.apply_force((hit["normal"] as Vector3) * fz, (hit["position"] as Vector3) - state.transform.origin)
-	# 2) Powertrain: engine speed from driven wheels (clutch slips near idle).
-	var gb: GearboxModel = spec.gearbox
-	var driven_omega: float = 0.0
-	var driven_n: int = 0
-	for w: Dictionary in wheels:
-		if w["driven"]:
-			driven_omega += w["omega"]
-			driven_n += 1
-	driven_omega /= maxf(driven_n, 1)
-	var locked_rpm: float = gb.engine_rpm_from_wheel(driven_omega)
-	engine_rpm = clampf(maxf(locked_rpm, spec.engine.idle_rpm + 500.0 * controls.throttle), spec.engine.idle_rpm, spec.engine.redline_rpm)
-	var axle_torque: float = gb.wheel_torque(spec.engine.net_torque(engine_rpm, controls.throttle)) if gb.gear != 0 else 0.0
-	# 3) Tyre forces with sub-stepped wheel spin.
+	_consume_controls(fwd_speed)
+	var a_world: Vector3 = (state.linear_velocity - _prev_velocity) / dt
+	_prev_velocity = state.linear_velocity
+	_body_accel = basis.inverse() * a_world
+	# Steering: rate-limited, speed-sensitive for digital input.
+	var max_steer: float = spec.max_steer_rad()
+	var target: float = clampf(controls.steer, -1.0, 1.0) * max_steer if analog_steer \
+		else SteeringModel.speed_limited_target(controls.steer, max_steer, fwd_speed)
+	steer_angle = move_toward(steer_angle, target, max_steer / STEER_LOCK_TIME_S * dt)
+	# 1) Contacts + suspension.
+	var exclude: Array[RID] = [get_rid()]
+	if trailer != null:
+		exclude.append(trailer.get_rid())
+	rig.contacts(state, exclude, dt)
+	rig.kinematics(state, steer_angle, spec.wheelbase_m, dt)
+	# 2) Brakes: air system → service + spring fractions.
+	var running: bool = powertrain.engine_running
+	air.step(controls.brake, (powertrain.engine_rpm / spec.engine.redline_rpm) if running else 0.0, dt)
+	rig.set_brakes(air.service_fraction(), air.spring_fraction(), controls.handbrake, condition.brake_torque_factor())
+	if trailer != null:
+		trailer.brake_service = air.service_fraction()
+		trailer.brake_spring = air.spring_fraction()
+	# 3) Powertrain and tyres, sub-stepped.
+	var throttle: float = controls.throttle
+	if speed_limit_kmh > 0.0 and fwd_speed * 3.6 > speed_limit_kmh:
+		throttle = 0.0
+	if spec.has_abs:
+		throttle *= _asr_factor()
 	var sub_dt: float = dt / SUBSTEPS
-	var total_force: Dictionary = {}
-	for i: int in wheels.size():
-		var w: Dictionary = wheels[i]
-		if not w["contact"]:
-			w["omega"] = float(w["omega"]) * 0.98
-			continue
-		var steer: float = steer_angle if w["front"] else 0.0
-		var wheel_basis: Basis = basis.rotated(basis.y, -steer)
-		var r_vec: Vector3 = (w["point"] as Vector3) - state.transform.origin
-		var v_point: Vector3 = state.linear_velocity + state.angular_velocity.cross(r_vec)
-		var v_long: float = wheel_basis.z.dot(v_point)
-		var v_lat: float = wheel_basis.x.dot(v_point)
-		var drive_t: float = axle_torque / driven_n if w["driven"] else 0.0
-		var pedal: float = 1.0 if (controls.handbrake and not w["front"]) else controls.brake
-		var brake_t: float = brakes[i].torque(pedal)
-		if spec.has_abs:
-			# Ideal ABS (D-16): cap brake torque just below the torque that
-			# would take the tyre past peak grip, so the wheel never locks.
-			var peak_t: float = spec.tyre.effective_mu(w["load"], w["surface"]) * float(w["load"]) * spec.wheel_radius_m
-			brake_t = minf(brake_t, peak_t * TruckSpec.ABS_EFFICIENCY)
-		var fx_acc: float = 0.0
-		var fy_acc: float = 0.0
-		var omega: float = w["omega"]
-		for s: int in SUBSTEPS:
-			var r: WheelStep = wheel_substep(spec.tyre, omega, v_long, v_lat, drive_t, brake_t, w["load"], w["surface"],
-				spec.wheel_radius_m, WHEEL_INERTIA, sub_dt)
-			fx_acc += r.fx
-			fy_acc += r.fy
-			omega = r.omega
-			w["slip_ratio"] = r.slip
-			w["slip_angle"] = r.angle
-		w["omega"] = omega
-		var fx: float = fx_acc / SUBSTEPS
-		var fy: float = fy_acc / SUBSTEPS
-		# Rolling resistance opposes travel.
-		fx -= signf(v_long) * spec.tyre.rolling_force(w["load"]) if absf(v_long) > 0.05 else 0.0
-		var force: Vector3 = wheel_basis.z * fx + wheel_basis.x * fy
-		state.apply_force(force, r_vec)
-		brakes[i].step(absf(brake_t * omega), absf(v_long), dt)
-	# 4) Aerodynamic drag at the centre of mass.
-	var v: Vector3 = state.linear_velocity
-	state.apply_central_force(-v * v.length() * 0.5 * LongitudinalSim.AIR_DENSITY * spec.drag_cda_m2)
+	var n_driven: int = maxi(rig.driven_count(), 1)
+	var ground_omega: float = fwd_speed / spec.wheel_radius_m
+	for _s: int in SUBSTEPS:
+		var omega_d: float = rig.driven_omega()
+		var axle_t: float = powertrain.step(sub_dt, throttle, controls.clutch, controls.brake, omega_d, retarder, ground_omega)
+		var ret_t: float = powertrain.retarder_wheel_torque(retarder, omega_d, throttle, sub_dt)
+		if spec.has_abs and _abs_retarder_cut():
+			ret_t = 0.0      # ABS controls endurance braking (ECE R13 Annex 13)
+		var per_wheel: float = (axle_t - signf(omega_d) * ret_t) / float(n_driven)
+		var extra: float = powertrain.reflected_inertia() / float(n_driven)
+		for w: WheelRig.Wheel in rig.wheels:
+			var on: bool = w.driven and not w.lifted
+			w.drive_t = per_wheel if on else 0.0
+			w.inertia_extra = extra if on else 0.0
+		rig.substep(sub_dt, _diff_groups[0], _diff_groups[1])
+	rig.apply_tyre_forces(state, SUBSTEPS, dt)
+	engine_rpm = powertrain.engine_rpm
+	_engine_power_w = maxf(powertrain.last_engine_torque, 0.0) * engine_rpm * TAU / 60.0
+	# 4) Aerodynamic drag (+ crosswind) at the centre of mass.
+	var v_air: Vector3 = state.linear_velocity - wind_ms
+	state.apply_central_force(-v_air * v_air.length() * 0.5 * LongitudinalSim.AIR_DENSITY * spec.drag_cda_m2)
+	# 5) Cargo: slosh force, shifted-load moment.
+	if cargo != null:
+		_cargo_step(state, dt)
+	# 6) Wear and condition.
+	_accumulate_wear(state, dt, fwd_speed)
+	for e: StringName in powertrain.consume_events():
+		_events.append(e)
 	last_script_usec = Time.get_ticks_usec() - t0
+
+
+## Anti-slip regulation (fitted with ABS): trims the throttle when a driven
+## wheel's slip ratio passes ASR_SLIP, down to ASR_MIN at ASR_SLIP + 0.15.
+func _asr_factor() -> float:
+	var worst: float = 0.0
+	for w: WheelRig.Wheel in rig.wheels:
+		if w.driven and w.contact and not w.lifted:
+			worst = maxf(worst, w.slip_ratio)
+	return clampf(1.0 - (worst - ASR_SLIP) / 0.15, ASR_MIN, 1.0)
+
+
+## True while a driven wheel is locking under braking: the ABS module then
+## switches the retarder/exhaust brake off so it cannot lock the drive axle.
+func _abs_retarder_cut() -> bool:
+	for w: WheelRig.Wheel in rig.wheels:
+		if w.driven and w.contact and not w.lifted and w.slip_ratio < -ABS_RETARDER_SLIP:
+			return true
+	return false
+
+
+func _deck_center() -> Vector3:
+	var front_z: float = spec.wheelbase_m * 0.5 + spec.front_overhang_m
+	var z: float = front_z - spec.cab_length_m - spec.body_length_m * 0.5
+	return Vector3(0, spec.deck_height_m - WheelRig.ORIGIN_HEIGHT, z)
+
+
+func _cargo_step(state: PhysicsDirectBodyState3D, dt: float) -> void:
+	var a: Vector3 = _body_accel
+	var basis: Basis = state.transform.basis
+	# Gravity in the body frame: a rolled or pitched deck tips the free
+	# surface, so the liquid feels -g_body as an in-plane acceleration.
+	var g_body: Vector3 = basis.inverse() * Vector3(0, -LongitudinalSim.G, 0)
+	var accel: Vector3 = Vector3(a.x - g_body.x, a.y, a.z - g_body.z)
+	var f: Vector2 = cargo.step(accel, dt, ambient_c)
+	var base: Vector3 = _deck_center() + Vector3(0, cargo.cog_above_deck(), 0)
+	if _slosh_mass > 0.0:
+		# The sloshing mass is not part of the rigid body. It presses on the
+		# tank floor (body -Y, at its displaced position) and on the walls
+		# (the pendulum spring/damper force).
+		var off: Vector3 = Vector3(cargo.slosh_x.x, 0, cargo.slosh_z.x)
+		state.apply_force(basis * Vector3(0, _slosh_mass * g_body.y, 0), basis * (base + off))
+		state.apply_force(basis * Vector3(f.x, 0, f.y), basis * base)
+	elif cargo.shift != Vector2.ZERO:
+		# A shifted block moves the cargo weight: equivalent moment pair.
+		var w: Vector3 = Vector3(0, -cargo.mass_kg * LongitudinalSim.G, 0)
+		state.apply_force(w, basis * (base + Vector3(cargo.shift.x, 0, cargo.shift.y)))
+		state.apply_force(-w, basis * base)
+
+
+func _accumulate_wear(state: PhysicsDirectBodyState3D, dt: float, fwd_speed: float) -> void:
+	var wi: VehicleCondition.WearInput = wear_input
+	wi.km += absf(fwd_speed) * dt / 1000.0
+	wi.engine_load_hours += dt / 3600.0 * clampf(_engine_power_w / _rated_power_w, 0.0, 1.0)
+	wi.clutch_slip_j += powertrain.clutch_slip_energy_j - _clutch_j_prev
+	_clutch_j_prev = powertrain.clutch_slip_energy_j
+	wi.overrev_s += powertrain.overrev_s - _overrev_prev
+	_overrev_prev = powertrain.overrev_s
+	wi.brake_energy_j += rig.brake_work_j
+	if rig.max_brake_temp() > rig.wheels[0].brake.fade_start_c:
+		wi.brake_hot_s += dt
+	wi.tyre_slip_j += rig.slip_work_j
+	var vg: float = absf(_body_accel.y) / LongitudinalSim.G
+	if vg > IMPACT_G and vg < 6.0:
+		wi.impacts_g += (vg - IMPACT_G) * dt * 10.0
+	var gvw: float = spec.gvw_kg if spec.gvw_kg > 0.0 else spec.total_mass()
+	wi.overload_ratio = lerpf(wi.overload_ratio, spec.total_mass() / gvw, 0.01)
+	for i: int in state.get_contact_count():
+		var j: Vector3 = state.get_contact_impulse(i)
+		wi.collision_j += j.length_squared() / (2.0 * mass)
+	var derate: float = condition.step_coolant(_engine_power_w, _rated_power_w, ambient_c, absf(fwd_speed), dt)
+	if condition.coolant_c > VehicleCondition.COOLANT_DERATE_C:
+		wi.hot_coolant_s += dt
+	powertrain.engine_power_factor = condition.engine_power_factor() * derate
+	_wear_t += dt
+	if _wear_t >= WEAR_APPLY_S:
+		_wear_t = 0.0
+		var fails: Array[StringName] = condition.apply(wi, wear_rng, _service_km)
+		for f: StringName in fails:
+			_events.append(StringName("failure_" + String(f)))
+		wear_input = VehicleCondition.WearInput.new()
+		wear_input.overload_ratio = wi.overload_ratio
+		_refresh_condition_effects()
+
+
+func _refresh_condition_effects() -> void:
+	powertrain.clutch_capacity_factor = condition.clutch_capacity_factor()
+	rig.grip_factor = condition.tyre_grip_factor()
+	air.leak_bar_per_s = condition.air_leak_bar_per_s()
+	var rate: float = condition.spring_rate_factor()
+	for w: WheelRig.Wheel in rig.wheels:
+		w.susp.condition_rate_factor = rate
+
+
+## Loads cargo onto the deck (rigid trucks): updates payload, mass, CoG and
+## suspension statics. Pass null to unload.
+func load_cargo(c: CargoLoad) -> void:
+	cargo = c
+	spec.payload_kg = c.mass_kg if c != null else 0.0
+	if c != null:
+		spec.cargo_cog_above_deck_m = c.cog_above_deck()
+	_rebuild_static_loads()
+	_apply_mass()
+
+
+func _rebuild_static_loads() -> void:
+	for w: WheelRig.Wheel in rig.wheels:
+		var n: float = spec.static_wheel_load_n(w.axle)
+		if w.susp.kind == &"legacy":
+			w.susp.k_main = n / TruckSpec.STATIC_SAG_M
+		elif w.susp.kind == &"air":
+			w.susp.air_preload_n = n
+		w.brake_torque_max = spec.brake_torque_for_axle(w.axle)
+		w.brake.max_torque_nm = w.brake_torque_max
+
+
+# --- fifth wheel -----------------------------------------------------------
+
+func fifth_wheel_local() -> Vector3:
+	return Vector3(0, spec.fifth_wheel_height_m - WheelRig.ORIGIN_HEIGHT, spec.wheelbase_m * 0.5 - spec.fifth_wheel_offset_m)
+
+
+func fifth_wheel_global() -> Vector3:
+	return global_transform * fifth_wheel_local()
+
+
+## Checks the coupling tolerances (lateral/longitudinal, height, angle,
+## relative speed) against a trailer's kingpin. Returns "" when OK or the
+## reason key.
+func coupling_problem(t: TrailerBody) -> StringName:
+	if not spec.is_tractor():
+		return &"not_tractor"
+	var fw: Vector3 = fifth_wheel_global()
+	var kp: Vector3 = t.kingpin_global()
+	var d: Vector3 = global_transform.basis.inverse() * (kp - fw)
+	if Vector2(d.x, d.z).length() > COUPLE_LATERAL_TOL_M:
+		return &"position"
+	if absf(d.y) > COUPLE_HEIGHT_TOL_M:
+		return &"height"
+	var yaw: float = absf(global_transform.basis.z.signed_angle_to(t.global_transform.basis.z, Vector3.UP))
+	if yaw > COUPLE_YAW_TOL_RAD:
+		return &"angle"
+	if (linear_velocity - t.linear_velocity).length() > COUPLE_MAX_SPEED_MS:
+		return &"speed"
+	return &""
+
+
+func try_couple_nearest() -> bool:
+	if not is_inside_tree():
+		return false
+	for n: Node in get_tree().get_nodes_in_group(&"trailers"):
+		var t: TrailerBody = n as TrailerBody
+		if t != null and t.tractor == null and coupling_problem(t) == &"":
+			couple(t)
+			return true
+	_events.append(&"couple_failed")
+	return false
+
+
+## Couples a trailer at the kingpin with a Generic6DOFJoint3D: locked
+## translation, free yaw (limited by cab contact), limited pitch and roll.
+## Snaps the trailer so its kingpin sits on the plate (within tolerance).
+func couple(t: TrailerBody) -> void:
+	# A solo tractor may carry a virtual kingpin load (payload_kg) for
+	# tests and AI; coupled, the real trailer loads the fifth wheel.
+	if spec.payload_kg != 0.0:
+		spec.payload_kg = 0.0
+		_rebuild_static_loads()
+		_apply_mass()
+	var fw: Vector3 = fifth_wheel_global()
+	t.global_position += fw - t.kingpin_global()
+	trailer = t
+	t.tractor = self
+	t.set_coupled(true)
+	add_collision_exception_with(t)
+	_joint = Generic6DOFJoint3D.new()
+	_joint.name = &"FifthWheel"
+	add_child(_joint)
+	_joint.global_transform = Transform3D(global_transform.basis, fw)
+	_joint.set_flag_x(Generic6DOFJoint3D.FLAG_ENABLE_LINEAR_LIMIT, true)
+	_joint.set_flag_y(Generic6DOFJoint3D.FLAG_ENABLE_LINEAR_LIMIT, true)
+	_joint.set_flag_z(Generic6DOFJoint3D.FLAG_ENABLE_LINEAR_LIMIT, true)
+	for setter: StringName in [&"set_param_x", &"set_param_y", &"set_param_z"]:
+		_joint.call(setter, Generic6DOFJoint3D.PARAM_LINEAR_LOWER_LIMIT, 0.0)
+		_joint.call(setter, Generic6DOFJoint3D.PARAM_LINEAR_UPPER_LIMIT, 0.0)
+	_joint.set_flag_x(Generic6DOFJoint3D.FLAG_ENABLE_ANGULAR_LIMIT, true)
+	_joint.set_param_x(Generic6DOFJoint3D.PARAM_ANGULAR_LOWER_LIMIT, -KINGPIN_PITCH_LIMIT_RAD)
+	_joint.set_param_x(Generic6DOFJoint3D.PARAM_ANGULAR_UPPER_LIMIT, KINGPIN_PITCH_LIMIT_RAD)
+	_joint.set_flag_y(Generic6DOFJoint3D.FLAG_ENABLE_ANGULAR_LIMIT, true)
+	_joint.set_param_y(Generic6DOFJoint3D.PARAM_ANGULAR_LOWER_LIMIT, -KINGPIN_YAW_LIMIT_RAD)
+	_joint.set_param_y(Generic6DOFJoint3D.PARAM_ANGULAR_UPPER_LIMIT, KINGPIN_YAW_LIMIT_RAD)
+	_joint.set_flag_z(Generic6DOFJoint3D.FLAG_ENABLE_ANGULAR_LIMIT, true)
+	_joint.set_param_z(Generic6DOFJoint3D.PARAM_ANGULAR_LOWER_LIMIT, -KINGPIN_ROLL_LIMIT_RAD)
+	_joint.set_param_z(Generic6DOFJoint3D.PARAM_ANGULAR_UPPER_LIMIT, KINGPIN_ROLL_LIMIT_RAD)
+	_joint.node_a = get_path()
+	_joint.node_b = t.get_path()
+	_events.append(&"coupled")
+
+
+func uncouple() -> bool:
+	if trailer == null:
+		return false
+	if absf(speed_ms()) > COUPLE_MAX_SPEED_MS:
+		_events.append(&"uncouple_refused")
+		return false
+	if _joint != null:
+		_joint.queue_free()
+		_joint = null
+	remove_collision_exception_with(trailer)
+	trailer.set_coupled(false)
+	trailer.tractor = null
+	trailer = null
+	_events.append(&"uncoupled")
+	return true
+
+
+## Articulation angle (rad, + = trailer swung to the truck's left).
+func articulation_rad() -> float:
+	if trailer == null:
+		return 0.0
+	return global_transform.basis.z.signed_angle_to(trailer.global_transform.basis.z, global_transform.basis.y)
+
+
+func _process(delta: float) -> void:
+	if _visual != null:
+		_visual.update_wheels(rig, steer_angle, delta)
+	for e: StringName in _events:
+		vehicle_event.emit(e)
+	_events.clear()
+	telemetry_updated.emit(telemetry())
+
+
+func telemetry() -> Dictionary:
+	var surface: StringName = rig.wheels[0].surface if not rig.wheels.is_empty() else surface_default
+	var warnings: Array[StringName] = []
+	if air.low_pressure_warning():
+		warnings.append(&"air_low")
+	if condition.coolant_c > VehicleCondition.COOLANT_DERATE_C:
+		warnings.append(&"overheat")
+	if powertrain.fuel_l < spec.fuel_tank_l * 0.1:
+		warnings.append(&"fuel_low")
+	if rig.max_brake_temp() > rig.wheels[0].brake.fade_start_c:
+		warnings.append(&"brakes_hot")
+	for f: StringName in condition.failures:
+		warnings.append(StringName("fail_" + String(f)))
+	return {"speed_kmh": speed_ms() * 3.6, "rpm": engine_rpm, "gear": powertrain.gear(), "target_gear": powertrain.target_gear,
+		"brake_temp_c": rig.max_brake_temp(), "surface": surface, "script_usec": last_script_usec,
+		"air_bar": air.reservoir_bar, "air_system": air.system, "parking": air.parking_applied or air.spring_fraction() > 0.5,
+		"retarder_stage": retarder.stage, "retarder_max": retarder.max_stage(), "retarder_oil_c": retarder.oil_c,
+		"diff_lock": diff_lock, "axle_lifted": axle_lifted, "fuel_l": powertrain.fuel_l, "fuel_tank_l": spec.fuel_tank_l,
+		"fuel_lph": powertrain.fuel_flow_lps * 3600.0, "coolant_c": condition.coolant_c, "clutch": powertrain.clutch_engagement,
+		"clutch_auto": powertrain.clutch_auto, "engine_running": powertrain.engine_running, "boost": powertrain.boost,
+		"articulation_deg": rad_to_deg(articulation_rad()), "coupled": trailer != null, "abs": spec.has_abs,
+		"cargo_damage": cargo.damage if cargo != null else 0.0, "steer_deg": rad_to_deg(steer_angle),
+		"odometer_km": condition.odometer_km, "auto_shift": powertrain.auto_shift, "warnings": warnings,
+		"mass_kg": spec.total_mass(), "wheel_locked": rig.any_locked()}
+
+
+## Driver's eye point in the truck's local frame (cockpit camera).
+func cab_eye_local() -> Vector3:
+	return (_visual.transform * _visual.cab_eye) if _visual != null else Vector3(-0.55, 1.0, 2.2)
+
+
+func reset_to(xform: Transform3D) -> void:
+	linear_velocity = Vector3.ZERO
+	angular_velocity = Vector3.ZERO
+	global_transform = xform
+	_prev_velocity = Vector3.ZERO
+	rig.reset()
+	steer_angle = 0.0
+	powertrain.request_shift(0, 1.0, 1)
+	powertrain.shift_timer = 0.0
+	if trailer != null:
+		trailer.align_to_tractor(self)
+
 
 
 ## Result of one wheel sub-step (pure; unit-tested in test_vehicle_models).
@@ -231,12 +638,13 @@ class WheelStep:
 ## so the stiff tyre cannot make the wheel oscillate. Brake torque can lock
 ## the wheel but never reverse it. Static and deterministic.
 static func wheel_substep(tyre: TyreModel, omega: float, v_long: float, v_lat: float, drive_t: float,
-		brake_t: float, load: float, surface: StringName, radius: float, inertia: float, dt: float) -> WheelStep:
+		brake_t: float, load: float, surface: StringName, radius: float, inertia: float, dt: float,
+		relaxed_angle: float = NAN) -> WheelStep:
 	var out: WheelStep = WheelStep.new()
 	var denom: float = maxf(absf(v_long), 1.5)
 	var raw: float = (omega * radius - v_long) / denom
 	var slip: float = clampf(raw, -1.0, 1.0)
-	var angle: float = atan2(v_lat, denom)
+	var angle: float = atan2(v_lat, denom) if is_nan(relaxed_angle) else relaxed_angle
 	var f: Vector2 = tyre.forces(slip, angle, load, surface)
 	var k: float = 0.0
 	if absf(raw) < 1.0:
@@ -259,45 +667,3 @@ static func wheel_substep(tyre: TyreModel, omega: float, v_long: float, v_lat: f
 	out.slip = slip
 	out.angle = angle
 	return out
-
-
-func _auto_shift(fwd_speed: float) -> void:
-	var gb: GearboxModel = spec.gearbox
-	if gb.gear <= 0 or controls.throttle <= 0.05:
-		return
-	if engine_rpm > spec.engine.redline_rpm * 0.9 and gb.gear < gb.gear_count():
-		gb.shift_up()
-	elif gb.gear > 1:
-		var omega: float = absf(fwd_speed) / spec.wheel_radius_m
-		var down: float = gb.forward_ratios[gb.gear - 2] * gb.final_drive
-		if omega * down * 60.0 / TAU < spec.engine.redline_rpm * 0.6:
-			gb.shift_down()
-
-
-func _process(_delta: float) -> void:
-	for i: int in mini(_visual_wheels.size(), wheels.size()):
-		var w: Dictionary = wheels[i]
-		var m: Vector3 = w["mount"]
-		var wm: MeshInstance3D = _visual_wheels[i]
-		wm.position = m - Vector3(0, SUSPENSION_TRAVEL + spec.wheel_radius_m - float(w["compression"]) - spec.wheel_radius_m, 0)
-		wm.rotation = Vector3(wm.rotation.x + float(w["omega"]) * _delta, -steer_angle if w["front"] else 0.0, PI / 2)
-	telemetry_updated.emit(telemetry())
-
-
-func telemetry() -> Dictionary:
-	var max_temp: float = 0.0
-	for b: BrakeModel in brakes:
-		max_temp = maxf(max_temp, b.temperature_c)
-	var surface: StringName = wheels[0]["surface"] if not wheels.is_empty() else surface_default
-	return {"speed_kmh": speed_ms() * 3.6, "rpm": engine_rpm, "gear": spec.gearbox.gear,
-		"brake_temp_c": max_temp, "surface": surface, "script_usec": last_script_usec}
-
-
-func reset_to(xform: Transform3D) -> void:
-	linear_velocity = Vector3.ZERO
-	angular_velocity = Vector3.ZERO
-	global_transform = xform
-	for w: Dictionary in wheels:
-		w["omega"] = 0.0
-		w["compression"] = 0.0
-	spec.gearbox.set_gear(1)

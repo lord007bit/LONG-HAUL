@@ -36,6 +36,12 @@ var e_long: float = 0.97
 var b_lat: float = 8.0
 var c_lat: float = 1.3
 var e_lat: float = -1.0
+## Combined-slip weighting (G_yk, G_xa) shape factors (cal; Pacejka §4.3.2
+## typical truck-tyre range B 6-10, C ~1).
+const COMBINED_B_LAT: float = 8.0
+const COMBINED_B_LONG: float = 8.0
+const COMBINED_C: float = 1.0
+
 var mu_peak: float = 0.9
 var load_nominal_n: float = 25000.0
 var load_sensitivity: float = 0.08   # mu drop per +100% load over nominal
@@ -43,6 +49,13 @@ var rolling_resistance: float = 0.007
 ## Multiplies peak grip on WET_SURFACES. 1.0 = passenger-car reference tyre;
 ## truck specs use TRUCK_WET_GRIP_FACTOR.
 var wet_grip_factor: float = 1.0
+var tyre_type: StringName = &"reference"
+## Off-road tread: extra peak grip on loose surfaces (multiplier, cal).
+var loose_surface_bonus: float = 1.0
+## Lateral relaxation length (m): slip angle builds over this rolled
+## distance, so a parked or crawling truck does not jitter (§3.4).
+var relaxation_length_m: float = 0.6
+const LOOSE_SURFACES: Dictionary = {&"gravel": true, &"earth_dry": true, &"mud": true}
 var _peak_slip_key: Vector3 = Vector3(-1.0, -1.0, -1.0)
 var _peak_slip: float = 1.0
 
@@ -56,7 +69,61 @@ func surface_factor(surface: StringName) -> float:
 	var s: float = SURFACE_MU.get(surface, 1.0)
 	if WET_SURFACES.has(surface):
 		s *= wet_grip_factor
+	if LOOSE_SURFACES.has(surface):
+		s *= loose_surface_bonus
 	return s
+
+
+## Tyre presets per construction (vehicles-physics §3.4, cal). Every truck
+## tyre carries the D-16 heavy-truck wet-grip factor.
+static func preset(kind: StringName) -> TyreModel:
+	var t: TyreModel = TyreModel.new()
+	t.tyre_type = kind
+	t.wet_grip_factor = TRUCK_WET_GRIP_FACTOR
+	match kind:
+		&"bias":
+			t.mu_peak = 0.85
+			t.b_long = 8.5
+			t.b_lat = 6.5
+			t.load_sensitivity = 0.10
+			t.rolling_resistance = 0.0095
+			t.relaxation_length_m = 0.8
+		&"radial_highway":
+			t.mu_peak = 0.90
+			t.b_long = 10.0
+			t.b_lat = 8.0
+			t.rolling_resistance = 0.0065
+		&"radial_mixed":
+			t.mu_peak = 0.88
+			t.b_long = 9.5
+			t.b_lat = 7.5
+			t.rolling_resistance = 0.0075
+			t.loose_surface_bonus = 1.05
+		&"offroad":
+			t.mu_peak = 0.86
+			t.b_long = 9.0
+			t.b_lat = 7.0
+			t.rolling_resistance = 0.009
+			t.loose_surface_bonus = 1.18
+		_:
+			pass
+	return t
+
+
+func copy() -> TyreModel:
+	var t: TyreModel = TyreModel.new()
+	for p: Dictionary in get_property_list():
+		if p["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE and not String(p["name"]).begins_with("_"):
+			t.set(p["name"], get(p["name"]))
+	return t
+
+
+## Relaxation-length lag of the slip angle: exact first-order step over the
+## distance rolled this step (stable at any speed, frozen at standstill).
+func relax_slip_angle(state: float, target: float, speed_ms: float, dt: float) -> float:
+	if relaxation_length_m <= 0.0:
+		return target
+	return lerpf(state, target, 1.0 - exp(-absf(speed_ms) * dt / relaxation_length_m))
 
 
 ## Peak friction coefficient at this wheel load on this surface.
@@ -113,6 +180,13 @@ func forces(slip_ratio: float, slip_angle: float, load_n: float, surface: String
 	var d: float = effective_mu(load_n, surface) * load_n
 	var fx: float = d * magic(slip_ratio, b_long, c_long, e_long) * slide_blend(absf(slip_ratio), surface)
 	var fy: float = -d * magic(slip_angle, b_lat, c_lat, e_lat)
+	# Combined slip (Pacejka, Tire and Vehicle Dynamics §4.3.2 weighting
+	# functions): longitudinal slip erodes cornering force and slip angle
+	# erodes braking/traction force. A locked wheel keeps only ~12 % of its
+	# cornering force, which is what lets a locked drive axle jackknife a
+	# semi. Pure-slip forces are unchanged (G = 1 when the other slip is 0).
+	fy *= cos(COMBINED_C * atan(COMBINED_B_LAT * slip_ratio))
+	fx *= cos(COMBINED_C * atan(COMBINED_B_LONG * slip_angle))
 	var mag: float = sqrt(fx * fx + fy * fy)
 	if mag > d:
 		var k: float = d / mag

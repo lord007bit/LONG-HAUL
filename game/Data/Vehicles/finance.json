@@ -1,0 +1,49 @@
+{
+ "_comment": "Truck finance and dealer pricing (business-economy: truck finance by EMI, daily-accrued interest; Ch1 EMI about Rs 600/day). Rates (cal; research log section 7.4).",
+ "version": 1,
+ "new_apr": 0.105,
+ "used_apr": 0.14,
+ "tenures_months": [
+  12,
+  15,
+  24,
+  36,
+  48,
+  60
+ ],
+ "min_down_new": 0.1,
+ "min_down_used": 0.25,
+ "processing_fee": 0.01,
+ "missed_emi_penalty_inr": 1500,
+ "repossess_after_missed": 3,
+ "depreciation_per_year": 0.08,
+ "depreciation_floor": 0.15,
+ "km_factor_per_lakh_km": 0.025,
+ "condition_weight": 0.35,
+ "dealer_margin_used": 0.1,
+ "trade_in_factor": 0.88,
+ "private_sale_factor": 0.93,
+ "used_listings_per_dealer": 5,
+ "listing_refresh_days": 7,
+ "used_age_years": [
+  2,
+  16
+ ],
+ "km_per_year": [
+  45000,
+  85000
+ ],
+ "starter": {
+  "model": "lp1109",
+  "year": 2010,
+  "odometer_km": 720000,
+  "price_inr": 380000,
+  "cash_inr": 40000,
+  "loan_inr": 250000,
+  "apr": 0.14,
+  "tenure_months": 15,
+  "condition": 0.62,
+  "body": "open_highside",
+  "paint": "sahyadri_orange"
+ }
+}

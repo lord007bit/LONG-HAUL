@@ -21,6 +21,7 @@ const PATHS: Dictionary = {
 	&"car": "res://Assets/Traffic/traffic_car_hatch/traffic_car_hatch.glb",
 	&"auto": "res://Assets/Traffic/traffic_auto_rickshaw/traffic_auto_rickshaw.glb",
 	&"two_wheeler": "res://Assets/Traffic/traffic_two_wheeler/traffic_two_wheeler.glb",
+	&"bicycle": "res://Assets/Traffic/traffic_bicycle/traffic_bicycle.glb",
 	&"bus": "res://Assets/Traffic/traffic_bus_state/traffic_bus_state.glb",
 	&"tractor": "res://Assets/Traffic/traffic_tractor_trolley/traffic_tractor_trolley.glb",
 	&"truck": "res://Assets/Traffic/traffic_truck_tenwheel/traffic_truck_tenwheel.glb",

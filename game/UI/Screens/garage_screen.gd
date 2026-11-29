@@ -1,0 +1,218 @@
+class_name GarageScreen
+extends ScreenBase
+## Vehicle management (ui-ux-plan §2 "Vehicle management (garage)"): the fleet,
+## the selected truck on a 3D turntable, specs, ownership and loan, condition
+## per component, upgrades with a before → after preview of the real spec
+## figures they change, and customisation previewed on the 3D truck before
+## it is bought (ui-ux-plan §4 rule 4: undo where cheap).
+## Scene: garage_screen.tscn (layout, captions, button wiring); fleet cards,
+## rows, meters, table rows and dropdown items are runtime content.
+
+const SCENE: String = "res://UI/Screens/garage_screen.tscn"
+const UPGRADE_COLUMNS: Array[Dictionary] = [
+	{"id": &"name_key", "title_key": &"GAR_COL_UPGRADE", "kind": &"key", "ratio": 2.0},
+	{"id": &"cost", "title_key": &"GAR_COL_COST", "kind": &"money", "ratio": 1.0},
+	{"id": &"kg", "title_key": &"GAR_COL_MASS", "kind": &"int", "ratio": 0.6},
+	{"id": &"status_key", "title_key": &"GAR_COL_STATUS", "kind": &"key", "ratio": 1.2},
+]
+
+@export var cash_label: LocLabel
+@export var back_button: LocButton
+@export var dealer_button: LocButton
+@export var workshop_button: LocButton
+@export var drive_button: LocButton
+@export var fleet_list: ScrollList
+@export var preview: TruckPreview
+@export var name_label: LocLabel
+@export var plate_label: LocLabel
+@export var spec_rows: VBoxContainer
+@export var own_rows: VBoxContainer
+@export var condition_flow: HFlowContainer
+@export var upgrade_table: DataTable
+@export var upgrade_preview: VBoxContainer
+@export var fit_button: LocButton
+@export var paint_drop: Dropdown
+@export var decal_drop: Dropdown
+@export var accessory_drop: Dropdown
+@export var paint_button: LocButton
+@export var decal_button: LocButton
+@export var accessory_button: LocButton
+@export var customise_cost: LocLabel
+var selected_truck: StringName = &""
+var selected_upgrade: StringName = &""
+
+
+static func create() -> GarageScreen:
+	return Kit.instantiate(SCENE) as GarageScreen
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_SCENE_INSTANTIATED:
+		upgrade_table.set_columns(UPGRADE_COLUMNS)
+
+
+func _ready() -> void:
+	FleetUi.ensure_career()
+	var cos: Dictionary = TruckCatalog.shared().cosmetics()
+	paint_drop.set_items(_items(cos["paints"]))
+	decal_drop.set_items(_items(cos["decals"]))
+	accessory_drop.set_items(_items(cos["accessories"]))
+	SimHost.sim_event.connect(_on_sim_event)
+	SimHost.command_failed.connect(_on_command_failed)
+	refresh()
+
+
+func _exit_tree() -> void:
+	if SimHost.sim_event.is_connected(_on_sim_event):
+		SimHost.sim_event.disconnect(_on_sim_event)
+	if SimHost.command_failed.is_connected(_on_command_failed):
+		SimHost.command_failed.disconnect(_on_command_failed)
+
+
+static func _items(entries: Array) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for e: Dictionary in entries:
+		out.append({"id": StringName(e["id"]), "key": StringName(e["name_key"])})
+	return out
+
+
+func truck() -> FleetTruck:
+	return SimHost.world.fleet.truck(selected_truck) if SimHost.has_world() else null
+
+
+func refresh() -> void:
+	var w: SimWorld = SimHost.world
+	var cat: TruckCatalog = TruckCatalog.shared()
+	cash_label.set_key(&"GAR_CASH", {"amount": {"money": FleetUi.cash(w)}})
+	if w.fleet.truck(selected_truck) == null:
+		selected_truck = w.fleet.active_truck
+	fleet_list.clear_items()
+	for id: StringName in w.fleet.truck_ids():
+		var card: FleetVehicleCard = FleetVehicleCard.create(FleetViews.vehicle_card(w, cat, w.fleet.truck(id)))
+		card.assign_requested.connect(func(vid: StringName) -> void: SimHost.execute(FleetCommands.SetActiveTruck.new(vid)))
+		card.details_requested.connect(func(vid: StringName) -> void:
+			selected_truck = vid
+			refresh())
+		fleet_list.add_item(card)
+	var t: FleetTruck = truck()
+	var has: bool = t != null
+	drive_button.disabled = w.fleet.active() == null
+	for b: LocButton in [fit_button, paint_button, decal_button, accessory_button]:
+		b.disabled = not has
+	FleetUi.clear(spec_rows)
+	FleetUi.clear(own_rows)
+	FleetUi.clear(condition_flow)
+	FleetUi.clear(upgrade_preview)
+	if not has:
+		name_label.set_key(&"GAR_NO_TRUCK")
+		plate_label.set_key(&"GAR_NO_TRUCK_HINT")
+		preview.show_spec(null, Color.WHITE)
+		upgrade_table.set_rows([])
+		return
+	name_label.set_key(FleetViews.truck_name_key(cat, t.model))
+	plate_label.set_key(&"GAR_PLATE_YEAR", {"plate": t.plate, "year": t.model_year})
+	var s: TruckSpec = t.build_spec(cat)
+	FleetUi.add_rows(spec_rows, FleetViews.spec_rows(cat, t.model, s))
+	FleetUi.add_rows(own_rows, FleetViews.ownership_rows(w, cat, t))
+	for c: Dictionary in FleetViews.condition_rows(cat, t):
+		var m: ProgressMeter = ProgressMeter.create(StringName(c["key"]), 100.0)
+		m.custom_minimum_size = Vector2(220, 0)
+		m.set_thresholds(55.0, 30.0)
+		condition_flow.add_child(m)
+		m.set_value(float(c["percent"]))
+	upgrade_table.set_rows(FleetViews.upgrade_rows(cat, t))
+	paint_drop.select_id(t.paint)
+	decal_drop.select_id(t.decal)
+	_update_customise_preview()
+	_show_upgrade_preview()
+
+
+func _update_customise_preview() -> void:
+	var t: FleetTruck = truck()
+	if t == null:
+		return
+	var cat: TruckCatalog = TruckCatalog.shared()
+	var paint: StringName = paint_drop.selected_id()
+	preview.show_spec(t.build_spec(cat), FleetUi.paint_color(cat, paint if paint != &"" else t.paint))
+	customise_cost.set_key(&"GAR_CUSTOMISE_COSTS", {
+		"paint": {"money": FleetPricing.paint_cost(cat, t.model)},
+		"decal": {"money": int(FleetPricing.cosmetic_entry(cat, "decals", decal_drop.selected_id()).get("cost_inr", 0)) * 100},
+		"accessory": {"money": int(FleetPricing.cosmetic_entry(cat, "accessories", accessory_drop.selected_id()).get("cost_inr", 0)) * 100}})
+
+
+func _show_upgrade_preview() -> void:
+	FleetUi.clear(upgrade_preview)
+	var t: FleetTruck = truck()
+	fit_button.disabled = t == null or selected_upgrade == &"" or t.upgrade_problem(TruckCatalog.shared(), selected_upgrade) != &""
+	if t == null or selected_upgrade == &"":
+		upgrade_preview.add_child(LocLabel.create(&"GAR_UPGRADE_SELECT_HINT", {}, &"LabelCaption"))
+		return
+	var cat: TruckCatalog = TruckCatalog.shared()
+	upgrade_preview.add_child(LocLabel.create(StringName(cat.upgrade(selected_upgrade)["name_key"]), {}, &"LabelHeading"))
+	for r: Dictionary in FleetViews.upgrade_preview(cat, t, selected_upgrade):
+		upgrade_preview.add_child(KeyValueRow.create(StringName(r["label_key"]), &"GAR_VALUE_BEFORE_AFTER",
+			{"before": "%.1f" % float(r["before"]), "after": "%.1f" % float(r["after"])}))
+	var kv: KeyValueRow = KeyValueRow.create(&"GAR_COL_COST")
+	kv.set_money(FleetPricing.upgrade_cost(cat, t.model, selected_upgrade))
+	upgrade_preview.add_child(kv)
+	var problem: StringName = t.upgrade_problem(cat, selected_upgrade)
+	if problem != &"":
+		upgrade_preview.add_child(StatusBadge.create(StatusBadge.Status.WARN, problem))
+
+
+func _on_upgrade_selected(_source_index: int, row: Dictionary) -> void:
+	selected_upgrade = StringName(row["id"])
+	_show_upgrade_preview()
+
+
+func _on_fit_pressed() -> void:
+	if selected_upgrade != &"":
+		SimHost.execute(FleetCommands.InstallUpgrade.new(selected_truck, selected_upgrade))
+
+
+func _on_paint_changed(_id: StringName) -> void:
+	_update_customise_preview()
+
+
+func _on_decal_changed(_id: StringName) -> void:
+	_update_customise_preview()
+
+
+func _on_accessory_changed(_id: StringName) -> void:
+	_update_customise_preview()
+
+
+func _on_paint_pressed() -> void:
+	SimHost.execute(FleetCommands.Customise.new(selected_truck, &"paint", paint_drop.selected_id()))
+
+
+func _on_decal_pressed() -> void:
+	SimHost.execute(FleetCommands.Customise.new(selected_truck, &"decal", decal_drop.selected_id()))
+
+
+func _on_accessory_pressed() -> void:
+	SimHost.execute(FleetCommands.Customise.new(selected_truck, &"accessory", accessory_drop.selected_id()))
+
+
+func _on_dealer_pressed() -> void:
+	go(&"dealer")
+
+
+func _on_workshop_pressed() -> void:
+	go(&"workshop")
+
+
+func _on_drive_pressed() -> void:
+	go(&"drive")
+
+
+func _on_sim_event(e: SimEvent) -> void:
+	var toast: Array = FleetUi.toast_for(e)
+	if toast.is_empty():
+		return
+	refresh()
+	notify.emit(toast[0], toast[1], StatusBadge.Status.OK)
+
+
+func _on_command_failed(key: StringName, args: Dictionary) -> void:
+	notify.emit(key, args, StatusBadge.Status.ERROR)

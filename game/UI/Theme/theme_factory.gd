@@ -16,6 +16,19 @@ const VARIATIONS: PackedStringArray = [
 ]
 
 
+static var _world_font: Font = null
+
+
+## Font for diegetic world text (sign Label3Ds, decision D-13): the same Noto
+## Sans + Noto Sans Devanagari fallback chain as the UI, so Hindi (Stage L)
+## and other Devanagari text shapes correctly (HarfBuzz via TextServer
+## Advanced) without per-sign font setup. Shared, built once.
+static func world_text_font() -> Font:
+	if _world_font == null:
+		_world_font = build_font()
+	return _world_font
+
+
 static func build_font() -> Font:
 	var latin: FontFile = load(FONT_LATIN)
 	var deva: FontFile = load(FONT_DEVANAGARI)

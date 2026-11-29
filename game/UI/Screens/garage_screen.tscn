@@ -1,0 +1,294 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://UI/Screens/garage_screen.gd" id="1"]
+[ext_resource type="PackedScene" path="res://UI/Components/Base/loc_label.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://UI/Components/Base/loc_button.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://UI/Components/General/scroll_list.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://UI/Components/Business/truck_preview.tscn" id="5"]
+[ext_resource type="PackedScene" path="res://UI/Components/Data/data_table.tscn" id="6"]
+[ext_resource type="PackedScene" path="res://UI/Components/General/dropdown.tscn" id="7"]
+
+[node name="GarageScreen" type="MarginContainer" node_paths=PackedStringArray("cash_label", "dealer_button", "workshop_button", "drive_button", "back_button", "fleet_list", "name_label", "plate_label", "preview", "spec_rows", "own_rows", "condition_flow", "upgrade_table", "upgrade_preview", "fit_button", "paint_drop", "paint_button", "decal_drop", "decal_button", "accessory_drop", "accessory_button", "customise_cost")]
+script = ExtResource("1")
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"ScreenMargin"
+cash_label = NodePath("BodyScroll/Root/Head/Cash")
+dealer_button = NodePath("BodyScroll/Root/Head/Dealer")
+workshop_button = NodePath("BodyScroll/Root/Head/Workshop")
+drive_button = NodePath("BodyScroll/Root/Head/Drive")
+back_button = NodePath("BodyScroll/Root/Head/Back")
+fleet_list = NodePath("BodyScroll/Root/Top/FleetCard/VBox/FleetList")
+name_label = NodePath("BodyScroll/Root/Top/PreviewCard/VBox/Name")
+plate_label = NodePath("BodyScroll/Root/Top/PreviewCard/VBox/Plate")
+preview = NodePath("BodyScroll/Root/Top/PreviewCard/VBox/Preview")
+spec_rows = NodePath("BodyScroll/Root/Top/SpecCard/VBox/SpecRows")
+own_rows = NodePath("BodyScroll/Root/Top/SpecCard/VBox/OwnRows")
+condition_flow = NodePath("BodyScroll/Root/ConditionCard/VBox/ConditionFlow")
+upgrade_table = NodePath("BodyScroll/Root/UpgradeCard/VBox/UpgradeBody/UpgradeTable")
+upgrade_preview = NodePath("BodyScroll/Root/UpgradeCard/VBox/UpgradeBody/UpgradeSide/UpgradePreview")
+fit_button = NodePath("BodyScroll/Root/UpgradeCard/VBox/UpgradeBody/UpgradeSide/Fit")
+paint_drop = NodePath("BodyScroll/Root/CustomiseCard/VBox/Row/PaintDrop")
+paint_button = NodePath("BodyScroll/Root/CustomiseCard/VBox/Row/PaintApply")
+decal_drop = NodePath("BodyScroll/Root/CustomiseCard/VBox/Row/DecalDrop")
+decal_button = NodePath("BodyScroll/Root/CustomiseCard/VBox/Row/DecalApply")
+accessory_drop = NodePath("BodyScroll/Root/CustomiseCard/VBox/Row/AccessoryDrop")
+accessory_button = NodePath("BodyScroll/Root/CustomiseCard/VBox/Row/AccessoryApply")
+customise_cost = NodePath("BodyScroll/Root/CustomiseCard/VBox/Cost")
+
+[node name="BodyScroll" type="ScrollContainer" parent="."]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+vertical_scroll_mode = 1
+
+[node name="Root" type="VBoxContainer" parent="BodyScroll"]
+layout_mode = 2
+theme_override_constants/separation = 12
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="Head" type="HBoxContainer" parent="BodyScroll/Root"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Title" parent="BodyScroll/Root/Head" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelTitle"
+key = &"GAR_TITLE"
+size_flags_horizontal = 3
+
+[node name="Cash" parent="BodyScroll/Root/Head" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelCaption"
+
+[node name="Dealer" parent="BodyScroll/Root/Head" instance=ExtResource("3")]
+layout_mode = 2
+theme_type_variation = &"ButtonSecondary"
+key = &"GAR_ACTION_DEALER"
+
+[node name="Workshop" parent="BodyScroll/Root/Head" instance=ExtResource("3")]
+layout_mode = 2
+theme_type_variation = &"ButtonSecondary"
+key = &"GAR_ACTION_WORKSHOP"
+
+[node name="Drive" parent="BodyScroll/Root/Head" instance=ExtResource("3")]
+layout_mode = 2
+theme_type_variation = &"ButtonPrimary"
+key = &"GAR_ACTION_DRIVE"
+
+[node name="Back" parent="BodyScroll/Root/Head" instance=ExtResource("3")]
+layout_mode = 2
+theme_type_variation = &"ButtonSecondary"
+key = &"UI_COMMON_BACK"
+
+[node name="Top" type="HFlowContainer" parent="BodyScroll/Root"]
+layout_mode = 2
+theme_override_constants/h_separation = 12
+theme_override_constants/v_separation = 12
+
+[node name="FleetCard" type="PanelContainer" parent="BodyScroll/Root/Top"]
+layout_mode = 2
+theme_type_variation = &"PanelCard"
+custom_minimum_size = Vector2(340, 0)
+
+[node name="VBox" type="VBoxContainer" parent="BodyScroll/Root/Top/FleetCard"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Caption" parent="BodyScroll/Root/Top/FleetCard/VBox" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelHeading"
+key = &"GAR_FLEET_HEADING"
+
+[node name="FleetList" parent="BodyScroll/Root/Top/FleetCard/VBox" instance=ExtResource("4")]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 300)
+size_flags_vertical = 3
+
+[node name="PreviewCard" type="PanelContainer" parent="BodyScroll/Root/Top"]
+layout_mode = 2
+theme_type_variation = &"PanelCard"
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(440, 0)
+
+[node name="VBox" type="VBoxContainer" parent="BodyScroll/Root/Top/PreviewCard"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Name" parent="BodyScroll/Root/Top/PreviewCard/VBox" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelHeading"
+
+[node name="Plate" parent="BodyScroll/Root/Top/PreviewCard/VBox" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelCaption"
+
+[node name="Preview" parent="BodyScroll/Root/Top/PreviewCard/VBox" instance=ExtResource("5")]
+layout_mode = 2
+custom_minimum_size = Vector2(420, 260)
+
+[node name="DragHint" parent="BodyScroll/Root/Top/PreviewCard/VBox" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelCaption"
+key = &"GAR_PREVIEW_HINT"
+
+[node name="SpecCard" type="PanelContainer" parent="BodyScroll/Root/Top"]
+layout_mode = 2
+theme_type_variation = &"PanelCard"
+custom_minimum_size = Vector2(320, 0)
+
+[node name="VBox" type="VBoxContainer" parent="BodyScroll/Root/Top/SpecCard"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="SpecCaption" parent="BodyScroll/Root/Top/SpecCard/VBox" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelHeading"
+key = &"GAR_SPECS_HEADING"
+
+[node name="SpecRows" type="VBoxContainer" parent="BodyScroll/Root/Top/SpecCard/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="OwnCaption" parent="BodyScroll/Root/Top/SpecCard/VBox" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelHeading"
+key = &"GAR_OWNERSHIP_HEADING"
+
+[node name="OwnRows" type="VBoxContainer" parent="BodyScroll/Root/Top/SpecCard/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="ConditionCard" type="PanelContainer" parent="BodyScroll/Root"]
+layout_mode = 2
+theme_type_variation = &"PanelCard"
+
+[node name="VBox" type="VBoxContainer" parent="BodyScroll/Root/ConditionCard"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Caption" parent="BodyScroll/Root/ConditionCard/VBox" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelHeading"
+key = &"GAR_CONDITION_HEADING"
+
+[node name="ConditionFlow" type="HFlowContainer" parent="BodyScroll/Root/ConditionCard/VBox"]
+layout_mode = 2
+theme_override_constants/h_separation = 12
+theme_override_constants/v_separation = 12
+
+[node name="UpgradeCard" type="PanelContainer" parent="BodyScroll/Root"]
+layout_mode = 2
+theme_type_variation = &"PanelCard"
+
+[node name="VBox" type="VBoxContainer" parent="BodyScroll/Root/UpgradeCard"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Caption" parent="BodyScroll/Root/UpgradeCard/VBox" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelHeading"
+key = &"GAR_UPGRADES_HEADING"
+
+[node name="UpgradeBody" type="HFlowContainer" parent="BodyScroll/Root/UpgradeCard/VBox"]
+layout_mode = 2
+theme_override_constants/h_separation = 12
+theme_override_constants/v_separation = 12
+
+[node name="UpgradeTable" parent="BodyScroll/Root/UpgradeCard/VBox/UpgradeBody" instance=ExtResource("6")]
+layout_mode = 2
+custom_minimum_size = Vector2(560, 320)
+size_flags_horizontal = 3
+
+[node name="UpgradeSide" type="VBoxContainer" parent="BodyScroll/Root/UpgradeCard/VBox/UpgradeBody"]
+layout_mode = 2
+theme_override_constants/separation = 8
+custom_minimum_size = Vector2(300, 0)
+
+[node name="UpgradePreview" type="VBoxContainer" parent="BodyScroll/Root/UpgradeCard/VBox/UpgradeBody/UpgradeSide"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Fit" parent="BodyScroll/Root/UpgradeCard/VBox/UpgradeBody/UpgradeSide" instance=ExtResource("3")]
+layout_mode = 2
+theme_type_variation = &"ButtonPrimary"
+key = &"GAR_ACTION_FIT_UPGRADE"
+
+[node name="CustomiseCard" type="PanelContainer" parent="BodyScroll/Root"]
+layout_mode = 2
+theme_type_variation = &"PanelCard"
+
+[node name="VBox" type="VBoxContainer" parent="BodyScroll/Root/CustomiseCard"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Caption" parent="BodyScroll/Root/CustomiseCard/VBox" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelHeading"
+key = &"GAR_CUSTOMISE_HEADING"
+
+[node name="Hint" parent="BodyScroll/Root/CustomiseCard/VBox" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelCaption"
+key = &"GAR_CUSTOMISE_HINT"
+
+[node name="Row" type="HFlowContainer" parent="BodyScroll/Root/CustomiseCard/VBox"]
+layout_mode = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+
+[node name="PaintDrop" parent="BodyScroll/Root/CustomiseCard/VBox/Row" instance=ExtResource("7")]
+layout_mode = 2
+fit_to_longest_item = false
+clip_text = true
+custom_minimum_size = Vector2(200, 0)
+
+[node name="PaintApply" parent="BodyScroll/Root/CustomiseCard/VBox/Row" instance=ExtResource("3")]
+layout_mode = 2
+theme_type_variation = &"ButtonSecondary"
+key = &"GAR_ACTION_PAINT"
+
+[node name="DecalDrop" parent="BodyScroll/Root/CustomiseCard/VBox/Row" instance=ExtResource("7")]
+layout_mode = 2
+fit_to_longest_item = false
+clip_text = true
+custom_minimum_size = Vector2(200, 0)
+
+[node name="DecalApply" parent="BodyScroll/Root/CustomiseCard/VBox/Row" instance=ExtResource("3")]
+layout_mode = 2
+theme_type_variation = &"ButtonSecondary"
+key = &"GAR_ACTION_DECAL"
+
+[node name="AccessoryDrop" parent="BodyScroll/Root/CustomiseCard/VBox/Row" instance=ExtResource("7")]
+layout_mode = 2
+fit_to_longest_item = false
+clip_text = true
+custom_minimum_size = Vector2(200, 0)
+
+[node name="AccessoryApply" parent="BodyScroll/Root/CustomiseCard/VBox/Row" instance=ExtResource("3")]
+layout_mode = 2
+theme_type_variation = &"ButtonSecondary"
+key = &"GAR_ACTION_ACCESSORY"
+
+[node name="Cost" parent="BodyScroll/Root/CustomiseCard/VBox" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelCaption"
+
+[connection signal="pressed" from="BodyScroll/Root/Head/Dealer" to="." method="_on_dealer_pressed"]
+[connection signal="pressed" from="BodyScroll/Root/Head/Workshop" to="." method="_on_workshop_pressed"]
+[connection signal="pressed" from="BodyScroll/Root/Head/Drive" to="." method="_on_drive_pressed"]
+[connection signal="pressed" from="BodyScroll/Root/Head/Back" to="." method="_on_back_pressed"]
+[connection signal="row_selected" from="BodyScroll/Root/UpgradeCard/VBox/UpgradeBody/UpgradeTable" to="." method="_on_upgrade_selected"]
+[connection signal="pressed" from="BodyScroll/Root/UpgradeCard/VBox/UpgradeBody/UpgradeSide/Fit" to="." method="_on_fit_pressed"]
+[connection signal="value_changed" from="BodyScroll/Root/CustomiseCard/VBox/Row/PaintDrop" to="." method="_on_paint_changed"]
+[connection signal="pressed" from="BodyScroll/Root/CustomiseCard/VBox/Row/PaintApply" to="." method="_on_paint_pressed"]
+[connection signal="value_changed" from="BodyScroll/Root/CustomiseCard/VBox/Row/DecalDrop" to="." method="_on_decal_changed"]
+[connection signal="pressed" from="BodyScroll/Root/CustomiseCard/VBox/Row/DecalApply" to="." method="_on_decal_pressed"]
+[connection signal="value_changed" from="BodyScroll/Root/CustomiseCard/VBox/Row/AccessoryDrop" to="." method="_on_accessory_changed"]
+[connection signal="pressed" from="BodyScroll/Root/CustomiseCard/VBox/Row/AccessoryApply" to="." method="_on_accessory_pressed"]
