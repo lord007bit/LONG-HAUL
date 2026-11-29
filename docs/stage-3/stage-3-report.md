@@ -1,6 +1,6 @@
 # Stage 3 Report: Trucking & Vehicle Physics
 
-**Date:** 2026-11-29. **Engine:** Godot 4.7.2-stable. **Branch:** `arena/930926a0-long-haul`. Stage 2 is in PR #4, which is still open; the Stage 3 commits are on the same branch.
+**Date:** 2026-11-29. **Engine:** Godot 4.7.2-stable. **Branch:** `arena/930926a0-long-haul`. Stage 2 was merged in PR #4; Stage 3 is in its own PR (§9).
 **Status:** complete in the sandbox, **awaiting your approval**. Stage 4 has **not** been started.
 
 Labels follow the Stage 0 convention:
@@ -156,7 +156,7 @@ Other shortfalls and deviations:
 
 ## 9. CI status (D-3)
 
-Stage 3 is pushed to the PR #4 branch. CI results for these commits are in the PR checks.
+Stage 3 is pushed to `arena/930926a0-long-haul` and opened as its own pull request (Stage 2 was merged in PR #4). CI results for these commits are in that PR's checks.
 
 ## 10. Not verified in the sandbox (needs your hardware)
 
