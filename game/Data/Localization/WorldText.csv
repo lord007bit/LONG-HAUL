@@ -4,3 +4,5 @@ WORLD_SIGN_GHAT_SECTION_AHEAD,Ghat section ahead — use low gear,,Warning sign 
 WORLD_SIGN_SPEED_BREAKER,Speed breaker ahead,,Warning sign before the hump,24,
 WORLD_SIGN_LOADING_BAY,Loading bay,,Board above the docking bay,20,
 WORLD_TRUCK_ART_HORN_OK_PLEASE,Horn OK Please,,Painted on the back of trucks; cultural signature,20,Iconic Indian truck-art phrase; subtitles keep the English original.
+WORLD_SIGN_DEST_KM,{place}  {km} km,,"Open-world IRC direction sign line: destination and real-world distance ({place} is a MAP_PLACE_* name, {km} an integer)",28,Keep {place} and {km}; distances use the Latin digits on real NHAI boards
+WORLD_SIGN_ROUTE_NH,{nh},,"Route shield line above the destination on direction signs ({nh} is e.g. NH52)",10,Hindi boards may write रा.म. before the number; keep {nh}

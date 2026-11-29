@@ -3,7 +3,8 @@
 
   python3.13 tools/blender/export_glb.py <in.blend> <out.glb> [--budget-tris N] [--max-materials N]
   python3.13 tools/blender/export_glb.py --sample NAME <out.glb>   # build + export a Stage 1 sample
-      NAME: milestone (prop + import-hint probe), truck_greybox, road_straight
+      NAME: milestone (prop + import-hint probe), truck_greybox, road_straight,
+            Stage 2 kit: bld_*, prop_*, veg_*, traffic_* (see STAGE2_SAMPLES)
 
 Validates naming conventions (objects `<category>_<asset>_<part>` lower snake
 case, optional Godot hint suffix; meshes `<object>_mesh`; materials
@@ -215,8 +216,300 @@ def build_road_straight() -> None:
     d["surface"] = "asphalt_dry"
 
 
+
+# --------------------------------------------------------------- Stage 2 kit
+# Greybox-plus samples for the open world (stage-0 report section 10 assets:
+# Marathwada building kit, road furniture, signage, vegetation, traffic v1).
+# Each asset is merged into ONE visual object (one surface per material, so
+# <= 2 draw calls) plus an optional collision-only hull. Blender -Y is the
+# front of vehicles (faces +Z in Godot), Z is up, 1 unit = 1 m.
+
+def _join(name: str, objs: list):
+    """Merge `objs` into one object called `name` (mesh `<name>_mesh`)."""
+    for o in bpy.context.selected_objects:
+        o.select_set(False)
+    for o in objs:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = objs[0]
+    if len(objs) > 1:
+        bpy.ops.object.join()
+    o = bpy.context.active_object
+    o.name = name
+    o.data.name = name.split("-")[0] + "_mesh"
+    return o
+
+
+def _cone(name: str, r1: float, r2: float, depth: float, loc, mat=None, segments: int = 12, rot=(0.0, 0.0, 0.0)):
+    bpy.ops.mesh.primitive_cone_add(radius1=r1, radius2=r2, depth=depth, location=loc, vertices=segments, rotation=rot)
+    o = bpy.context.active_object
+    o.name = name
+    o.data.name = name + "_mesh"
+    if mat is not None:
+        o.data.materials.append(mat)
+    return o
+
+
+def _blob(name: str, radius: float, loc, mat, subdiv: int = 2, squash: float = 0.8):
+    bpy.ops.mesh.primitive_ico_sphere_add(radius=radius, location=loc, subdivisions=subdiv)
+    o = bpy.context.active_object
+    o.name = name
+    o.data.name = name + "_mesh"
+    o.scale = (1.0, 1.0, squash)
+    o.data.materials.append(mat)
+    return o
+
+
+def _hull(name: str, size, loc):
+    return _cube(name + "-convcolonly", size, loc)
+
+
+def build_house_flat() -> None:
+    """Marathwada single-storey house: lime-washed load-bearing walls, flat RCC
+    roof with parapet, external stair, Sintex-style water tank, dark openings."""
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    wall = _mat("M_plaster_lime", (0.86, 0.82, 0.70))
+    dark = _mat("M_trim_dark", (0.16, 0.14, 0.13))
+    parts = [_cube("a", (8.0, 10.0, 3.2), (0, 0, 1.6), wall),
+             _cube("b", (8.2, 10.2, 0.2), (0, 0, 3.3), wall)]
+    for x in (-4.0, 4.0):
+        parts.append(_cube("c", (0.15, 10.2, 0.8), (x, 0, 3.8), wall))
+    for y in (-5.0, 5.0):
+        parts.append(_cube("d", (8.2, 0.15, 0.8), (0, y, 3.8), wall))
+    for k in range(6):  # external stair along the right wall
+        parts.append(_cube("e", (1.0, 0.6, 0.5 * (k + 1)), (4.6, 3.0 - k * 0.6, 0.25 * (k + 1)), wall))
+    for x in (-2.4, 2.4):
+        parts.append(_cube("w", (1.2, 0.1, 1.2), (x, -5.02, 1.7), dark))
+    parts.append(_cube("door", (1.1, 0.1, 2.1), (0, -5.02, 1.05), dark))
+    parts.append(_cyl("tank", 0.6, 1.2, (-2.5, 2.5, 4.0), dark, rot=(0, 0, 0), segments=12))
+    _join("bld_house_flat_body", parts)
+    _hull("bld_house_flat_hull", (8.0, 10.0, 3.6), (0, 0, 1.8))
+
+
+def build_shop_row() -> None:
+    """Two-storey shop row on a town main road: three rolling-shutter shops,
+    upper residence with balconies, tin awnings."""
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    wall = _mat("M_plaster_ochre", (0.80, 0.62, 0.36))
+    metal = _mat("M_shutter_metal", (0.38, 0.40, 0.42))
+    parts = [_cube("a", (12.0, 8.0, 6.4), (0, 0, 3.2), wall), _cube("p", (12.2, 8.2, 0.7), (0, 0, 6.75), wall)]
+    for i in range(3):
+        x = -4.0 + i * 4.0
+        parts.append(_cube("s", (3.2, 0.12, 2.6), (x, -4.02, 1.3), metal))
+        parts.append(_cube("aw", (3.6, 1.2, 0.06), (x, -4.6, 3.0), metal))
+        parts.append(_cube("bal", (3.0, 0.9, 0.1), (x, -4.45, 3.6), wall))
+        parts.append(_cube("win", (1.6, 0.1, 1.3), (x, -4.02, 4.7), metal))
+    _join("bld_shop_row_body", parts)
+    _hull("bld_shop_row_hull", (12.0, 8.0, 6.8), (0, 0, 3.4))
+
+
+def build_dhaba() -> None:
+    """Highway dhaba: open tin-roofed shed on steel posts, counter and tandoor
+    block, charpai cots in front."""
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    tin = _mat("M_tin_roof", (0.55, 0.57, 0.58))
+    wood = _mat("M_wood_charpai", (0.45, 0.30, 0.16))
+    parts = [_cube("roof", (14.0, 9.0, 0.08), (0, 0, 3.4), tin)]
+    parts[0].rotation_euler = (0.06, 0, 0)
+    for x in (-6.8, -2.3, 2.3, 6.8):
+        for y in (-4.3, 4.3):
+            parts.append(_cyl("post", 0.08, 3.4, (x, y, 1.7), tin, rot=(0, 0, 0), segments=8))
+    parts.append(_cube("counter", (6.0, 1.0, 1.0), (0, 3.4, 0.5), wood))
+    parts.append(_cube("kitchen", (14.0, 0.2, 3.0), (0, 4.5, 1.5), tin))
+    parts.append(_cyl("tandoor", 0.5, 0.9, (4.5, 3.0, 0.45), tin, rot=(0, 0, 0), segments=12))
+    for i in range(6):
+        x = -6.0 + i * 2.4
+        parts.append(_cube("cot", (0.9, 1.9, 0.08), (x, -1.0, 0.45), wood))
+        for dx in (-0.4, 0.4):
+            for dy in (-0.9, 0.9):
+                parts.append(_cube("leg", (0.06, 0.06, 0.45), (x + dx, -1.0 + dy, 0.22), wood))
+    _join("bld_dhaba_body", parts)
+    _hull("bld_dhaba_hull", (14.0, 1.2, 3.0), (0, 4.4, 1.5))
+
+
+def build_crash_barrier() -> None:
+    """W-beam crash barrier, 4 m module (IRC metal beam), galvanised posts."""
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    galv = _mat("M_metal_galv", (0.70, 0.72, 0.74))
+    paint = _mat("M_paint_black", (0.08, 0.08, 0.08))
+    parts = [_cube("rail", (0.06, 4.0, 0.31), (0, 0, 0.6), galv), _cube("rail2", (0.04, 4.0, 0.08), (0.03, 0, 0.6), galv)]
+    for y in (-1.0, 1.0):
+        parts.append(_cube("post", (0.15, 0.1, 0.9), (0.12, y, 0.45), galv))
+    parts.append(_cube("reflector", (0.02, 0.1, 0.06), (-0.04, 0, 0.64), paint))
+    _join("prop_crash_barrier_body-col", parts)
+
+
+def build_toll_booth() -> None:
+    """Toll plaza lane module: booth, canopy slice, island kerb and boom
+    barrier (FASTag lane). One module per lane; the plaza repeats it."""
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    white = _mat("M_paint_white", (0.92, 0.92, 0.9))
+    red = _mat("M_paint_red", (0.75, 0.12, 0.10))
+    parts = [_cube("booth", (1.6, 2.4, 2.6), (0, 0, 1.55), white), _cube("island", (1.9, 8.0, 0.25), (0, 0, 0.125), white),
+             _cube("canopy", (4.6, 9.0, 0.6), (1.5, 0, 6.2), white), _cube("col", (0.5, 0.5, 6.0), (0, 3.2, 3.0), white),
+             _cube("col2", (0.5, 0.5, 6.0), (0, -3.2, 3.0), white), _cube("fascia", (4.62, 9.02, 0.25), (1.5, 0, 5.85), red),
+             _cube("boom", (3.2, 0.08, 0.08), (2.4, -3.8, 1.0), red), _cube("roof", (1.7, 2.5, 0.12), (0, 0, 2.9), red)]
+    _join("prop_toll_booth_body", parts)
+    _hull("prop_toll_booth_hull", (1.9, 8.0, 3.0), (0, 0, 1.5))
+
+
+def build_fuel_canopy() -> None:
+    """Fuel station forecourt: canopy on four columns, two dispensers on
+    islands (fictional brand; colours set in Godot)."""
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    white = _mat("M_paint_white", (0.92, 0.92, 0.9))
+    brand = _mat("M_brand_primary", (0.10, 0.35, 0.65))
+    parts = [_cube("canopy", (14.0, 9.0, 0.8), (0, 0, 5.6), white), _cube("fascia", (14.05, 9.05, 0.4), (0, 0, 5.6), brand)]
+    for x in (-4.0, 4.0):
+        for y in (-2.5, 2.5):
+            parts.append(_cube("col", (0.4, 0.4, 5.2), (x, y, 2.6), white))
+        parts.append(_cube("island", (1.2, 4.0, 0.2), (x, 0, 0.1), white))
+        parts.append(_cube("disp", (0.8, 0.5, 1.8), (x, 0, 1.1), brand))
+    _join("prop_fuel_canopy_body", parts)
+    _hull("prop_fuel_canopy_hull", (9.0, 6.0, 2.0), (0, 0, 1.0))
+
+
+def build_sign_board() -> None:
+    """IRC direction sign: green retro-reflective board (3.0 x 1.8 m) on two
+    galvanised posts. Destination text is added in Godot (Label3D from
+    WorldText.csv, decision D-13)."""
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    green = _mat("M_sign_green", (0.05, 0.40, 0.20))
+    galv = _mat("M_metal_galv", (0.70, 0.72, 0.74))
+    parts = [_cube("board", (3.0, 0.06, 1.8), (0, 0, 3.1), green)]
+    for x in (-1.1, 1.1):
+        parts.append(_cyl("post", 0.05, 4.0, (x, 0.08, 2.0), galv, rot=(0, 0, 0), segments=8))
+    _join("prop_sign_board_body", parts)
+    _hull("prop_sign_board_hull", (2.4, 0.2, 2.2), (0, 0.08, 1.1))
+
+
+def build_sign_warning() -> None:
+    """IRC cautionary sign: red-bordered white triangle (900 mm) on a post."""
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    red = _mat("M_sign_red", (0.80, 0.10, 0.10))
+    white = _mat("M_sign_white", (0.95, 0.95, 0.95))
+    outer = _cone("outer", 0.55, 0.55, 0.03, (0, 0, 2.4), red, segments=3, rot=(1.5708, 0.0, 0.0))
+    inner = _cone("inner", 0.40, 0.40, 0.03, (0, -0.012, 2.4), white, segments=3, rot=(1.5708, 0.0, 0.0))
+    for o in (outer, inner):
+        # Cone axis -> -Y (board faces traffic), first vertex -> +Z (apex up).
+        o.rotation_euler = (1.5708, -1.5708, 0.0)
+    post = _cyl("post", 0.04, 2.2, (0, 0.03, 1.1), white, rot=(0, 0, 0), segments=8)
+    _join("prop_sign_warning_body", [outer, inner, post])
+
+
+def build_neem_tree() -> None:
+    """Neem tree (Azadirachta indica): short trunk, broad rounded crown."""
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    bark = _mat("M_bark_brown", (0.30, 0.22, 0.15))
+    leaf = _mat("M_leaf_neem", (0.22, 0.42, 0.16))
+    parts = [_cone("trunk", 0.35, 0.22, 3.2, (0, 0, 1.6), bark, segments=10)]
+    for dx, dy, dz, r in ((0, 0, 5.0, 2.8), (1.6, 0.6, 4.4, 2.0), (-1.5, -0.8, 4.5, 2.1), (0.4, -1.6, 4.2, 1.8), (-0.6, 1.5, 4.6, 1.9)):
+        parts.append(_blob("crown", r, (dx, dy, dz), leaf, subdiv=2, squash=0.7))
+    _join("veg_neem_tree_body", parts)
+    _cube("veg_neem_tree_trunk-colonly", (0.5, 0.5, 3.0), (0, 0, 1.5))
+
+
+def build_babul_shrub() -> None:
+    """Babul / prosopis scrub typical of Deccan field edges."""
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    bark = _mat("M_bark_dark", (0.22, 0.17, 0.12))
+    leaf = _mat("M_leaf_dry", (0.40, 0.45, 0.20))
+    parts = [_cone("stem", 0.08, 0.05, 1.2, (0, 0, 0.6), bark, segments=6)]
+    for dx, dy, dz, r in ((0, 0, 1.5, 1.2), (0.7, 0.3, 1.2, 0.8), (-0.6, -0.4, 1.3, 0.9)):
+        parts.append(_blob("bush", r, (dx, dy, dz), leaf, subdiv=1, squash=0.55))
+    _join("veg_babul_shrub_body", parts)
+
+
+def _wheels(parts: list, mat, positions, r: float, w: float) -> None:
+    for (x, y) in positions:
+        parts.append(_cyl("wheel", r, w, (x, y, r), mat, segments=12))
+
+
+def build_traffic_car() -> None:
+    """Compact hatchback (fictional), ~3.8 x 1.7 x 1.5 m. Body paint is
+    near-white so Godot can tint each instance."""
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    body = _mat("M_paint_body", (0.9, 0.9, 0.9))
+    dark = _mat("M_trim_dark", (0.06, 0.07, 0.08))
+    parts = [_cube("lower", (1.7, 3.8, 0.75), (0, 0, 0.62), body), _cube("cabin", (1.55, 2.2, 0.62), (0, 0.25, 1.3), body),
+             _cube("glass", (1.57, 2.0, 0.42), (0, 0.25, 1.32), dark), _cube("bumper", (1.72, 0.12, 0.25), (0, -1.9, 0.4), dark)]
+    _wheels(parts, dark, [(-0.75, -1.2), (0.75, -1.2), (-0.75, 1.25), (0.75, 1.25)], 0.3, 0.2)
+    _join("traffic_car_hatch_body", parts)
+
+
+def build_traffic_auto() -> None:
+    """Auto-rickshaw (three-wheeler): yellow-green livery set in Godot."""
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    body = _mat("M_paint_body", (0.9, 0.9, 0.9))
+    dark = _mat("M_canopy_black", (0.05, 0.05, 0.05))
+    parts = [_cube("tub", (1.3, 2.0, 0.6), (0, 0.3, 0.55), body), _cube("nose", (0.6, 0.6, 0.9), (0, -0.9, 0.7), body),
+             _cube("canopy", (1.35, 2.3, 0.08), (0, 0.15, 1.75), dark), _cube("frame", (1.3, 0.05, 0.9), (0, -0.85, 1.3), dark)]
+    _wheels(parts, dark, [(0, -1.0), (-0.6, 0.9), (0.6, 0.9)], 0.22, 0.12)
+    _join("traffic_auto_rickshaw_body", parts)
+
+
+def build_traffic_two_wheeler() -> None:
+    """Commuter motorcycle with rider (the most common vehicle in town)."""
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    body = _mat("M_paint_body", (0.9, 0.9, 0.9))
+    dark = _mat("M_trim_dark", (0.06, 0.06, 0.06))
+    parts = [_cube("frame", (0.3, 1.3, 0.35), (0, 0, 0.6), body), _cube("tank", (0.32, 0.5, 0.2), (0, -0.2, 0.85), body),
+             _cube("rider", (0.42, 0.35, 0.65), (0, 0.15, 1.25), dark), _blob("helmet", 0.14, (0, 0.05, 1.7), dark, subdiv=1, squash=1.0)]
+    _wheels(parts, dark, [(0, -0.65), (0, 0.65)], 0.3, 0.1)
+    _join("traffic_two_wheeler_body", parts)
+
+
+def build_traffic_bus() -> None:
+    """State transport bus (red livery set in Godot), 11 x 2.5 x 3.1 m."""
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    body = _mat("M_paint_body", (0.9, 0.9, 0.9))
+    dark = _mat("M_trim_dark", (0.06, 0.07, 0.08))
+    parts = [_cube("box", (2.5, 11.0, 2.5), (0, 0, 1.75), body), _cube("glass", (2.52, 9.8, 0.8), (0, 0.4, 2.3), dark),
+             _cube("wind", (2.3, 0.05, 1.0), (0, -5.51, 2.2), dark), _cube("rack", (2.2, 7.0, 0.15), (0, 0.5, 3.1), dark)]
+    _wheels(parts, dark, [(-1.05, -3.6), (1.05, -3.6), (-1.05, 3.0), (1.05, 3.0)], 0.5, 0.35)
+    _join("traffic_bus_state_body", parts)
+
+
+def build_traffic_tractor() -> None:
+    """Farm tractor with a cane trolley (Oct-Mar crushing season)."""
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    body = _mat("M_paint_body", (0.9, 0.9, 0.9))
+    dark = _mat("M_trim_dark", (0.07, 0.07, 0.06))
+    parts = [_cube("bonnet", (0.9, 1.6, 0.8), (0, -1.6, 1.1), body), _cube("seat", (1.2, 0.8, 0.5), (0, -0.4, 1.4), dark),
+             _cube("trolley", (2.2, 4.5, 1.4), (0, 2.8, 1.5), body), _cube("cane", (2.3, 4.6, 0.9), (0, 2.8, 2.6), dark),
+             _cube("hitch", (0.15, 1.0, 0.15), (0, 0.4, 0.7), dark)]
+    _wheels(parts, dark, [(-0.6, -1.9), (0.6, -1.9)], 0.4, 0.2)
+    _wheels(parts, dark, [(-0.85, -0.4), (0.85, -0.4)], 0.75, 0.4)
+    _wheels(parts, dark, [(-1.0, 2.8), (1.0, 2.8)], 0.5, 0.3)
+    _join("traffic_tractor_trolley_body", parts)
+
+
+def build_traffic_truck() -> None:
+    """10-wheeler goods truck with the painted 'Horn OK Please' tailboard
+    (decals later), 9.5 x 2.5 x 3.4 m."""
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    body = _mat("M_paint_body", (0.9, 0.9, 0.9))
+    dark = _mat("M_trim_dark", (0.07, 0.07, 0.07))
+    parts = [_cube("cab", (2.4, 2.0, 2.2), (0, -3.6, 1.8), body), _cube("deck", (2.5, 6.6, 1.6), (0, 1.2, 1.9), body),
+             _cube("chassis", (1.0, 9.0, 0.3), (0, 0, 0.75), dark), _cube("wind", (2.2, 0.05, 0.9), (0, -4.61, 2.3), dark),
+             _cube("tarp", (2.55, 6.6, 0.6), (0, 1.2, 3.0), dark)]
+    _wheels(parts, dark, [(-1.0, -3.3), (1.0, -3.3), (-1.0, 1.6), (1.0, 1.6), (-1.0, 2.9), (1.0, 2.9)], 0.5, 0.45)
+    _join("traffic_truck_tenwheel_body", parts)
+
+
+STAGE2_SAMPLES = {
+    "bld_house_flat": (build_house_flat, 8000, 2), "bld_shop_row": (build_shop_row, 8000, 2), "bld_dhaba": (build_dhaba, 8000, 2),
+    "prop_crash_barrier": (build_crash_barrier, 5000, 2), "prop_toll_booth": (build_toll_booth, 5000, 2),
+    "prop_fuel_canopy": (build_fuel_canopy, 5000, 2), "prop_sign_board": (build_sign_board, 5000, 2),
+    "prop_sign_warning": (build_sign_warning, 5000, 2), "veg_neem_tree": (build_neem_tree, 15000, 2),
+    "veg_babul_shrub": (build_babul_shrub, 15000, 2), "traffic_car_hatch": (build_traffic_car, 25000, 2),
+    "traffic_auto_rickshaw": (build_traffic_auto, 25000, 2), "traffic_two_wheeler": (build_traffic_two_wheeler, 25000, 2),
+    "traffic_bus_state": (build_traffic_bus, 25000, 2), "traffic_tractor_trolley": (build_traffic_tractor, 25000, 2),
+    "traffic_truck_tenwheel": (build_traffic_truck, 25000, 2),
+}
+
 SAMPLES = {"milestone": (build_milestone, 5000, 2), "truck_greybox": (build_truck_greybox, 150000, 4),
            "road_straight": (build_road_straight, 1000, 2)}
+SAMPLES.update(STAGE2_SAMPLES)
 
 
 def main() -> int:

@@ -16,6 +16,7 @@ const SCENE: String = "res://UI/Screens/main_menu.tscn"
 @export var quit_button: LocButton
 @export var gallery_button: LocButton
 @export var ledger_button: LocButton
+@export var verification_button: LocButton
 @export var load_dialog: KitDialog
 @export var careers_list: ScrollList
 
@@ -53,6 +54,10 @@ func _on_gallery_pressed() -> void:
 
 func _on_ledger_pressed() -> void:
 	go(&"ledger")
+
+
+func _on_verification_pressed() -> void:
+	go(&"verification_area")
 
 
 func _on_continue_pressed() -> void:

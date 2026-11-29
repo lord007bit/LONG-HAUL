@@ -1,0 +1,432 @@
+class_name OpenWorld
+extends Node3D
+## Stage 2 open world: the streamed road network with the player's truck,
+## traffic, time of day, weather, signage and the world map. Same pattern as
+## VerificationArea (truck + ChaseCamera + HUDs on a CanvasLayer).
+## Reads the Sim (SimHost.world: clock, weather, traffic macro) and the
+## shared world data; never changes business state.
+
+signal exit_requested
+signal notify(key: StringName, args: Dictionary)
+
+enum Phase { LOADING_DATA, LOADING_TILES, PLAYING }
+
+const START_PLACE: StringName = &"dharashiv"
+## Spawn distance along the first corridor leaving the start town.
+const SPAWN_ALONG: float = 140.0
+const ENV_REFRESH: float = 0.5
+const ARRIVE_RADIUS: float = 250.0
+
+var phase: Phase = Phase.LOADING_DATA
+var network: RoadNetwork
+var relief: MacroRelief
+var world_data: WorldData
+var kit: WorldKit
+var streamer: WorldStreamer
+var traffic: TrafficSystem
+var sky: SkyController
+var truck: TruckBody
+var camera: ChaseCamera
+var ui_layer: CanvasLayer
+var hud: DrivingHud
+var world_hud: WorldHud
+var perf: PerfHud
+var map_panel: WorldMapPanel
+var router: RoadRouter
+var spawn_game: Transform3D
+var region: StringName = &"marathwada"
+var route: RoadRoute = null
+var route_place: StringName = &""
+var start_place: StringName = START_PLACE
+## Theme for the HUD/map controls (the app's screen theme).
+var ui_theme: Theme = null
+## Longest main-thread streaming slice seen while playing (hitch probe).
+var worst_stream_usec: int = 0
+var frame_parts: Dictionary = {}
+var _data_task: int = -1
+var _env_timer: float = 0.0
+var _headlights: Array[SpotLight3D] = []
+
+
+func _init(p_start_place: StringName = START_PLACE) -> void:
+	start_place = p_start_place
+	name = "OpenWorld"
+
+
+func _ready() -> void:
+	kit = WorldKit.shared()
+	kit.request()
+	sky = SkyController.new()
+	add_child(sky)
+	ui_layer = CanvasLayer.new()
+	add_child(ui_layer)
+	world_hud = WorldHud.create()
+	_add_ui(world_hud)
+	world_hud.set_loading(true, 0)
+	hud = DrivingHud.create()
+	hud.visible = false
+	_add_ui(hud)
+	perf = PerfHud.create()
+	perf.visible = false
+	_add_ui(perf)
+	# Road network build + relief load take ~1-2 s: off the main thread.
+	_data_task = WorkerThreadPool.add_task(OpenWorld._load_data, false, "world data")
+
+
+func _add_ui(c: Control) -> void:
+	if ui_theme != null:
+		c.theme = ui_theme
+	ui_layer.add_child(c)
+
+
+static func _load_data() -> void:
+	WorldData.shared()
+	MacroRelief.shared()
+	RoadNetwork.shared()
+
+
+func _exit_tree() -> void:
+	if _data_task >= 0:
+		WorkerThreadPool.wait_for_task_completion(_data_task)
+		_data_task = -1
+
+
+func _process(delta: float) -> void:
+	match phase:
+		Phase.LOADING_DATA:
+			if _data_task >= 0 and WorkerThreadPool.is_task_completed(_data_task):
+				WorkerThreadPool.wait_for_task_completion(_data_task)
+				_data_task = -1
+				_on_data_ready()
+		Phase.LOADING_TILES:
+			kit.poll()
+			streamer.update_focus(Vector3.ZERO)
+			var want: int = streamer.wanted_tiles(streamer.focus_tile, 1).size()
+			var built: int = 0
+			for t: Vector2i in streamer.wanted_tiles(streamer.focus_tile, 1):
+				if streamer.is_tile_built(t):
+					built += 1
+			world_hud.set_loading(true, int(100.0 * float(built) / float(maxi(want, 1))))
+			if kit.is_loaded() and streamer.is_area_ready(1):
+				_start_playing()
+		Phase.PLAYING:
+			_play(delta)
+
+
+func _on_data_ready() -> void:
+	network = RoadNetwork.shared()
+	relief = MacroRelief.shared()
+	world_data = WorldData.shared()
+	router = RoadRouter.new(network)
+	streamer = WorldStreamer.new(network, relief, world_data, kit)
+	add_child(streamer)
+	spawn_game = spawn_transform(network, start_place)
+	streamer.reset_origin(Vector2(spawn_game.origin.x, spawn_game.origin.z))
+	streamer.rebased.connect(_on_rebased)
+	phase = Phase.LOADING_TILES
+	# Initial focus = spawn point (scene space).
+	streamer.focus_tile = Vector2i(1 << 20, 0)
+	streamer.update_focus(streamer.to_scene(spawn_game.origin))
+
+
+## Spawn on the left lane of the first main corridor leaving `place`,
+## facing away from the town (game space).
+static func spawn_transform(net: RoadNetwork, place: StringName) -> Transform3D:
+	var n: RoadNode = net.node(place)
+	var best: RoadSegment = null
+	if n != null:
+		for sid: int in n.segments:
+			var s: RoadSegment = net.segments[sid]
+			if s.is_local or s.length < SPAWN_ALONG * 2.0:
+				continue
+			if best == null or s.lanes_per_dir > best.lanes_per_dir or (s.lanes_per_dir == best.lanes_per_dir and s.length > best.length):
+				best = s
+	if best == null:
+		best = net.segments[0]
+		n = net.nodes[best.a]
+	var dir: int = 1 if best.a == n.id else -1
+	var s_at: float = SPAWN_ALONG if dir > 0 else best.length - SPAWN_ALONG
+	var fwd2: Vector2 = best.tangent_at(s_at) * float(dir)
+	var p: Vector3 = best.world_at(s_at, best.lane_offset(dir, 0))
+	p.y += 1.2
+	var basis: Basis = Basis.looking_at(-Vector3(fwd2.x, 0, fwd2.y), Vector3.UP)
+	return Transform3D(basis, p)
+
+
+func _start_playing() -> void:
+	world_hud.set_loading(false)
+	truck = TruckBody.new(TruckSpec.sahyadri_lp1109(3000.0))
+	truck.player_controlled = true
+	# Long-distance driving: automatic gear changes (Q/E still override).
+	truck.auto_shift = true
+	add_child(truck)
+	truck.global_transform = Transform3D(spawn_game.basis, streamer.to_scene(spawn_game.origin))
+	_add_headlights()
+	camera = ChaseCamera.new()
+	camera.target = truck
+	camera.current = true
+	add_child(camera)
+	camera.global_position = truck.global_position - truck.global_transform.basis.z * 14.0 + Vector3.UP * 5.0
+	sky.camera = camera
+	# Agent RNG is presentation-only: seeded from the clock, never from the
+	# Sim's RNG streams (that would change the deterministic sim state).
+	var sim: TrafficSim = TrafficSim.new(network, SimHost.world.traffic if SimHost.has_world() else TrafficMacro.new(world_data), relief,
+		(SimHost.world.clock.game_seconds if SimHost.has_world() else 0) + 7)
+	traffic = TrafficSystem.new()
+	traffic.setup(sim, streamer, kit)
+	add_child(traffic)
+	hud.visible = true
+	map_panel = WorldMapPanel.create()
+	map_panel.visible = false
+	_add_ui(map_panel)
+	map_panel.setup(network, world_data, quote_to)
+	map_panel.route_chosen.connect(_on_route_chosen)
+	map_panel.route_cleared.connect(func() -> void:
+		route = null
+		route_place = &"")
+	streamer.max_frame_build_usec = 0
+	phase = Phase.PLAYING
+	_refresh_environment()
+
+
+func _add_headlights() -> void:
+	for x: float in [-0.75, 0.75]:
+		var l: SpotLight3D = SpotLight3D.new()
+		l.position = Vector3(x, 0.4, 3.4)
+		l.rotation = Vector3(deg_to_rad(-6.0), PI, 0)  # face +Z (truck forward)
+		l.spot_range = 60.0
+		l.spot_angle = 28.0
+		l.light_energy = 3.0
+		l.light_color = Color("fff3d6")
+		l.shadow_enabled = false
+		l.visible = false
+		truck.add_child(l)
+		_headlights.append(l)
+
+
+func player_game_position() -> Vector3:
+	return truck.global_position + streamer.origin_offset
+
+
+func _play(delta: float) -> void:
+	var t0: int = Time.get_ticks_usec()
+	kit.poll()
+	streamer.update_focus(truck.global_position)
+	worst_stream_usec = maxi(worst_stream_usec, streamer.last_frame_build_usec)
+	var t1: int = Time.get_ticks_usec()
+	var gp: Vector3 = player_game_position()
+	var fwd: Vector3 = truck.global_transform.basis.z
+	traffic.advance(delta, gp, fwd, truck.linear_velocity.dot(fwd))
+	var t2: int = Time.get_ticks_usec()
+	var t: Dictionary = truck.telemetry()
+	hud.show_telemetry(t, &"HUD_MODEL_CUSTOM_RIGID")
+	_env_timer += delta
+	var env: bool = _env_timer >= ENV_REFRESH
+	if env:
+		_env_timer = 0.0
+		_refresh_environment()
+	var t3: int = Time.get_ticks_usec()
+	# Per-frame cost breakdown (perf HUD, hitch probe attribution).
+	frame_parts = {"stream_us": t1 - t0, "traffic_us": t2 - t1, "hud_env_us": t3 - t2, "env_refresh": env}
+
+
+func _refresh_environment() -> void:
+	var gp: Vector3 = player_game_position()
+	var g2: Vector2 = Vector2(gp.x, gp.z)
+	region = relief.region_at(g2)
+	var w: SimWorld = SimHost.world if SimHost.has_world() else null
+	if w != null:
+		sky.apply(w, region)
+		streamer.set_wet(w.weather.asphalt_surface(region) == &"asphalt_wet")
+		kit.set_wetness(w.weather.wetness_at(region))
+		var rains: Dictionary = {}
+		for r: StringName in WorldData.REGIONS:
+			rains[r] = w.weather.rain_intensity(r)
+		traffic.sim.set_conditions(w.clock.hour_of_day(), rains, w.clock.is_cane_season())
+		var night: bool = SkyController.is_night(sky.hour_f) or sky.visibility_m < 600.0
+		for l: SpotLight3D in _headlights:
+			l.visible = night
+	world_hud.show_world(world_view_model(g2, w))
+	_check_arrival(g2)
+
+
+## HUD view-model for a game-space position.
+func world_view_model(g2: Vector2, w: SimWorld) -> Dictionary:
+	var vm: Dictionary = {"traffic": traffic.agent_count() if traffic != null else 0}
+	if w != null:
+		vm["game_seconds"] = w.clock.game_seconds
+		vm["season"] = w.clock.season()
+		vm["weather"] = w.weather.condition_id(region)
+	var near: Dictionary = network.nearest(g2, 30.0)
+	if not near.is_empty():
+		var s: RoadSegment = network.segments[int(near["seg"])]
+		vm["road_key"] = s.label_key if s.label_key != &"" else StringName(_corridor_name(s.corridor))
+	var place: StringName = nearest_place(g2, 3000.0)
+	if place != &"":
+		vm["near_key"] = StringName(world_data.places[place]["name_key"])
+	if route != null and route_place != &"":
+		vm["route_key"] = StringName(world_data.places[route_place]["name_key"])
+		vm["route_km"] = remaining_route_km(g2)
+	return vm
+
+
+func _corridor_name(corridor: StringName) -> String:
+	for c: Variant in world_data.corridors_doc.get("corridors", []):
+		var d: Dictionary = c
+		if StringName(str(d.get("id", ""))) == corridor:
+			return str(d.get("name_key", ""))
+	return ""
+
+
+func nearest_place(g2: Vector2, max_dist: float) -> StringName:
+	var best: StringName = &""
+	var best_d: float = max_dist
+	for id: StringName in world_data.place_order:
+		var pl: Dictionary = world_data.places[id]
+		if String(pl["name_key"]) == "" or String(pl["kind"]) == "waypoint":
+			continue
+		var d: float = (pl["pos"] as Vector2).distance_to(g2)
+		if d < best_d:
+			best_d = d
+			best = id
+	return best
+
+
+## Real-world km left on the active route from the nearest point on it.
+func remaining_route_km(g2: Vector2) -> int:
+	if route == null:
+		return 0
+	var best_i: int = -1
+	var best_d: float = INF
+	var best_frac: float = 0.0
+	for i: int in route.segments.size():
+		var s: RoadSegment = network.segments[route.segments[i]]
+		var near: Dictionary = _nearest_on(s, g2)
+		if float(near["dist"]) < best_d:
+			best_d = float(near["dist"])
+			best_i = i
+			var frac: float = float(near["s"]) / maxf(s.length, 1.0)
+			best_frac = frac if route.directions[i] > 0 else 1.0 - frac
+	if best_i < 0:
+		return 0
+	var km: float = network.segments[route.segments[best_i]].real_km * (1.0 - best_frac)
+	for j: int in range(best_i + 1, route.segments.size()):
+		km += network.segments[route.segments[j]].real_km
+	return roundi(km)
+
+
+static func _nearest_on(s: RoadSegment, p: Vector2) -> Dictionary:
+	var best: float = INF
+	var best_s: float = 0.0
+	var stride: int = maxi(1, s.points.size() / 40)
+	for i: int in range(0, s.points.size(), stride):
+		var d: float = s.points[i].distance_to(p)
+		if d < best:
+			best = d
+			best_s = s.cum[i]
+	return {"dist": best, "s": best_s}
+
+
+func _check_arrival(g2: Vector2) -> void:
+	if route_place == &"":
+		return
+	if (world_data.places[route_place]["pos"] as Vector2).distance_to(g2) < ARRIVE_RADIUS:
+		notify.emit(&"HUD_WORLD_ROUTE_ARRIVED", {"place": StringName(world_data.places[route_place]["name_key"])})
+		route = null
+		route_place = &""
+
+
+## Route + RoutePanel view-model from the player to a place (map provider).
+func quote_to(place_id: StringName) -> Dictionary:
+	var gp: Vector3 = player_game_position()
+	var from_node: int = nearest_node(Vector2(gp.x, gp.z))
+	var to: RoadNode = network.node(place_id)
+	if from_node < 0 or to == null:
+		return {}
+	var r: RoadRoute = router.find(from_node, to.id, RoadRouter.Metric.TIME)
+	if not r.found:
+		notify.emit(&"MAP_WORLD_NO_ROUTE_FOUND", {"place": StringName(world_data.places[place_id]["name_key"])})
+		return {}
+	var here: StringName = nearest_place(Vector2(gp.x, gp.z), 6000.0)
+	var from_key: StringName = StringName(world_data.places[here]["name_key"]) if here != &"" else &"MAP_WORLD_YOU_ARE_HERE"
+	var vm: Dictionary = r.quote(world_data.poi_rules(), TollTariff.AxleClass.TWO_AXLE, from_key, StringName(world_data.places[place_id]["name_key"]))
+	return {"route": r, "vm": vm}
+
+
+func nearest_node(g2: Vector2) -> int:
+	var near: Dictionary = network.nearest(g2, 400.0)
+	if near.is_empty():
+		var best: int = -1
+		var best_d: float = INF
+		for n: RoadNode in network.nodes:
+			var d: float = n.pos.distance_to(g2)
+			if d < best_d:
+				best_d = d
+				best = n.id
+		return best
+	var s: RoadSegment = network.segments[int(near["seg"])]
+	return s.b if float(near["s"]) > s.length * 0.5 else s.a
+
+
+func _on_route_chosen(place_id: StringName, r: RoadRoute) -> void:
+	route = r
+	route_place = place_id
+	notify.emit(&"HUD_WORLD_ROUTE_SET", {"place": StringName(world_data.places[place_id]["name_key"]), "km": roundi(r.real_km)})
+
+
+func _on_rebased(delta: Vector3) -> void:
+	if truck != null:
+		var xf: Transform3D = truck.global_transform
+		xf.origin -= delta
+		var lv: Vector3 = truck.linear_velocity
+		var av: Vector3 = truck.angular_velocity
+		truck.global_transform = xf
+		truck.linear_velocity = lv
+		truck.angular_velocity = av
+		truck.reset_physics_interpolation()
+	if camera != null:
+		camera.global_position -= delta
+		camera.reset_physics_interpolation()
+
+
+## Puts the truck back on the nearest lane, facing along the road.
+## Puts the truck back on the nearest road lane. `force_dir` (+1/-1) picks
+## the travel direction along the segment; 0 keeps the current heading.
+func reset_to_road(force_dir: int = 0) -> void:
+	var gp: Vector3 = player_game_position()
+	var near: Dictionary = network.nearest(Vector2(gp.x, gp.z), 2000.0)
+	if near.is_empty():
+		truck.reset_to(Transform3D(spawn_game.basis, streamer.to_scene(spawn_game.origin)))
+		return
+	var s: RoadSegment = network.segments[int(near["seg"])]
+	var t: Vector2 = s.tangent_at(float(near["s"]))
+	var fwd: Vector3 = truck.global_transform.basis.z
+	var dir: int = 1 if Vector2(fwd.x, fwd.z).dot(t) >= 0.0 else -1
+	if force_dir != 0:
+		dir = signi(force_dir)
+	var p: Vector3 = s.world_at(float(near["s"]), s.lane_offset(dir, 0))
+	p.y += 1.2
+	var f2: Vector2 = t * float(dir)
+	truck.reset_to(Transform3D(Basis.looking_at(-Vector3(f2.x, 0, f2.y), Vector3.UP), streamer.to_scene(p)))
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if phase != Phase.PLAYING:
+		if event.is_action_pressed(&"pause_menu"):
+			exit_requested.emit()
+		return
+	if map_panel.visible:
+		return
+	if event.is_action_pressed(&"camera_next"):
+		camera.cycle_mode()
+	elif event.is_action_pressed(&"reset_vehicle"):
+		reset_to_road()
+	elif event.is_action_pressed(&"toggle_perf_hud"):
+		perf.visible = not perf.visible
+	elif event.is_action_pressed(&"open_map"):
+		var gp: Vector3 = player_game_position()
+		var fwd: Vector3 = truck.global_transform.basis.z
+		map_panel.open_at(Vector2(gp.x, gp.z), atan2(fwd.x, -fwd.z), route.segments if route != null else PackedInt32Array())
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed(&"pause_menu"):
+		exit_requested.emit()

@@ -5,7 +5,8 @@ Checks game/Data/Localization/MasterText.csv and WorldText.csv against the
 code base:
   * file is UTF-8 without BOM; exact header; unique, well-formed keys
   * every String ID used in GDScript or set on a node in a .tscn scene
-    (&"KEY" literals + declared dynamic families) exists in the master file
+    (&"KEY" literals + declared dynamic families), or stored in the world
+    data (game/Data/World/*.json), exists in the master file
                                                   -> error
   * keys in the file but never referenced         -> warning (or --strict error)
   * no empty English text (except META_ rows); no 'hi' column in MasterText
@@ -30,6 +31,7 @@ WORLD = LOC / "WorldText.csv"
 MASTER_HEADER = ["keys", "en", "_context_note", "_speaker", "_tone", "_max_length", "_translator_note"]
 WORLD_HEADER = ["keys", "en", "hi", "_context_note", "_max_length", "_translator_note"]
 KEY_RE = re.compile(r"^[A-Z][A-Z0-9]*(_[A-Z0-9]+)+$")
+DATA_KEY_RE = re.compile(r'"((?:MAP|WORLD|SIGN)_[A-Z0-9]+(?:_[A-Z0-9]+)*)"')
 LITERAL_RE = re.compile(r'&"([A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+)"')
 PLACEHOLDER_RE = re.compile(r"\{([^{}]*)\}")
 TAG_RE = re.compile(r"\[(/?)([a-z_]+)(=[^\]]*)?\]")
@@ -43,10 +45,21 @@ DYNAMIC = {
     "SET_LANGUAGE_NAME_": ["EN", "PSEUDO"],                             # settings_screen.gd
     "SET_GRAPHICS_TIER_": ["LOW", "MEDIUM", "HIGH", "ULTRA"],           # SettingsService.GRAPHICS_TIERS
     "SET_AUDIO_": ["MASTER", "MUSIC", "SFX"],                           # SettingsService.AUDIO_BUSES
-    "SET_ACTION_": ["ACCELERATE", "BRAKE", "STEER_LEFT", "STEER_RIGHT", "SHIFT_UP", "SHIFT_DOWN", "HANDBRAKE",
-                    "HORN", "CAMERA_NEXT", "RESET_VEHICLE", "TOGGLE_PERF_HUD", "PAUSE_MENU"],  # InputSetup.ACTIONS
+    "SET_ACTION_": [],  # filled from InputSetup.ACTIONS below (settings lists every action)
+    "MAP_POI_DHABA_": [f"{i:02d}" for i in range(1, 17)],               # RoadsidePlanner.DHABA_NAMES
     "HUD_SURFACE_": ["ASPHALT_DRY", "CONCRETE_DRY", "ASPHALT_WORN", "ASPHALT_WET", "GRAVEL", "EARTH_DRY", "MUD", "OIL"],  # TyreModel.SURFACE_MU
 }
+
+
+def _input_actions() -> list[str]:
+    """Action names declared in InputSetup.ACTIONS (one `&"name": {` per line)."""
+    src = (GAME / "Game" / "Input" / "input_setup.gd").read_text(encoding="utf-8")
+    block = src[src.index("const ACTIONS"):]
+    block = block[:block.index("\n}\n")]
+    return [m.upper() for m in re.findall(r'^\s*&"(\w+)":\s*\{', block, re.M)]
+
+
+DYNAMIC["SET_ACTION_"] = _input_actions()
 
 
 def gd_files() -> list[Path]:
@@ -65,6 +78,11 @@ def used_keys() -> dict[str, list[str]]:
     for p in gd_files():
         for n, line in enumerate(p.read_text(encoding="utf-8").splitlines(), 1):
             for m in LITERAL_RE.finditer(line):
+                used.setdefault(m.group(1), []).append(f"{p.relative_to(ROOT)}:{n}")
+    # World data files (places, corridors, sites, road classes) store keys.
+    for p in sorted((GAME / "Data" / "World").glob("*.json")):
+        for n, line in enumerate(p.read_text(encoding="utf-8").splitlines(), 1):
+            for m in DATA_KEY_RE.finditer(line):
                 used.setdefault(m.group(1), []).append(f"{p.relative_to(ROOT)}:{n}")
     for prefix, suffixes in DYNAMIC.items():
         for s in suffixes:

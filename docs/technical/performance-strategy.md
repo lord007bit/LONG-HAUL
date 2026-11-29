@@ -88,7 +88,7 @@ Total ≈ **0.9–1.5 GB** in `.pck` files. This is an estimate, re-measured eac
 | Stage | Gate |
 |---|---|
 | 1 | Verification area at 60 fps on Recommended (user-measured); truck model ≤ 1.0 ms per tick (sandbox headless); `VehicleBody3D` vs custom benchmark recorded |
-| 2 | Corridor drive with streaming: no hitch > 50 ms over a 20-minute drive (Recommended); memory within budget |
+| 2 | Corridor drive with streaming: no hitch > 50 ms over a 20-minute drive (Recommended); memory within budget. **Tool:** `Game/World/Open/Probe/hitch_probe.tscn -- --duration=1200`. Headless sandbox result in `docs/stage-2/stage-2-report.md` §5; the user-hardware run is pending |
 | 3 | Tractor-trailer + 100 traffic agents within physics and traffic budgets |
 | 5 | Fleet sim of 500 trucks within the worker budget; business screens update in < 16 ms |
 | L | Hindi mode: no additional frame cost beyond 0.2 ms in UI-heavy screens (font shaping cache warm) |

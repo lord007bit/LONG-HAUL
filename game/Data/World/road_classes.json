@@ -1,0 +1,53 @@
+{
+  "_comment": "Road class cross-sections (world-geography section 5). Widths in metres at true scale (vehicles are true size). Truck speed limits per MoRTH S.O. 1522(E) [R16]. traffic_context selects the traffic-mix table (indian-authenticity-reference section 4). LHT: lanes are on the LEFT of each direction's travel.",
+  "version": 1,
+  "classes": {
+    "expressway": {"lanes_per_dir": 3, "lane_w": 3.75, "median_w": 4.0, "shoulder_w": 2.5, "truck_kmh": 80, "car_kmh": 120,
+                   "surface": "concrete_dry", "sign": "blue", "max_grade": 0.04, "quality": 0.95, "traffic_context": "expressway",
+                   "marking": "dashed", "density_per_km": 22, "label_key": "MAP_CLASS_EXPRESSWAY"},
+    "nh6": {"lanes_per_dir": 3, "lane_w": 3.5, "median_w": 3.0, "shoulder_w": 1.5, "truck_kmh": 80, "car_kmh": 100,
+            "surface": "asphalt_dry", "sign": "green", "max_grade": 0.05, "quality": 0.85, "traffic_context": "nh_rural",
+            "marking": "dashed", "density_per_km": 24, "label_key": "MAP_CLASS_NH6"},
+    "nh4": {"lanes_per_dir": 2, "lane_w": 3.5, "median_w": 2.0, "shoulder_w": 1.5, "truck_kmh": 80, "car_kmh": 100,
+            "surface": "asphalt_dry", "sign": "green", "max_grade": 0.05, "quality": 0.8, "traffic_context": "nh_rural",
+            "marking": "dashed", "density_per_km": 18, "label_key": "MAP_CLASS_NH4"},
+    "nh2": {"lanes_per_dir": 1, "lane_w": 3.5, "median_w": 0.0, "shoulder_w": 1.0, "truck_kmh": 60, "car_kmh": 80,
+            "surface": "asphalt_dry", "sign": "green", "max_grade": 0.06, "quality": 0.65, "traffic_context": "nh_rural",
+            "marking": "centre_dashed", "density_per_km": 12, "label_key": "MAP_CLASS_NH2"},
+    "sh2": {"lanes_per_dir": 1, "lane_w": 3.5, "median_w": 0.0, "shoulder_w": 0.75, "truck_kmh": 60, "car_kmh": 70,
+            "surface": "asphalt_worn", "sign": "green", "max_grade": 0.07, "quality": 0.55, "traffic_context": "sh_rural",
+            "marking": "centre_dashed", "density_per_km": 8, "label_key": "MAP_CLASS_SH2"},
+    "urban4": {"lanes_per_dir": 2, "lane_w": 3.25, "median_w": 1.0, "shoulder_w": 0.5, "truck_kmh": 50, "car_kmh": 60,
+               "surface": "asphalt_dry", "sign": "blue", "max_grade": 0.06, "quality": 0.6, "traffic_context": "town",
+               "marking": "dashed", "density_per_km": 30, "label_key": "MAP_CLASS_URBAN4"},
+    "village": {"lanes_per_dir": 1, "lane_w": 2.25, "median_w": 0.0, "shoulder_w": 0.5, "truck_kmh": 40, "car_kmh": 40,
+                "surface": "asphalt_worn", "sign": "white", "max_grade": 0.09, "quality": 0.4, "traffic_context": "village",
+                "marking": "none", "density_per_km": 5, "label_key": "MAP_CLASS_VILLAGE"}
+  },
+  "ghat_speed_kmh": 40,
+  "town_speed_kmh": 50,
+  "traffic_mix": {
+    "_comment": "On-road presence shares (percent) per context, indian-authenticity-reference section 4. 'cycle' = cycles/pedestrians/animals (represented as cyclists in Stage 2). 'sh_rural' (state highways, Stage 2): between NH and village lanes - through trucks and MSRTC buses plus heavy two-wheeler/tractor use.",
+    "classes": ["two_wheeler", "car", "auto", "bus", "truck", "tractor", "cycle"],
+    "expressway": [0, 45, 0, 10, 45, 0, 0],
+    "nh_rural": [20, 30, 3, 7, 35, 3, 2],
+    "town": [45, 20, 15, 5, 8, 2, 5],
+    "sh_rural": [30, 18, 5, 8, 17, 14, 8],
+    "village": [40, 10, 5, 3, 5, 20, 17],
+    "industrial": [10, 10, 2, 3, 75, 0, 0]
+  },
+  "poi_rules": {
+    "_comment": "Roadside POIs placed deterministically along the network (world-geography section 3 targets: ~40 dhabas, ~45 fuel stations, ~20 toll plazas). Spacing is in REAL km along a corridor. Spacing restarts per corridor, first POI at half spacing. Toll spacing (240 real km) is far wider than real NHAI practice (~60 km) to hit the ~20-plaza launch target on a 1:20 world (one plaza per ~11 game km); each plaza charges for the real km since the previous one, so trip toll totals stay realistic. Shortfall logged in the Stage 2 report.",
+    "toll_classes": ["expressway", "nh6", "nh4"],
+    "toll_spacing_real_km": 240.0,
+    "toll_first_offset_real_km": 120.0,
+    "dhaba_classes": ["expressway", "nh6", "nh4", "nh2"],
+    "dhaba_spacing_real_km": 160.0,
+    "dhaba_first_offset_real_km": 70.0,
+    "fuel_classes": ["expressway", "nh6", "nh4", "nh2", "sh2"],
+    "fuel_spacing_real_km": 140.0,
+    "fuel_first_offset_real_km": 70.0,
+    "toll_rate_paise_per_real_km": {"_comment": "R9: ~Rs 5/km for 2-3-axle trucks, ~Rs 8/km for 4-6-axle; MPEW 2-axle Rs 685 for 94.5 km (Rs 7.25/km)", "2_axle": 500, "3_axle": 550, "multi_axle": 800, "expressway_2_axle": 725},
+    "min_gap_game_m": 400.0
+  }
+}

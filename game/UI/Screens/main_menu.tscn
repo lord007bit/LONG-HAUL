@@ -6,7 +6,7 @@
 [ext_resource type="PackedScene" path="res://UI/Components/General/dialog.tscn" id="4"]
 [ext_resource type="PackedScene" path="res://UI/Components/General/scroll_list.tscn" id="5"]
 
-[node name="MainMenu" type="MarginContainer" node_paths=PackedStringArray("title", "subtitle", "new_button", "continue_button", "load_button", "settings_button", "quit_button", "gallery_button", "ledger_button", "load_dialog", "careers_list")]
+[node name="MainMenu" type="MarginContainer" node_paths=PackedStringArray("title", "subtitle", "new_button", "continue_button", "load_button", "settings_button", "quit_button", "gallery_button", "ledger_button", "verification_button", "load_dialog", "careers_list")]
 script = ExtResource("1")
 layout_mode = 3
 anchors_preset = 15
@@ -24,6 +24,7 @@ settings_button = NodePath("BodyScroll/Center/Card/VBox/Settings")
 quit_button = NodePath("BodyScroll/Center/Card/VBox/Quit")
 gallery_button = NodePath("BodyScroll/Center/Card/VBox/Gallery")
 ledger_button = NodePath("BodyScroll/Center/Card/VBox/Ledger")
+verification_button = NodePath("BodyScroll/Center/Card/VBox/Verification")
 load_dialog = NodePath("BodyScroll/Center/LoadDialog")
 careers_list = NodePath("BodyScroll/Center/LoadDialog/VBox/Content/CareersList")
 
@@ -98,6 +99,11 @@ layout_mode = 2
 theme_type_variation = &"ButtonGhost"
 key = &"UI_DEV_LEDGER_PROTOTYPE"
 
+[node name="Verification" parent="BodyScroll/Center/Card/VBox" instance=ExtResource("3")]
+layout_mode = 2
+theme_type_variation = &"ButtonGhost"
+key = &"UI_DEV_VERIFICATION_AREA"
+
 [node name="LoadDialog" parent="BodyScroll/Center" instance=ExtResource("4")]
 layout_mode = 2
 title_key = &"UI_LOAD_TITLE"
@@ -123,3 +129,4 @@ metadata/dialog_result = &"cancel"
 [connection signal="pressed" from="BodyScroll/Center/Card/VBox/Ledger" to="." method="_on_ledger_pressed"]
 
 [editable path="BodyScroll/Center/LoadDialog"]
+[connection signal="pressed" from="BodyScroll/Center/Card/VBox/Verification" to="." method="_on_verification_pressed"]

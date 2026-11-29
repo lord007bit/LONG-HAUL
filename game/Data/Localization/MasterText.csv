@@ -157,6 +157,215 @@ MAP_ROUTE_REST_STOPS,Rest stops,Route panel section,,neutral,20,
 MAP_ROUTE_NO_REST_STOPS,No rest stops on this route,Route panel empty list,,neutral,40,
 MAP_ROUTE_STOP_ITEM,• {place},Rest stop list item,,neutral,32,
 MAP_ROUTE_START,Start route,Route panel confirm button,,neutral,18,
+MAP_CITY_THANE,Thane,Town or city name (Maharashtra),,neutral,24,Use the official local-script name in Stage L.
+MAP_CITY_VASHI,Vashi,Town or city name (Maharashtra),,neutral,24,Use the official local-script name in Stage L.
+MAP_CITY_JNPA,JNPA Port,Port name (Maharashtra),,neutral,24,Real port; keep the name.
+MAP_CITY_PANVEL,Panvel,Town or city name (Maharashtra),,neutral,24,Use the official local-script name in Stage L.
+MAP_CITY_BHIWANDI,Bhiwandi,Town or city name (Maharashtra),,neutral,24,Use the official local-script name in Stage L.
+MAP_PLACE_AMANE,Amane Junction,Town or city name (Maharashtra),,neutral,24,Use the official local-script name in Stage L.
+MAP_CITY_KHOPOLI,Khopoli,Town or city name (Maharashtra),,neutral,24,Use the official local-script name in Stage L.
+MAP_CITY_KASARA,Kasara,Town or city name (Maharashtra),,neutral,24,Use the official local-script name in Stage L.
+MAP_CITY_PEN,Pen,Town or city name (Maharashtra),,neutral,24,Use the official local-script name in Stage L.
+MAP_CITY_MAHAD,Mahad,Town or city name (Maharashtra),,neutral,24,Use the official local-script name in Stage L.
+MAP_CITY_KHED,Khed,Town or city name (Maharashtra),,neutral,24,Use the official local-script name in Stage L.
+MAP_CITY_CHIPLUN,Chiplun,Town or city name (Maharashtra),,neutral,24,Use the official local-script name in Stage L.
+MAP_CITY_RATNAGIRI,Ratnagiri,Town or city name (Maharashtra),,neutral,24,Use the official local-script name in Stage L.
+MAP_PLACE_YARD_GOA,To Goa,Map edge: freight hand-off yard toward an off-map destination,,neutral,24,
+MAP_CITY_LONAVALA,Lonavala,Town or city name (Maharashtra),,neutral,24,Use the official local-script name in Stage L.
+MAP_CITY_TALEGAON,Talegaon,Town or city name (Maharashtra),,neutral,24,Use the official local-script name in Stage L.
+MAP_CITY_CHAKAN,Chakan,Town or city name (Maharashtra),,neutral,24,Use the official local-script name in Stage L.
+MAP_CITY_SATARA,Satara,Town or city name (Maharashtra),,neutral,24,Use the official local-script name in Stage L.
+MAP_CITY_KARAD,Karad,Town or city name (Maharashtra),,neutral,24,Use the official local-script name in Stage L.
+MAP_CITY_SANGLI,Sangli,Town or city name (Maharashtra),,neutral,24,Use the official local-script name in Stage L.
+MAP_CITY_KOLHAPUR,Kolhapur,Town or city name (Maharashtra),,neutral,24,Use the official local-script name in Stage L.
+MAP_CITY_AMBA,Amba,Town or city name (Maharashtra),,neutral,24,Use the official local-script name in Stage L.
+MAP_CITY_NASHIK,Nashik,Town or city name (Maharashtra),,neutral,24,Use the official local-script name in Stage L.
+MAP_CITY_IGATPURI,Igatpuri,Town or city name (Maharashtra),,neutral,24,Use the official local-script name in Stage L.
+MAP_PLACE_IGATPURI_IC,Igatpuri Interchange,Expressway interchange name (Samruddhi Mahamarg),,neutral,24,
+MAP_CITY_LASALGAON,Lasalgaon,Town or city name (Maharashtra),,neutral,24,Use the official local-script name in Stage L.
+MAP_CITY_SHIRDI,Shirdi,Town or city name (Maharashtra),,neutral,24,Use the official local-script name in Stage L.
+MAP_PLACE_SHIRDI_IC,Shirdi Interchange,Expressway interchange name (Samruddhi Mahamarg),,neutral,24,
+MAP_CITY_AHILYANAGAR,Ahilyanagar,Town or city name (Maharashtra),,neutral,24,Use the official local-script name in Stage L.
+MAP_CITY_INDAPUR,Indapur,Town or city name (Maharashtra),,neutral,24,Use the official local-script name in Stage L.
+MAP_CITY_TULJAPUR,Tuljapur,Town or city name (Maharashtra),,neutral,24,Use the official local-script name in Stage L.
+MAP_CITY_BEED,Beed,Town or city name (Maharashtra),,neutral,24,Use the official local-script name in Stage L.
+MAP_CITY_CHH_SAMBHAJINAGAR,Chh. Sambhajinagar,Town or city name (Maharashtra),,neutral,24,Use the official local-script name in Stage L.
+MAP_PLACE_CHHS_IC,Sambhajinagar IC,Expressway interchange name (Samruddhi Mahamarg),,neutral,24,
+MAP_CITY_JALNA,Jalna,Town or city name (Maharashtra),,neutral,24,Use the official local-script name in Stage L.
+MAP_PLACE_JALNA_IC,Jalna Interchange,Expressway interchange name (Samruddhi Mahamarg),,neutral,24,
+MAP_CITY_AUSA,Ausa,Town or city name (Maharashtra),,neutral,24,Use the official local-script name in Stage L.
+MAP_CITY_PANDHARPUR,Pandharpur,Town or city name (Maharashtra),,neutral,24,Use the official local-script name in Stage L.
+MAP_CITY_NALDURG,Naldurg,Town or city name (Maharashtra),,neutral,24,Use the official local-script name in Stage L.
+MAP_CITY_OMERGA,Omerga,Town or city name (Maharashtra),,neutral,24,Use the official local-script name in Stage L.
+MAP_CITY_AKKALKOT,Akkalkot,Town or city name (Maharashtra),,neutral,24,Use the official local-script name in Stage L.
+MAP_CITY_KANNAD,Kannad,Town or city name (Maharashtra),,neutral,24,Use the official local-script name in Stage L.
+MAP_CITY_MEHKAR,Mehkar,Town or city name (Maharashtra),,neutral,24,Use the official local-script name in Stage L.
+MAP_PLACE_MEHKAR_IC,Mehkar Interchange,Expressway interchange name (Samruddhi Mahamarg),,neutral,24,
+MAP_CITY_KARANJA,Karanja,Town or city name (Maharashtra),,neutral,24,Use the official local-script name in Stage L.
+MAP_PLACE_KARANJA_IC,Karanja Interchange,Expressway interchange name (Samruddhi Mahamarg),,neutral,24,
+MAP_CITY_AMRAVATI,Amravati,Town or city name (Maharashtra),,neutral,24,Use the official local-script name in Stage L.
+MAP_PLACE_AMRAVATI_IC,Amravati Interchange,Expressway interchange name (Samruddhi Mahamarg),,neutral,24,
+MAP_CITY_WARDHA,Wardha,Town or city name (Maharashtra),,neutral,24,Use the official local-script name in Stage L.
+MAP_PLACE_WARDHA_IC,Wardha Interchange,Expressway interchange name (Samruddhi Mahamarg),,neutral,24,
+MAP_PLACE_NAGPUR_IC,Nagpur Interchange,Expressway interchange name (Samruddhi Mahamarg),,neutral,24,
+MAP_CITY_BUTIBORI,Butibori,Town or city name (Maharashtra),,neutral,24,Use the official local-script name in Stage L.
+MAP_CITY_HINGANGHAT,Hinganghat,Town or city name (Maharashtra),,neutral,24,Use the official local-script name in Stage L.
+MAP_CITY_WARORA,Warora,Town or city name (Maharashtra),,neutral,24,Use the official local-script name in Stage L.
+MAP_CITY_CHANDRAPUR,Chandrapur,Town or city name (Maharashtra),,neutral,24,Use the official local-script name in Stage L.
+MAP_CITY_AKOLA,Akola,Town or city name (Maharashtra),,neutral,24,Use the official local-script name in Stage L.
+MAP_CITY_KHAMGAON,Khamgaon,Town or city name (Maharashtra),,neutral,24,Use the official local-script name in Stage L.
+MAP_CITY_BHUSAWAL,Bhusawal,Town or city name (Maharashtra),,neutral,24,Use the official local-script name in Stage L.
+MAP_CITY_JALGAON,Jalgaon,Town or city name (Maharashtra),,neutral,24,Use the official local-script name in Stage L.
+MAP_CITY_DHULE,Dhule,Town or city name (Maharashtra),,neutral,24,Use the official local-script name in Stage L.
+MAP_CITY_CHALISGAON,Chalisgaon,Town or city name (Maharashtra),,neutral,24,Use the official local-script name in Stage L.
+MAP_PLACE_YARD_INDORE,To Indore,Map edge: freight hand-off yard toward an off-map destination,,neutral,24,
+MAP_PLACE_YARD_RAIPUR,To Raipur,Map edge: freight hand-off yard toward an off-map destination,,neutral,24,
+MAP_CITY_HAZIRA,Hazira Port,Port name (Gujarat),,neutral,24,Real port; keep the name.
+MAP_CITY_SURAT,Surat,Town or city name (Gujarat),,neutral,24,Use the official local-script name in Stage L.
+MAP_CITY_VALSAD,Valsad,Town or city name (Gujarat),,neutral,24,Use the official local-script name in Stage L.
+MAP_CITY_VAPI,Vapi,Town or city name (Gujarat),,neutral,24,Use the official local-script name in Stage L.
+MAP_CITY_ANKLESHWAR,Ankleshwar,Town or city name (Gujarat),,neutral,24,Use the official local-script name in Stage L.
+MAP_CITY_BHARUCH,Bharuch,Town or city name (Gujarat),,neutral,24,Use the official local-script name in Stage L.
+MAP_CITY_VADODARA,Vadodara,Town or city name (Gujarat),,neutral,24,Use the official local-script name in Stage L.
+MAP_CITY_AHMEDABAD,Ahmedabad,Town or city name (Gujarat),,neutral,24,Use the official local-script name in Stage L.
+MAP_PLACE_YARD_RAJASTHAN,To Rajasthan,Map edge: freight hand-off yard toward an off-map destination,,neutral,24,
+MAP_CITY_LIMBDI,Limbdi,Town or city name (Gujarat),,neutral,24,Use the official local-script name in Stage L.
+MAP_CITY_MORBI,Morbi,Town or city name (Gujarat),,neutral,24,Use the official local-script name in Stage L.
+MAP_CITY_SAMAKHIALI,Samakhiali,Town or city name (Gujarat),,neutral,24,Use the official local-script name in Stage L.
+MAP_CITY_GANDHIDHAM,Gandhidham,Town or city name (Gujarat),,neutral,24,Use the official local-script name in Stage L.
+MAP_CITY_KANDLA,Kandla Port,Port name (Gujarat),,neutral,24,Real port; keep the name.
+MAP_CITY_MUNDRA,Mundra Port,Port name (Gujarat),,neutral,24,Real port; keep the name.
+MAP_CITY_VIJAYAPURA,Vijayapura,Town or city name (Karnataka),,neutral,24,Use the official local-script name in Stage L.
+MAP_CITY_HUBBALLI,Hubballi,Town or city name (Karnataka),,neutral,24,Use the official local-script name in Stage L.
+MAP_CITY_DHARWAD,Dharwad,Town or city name (Karnataka),,neutral,24,Use the official local-script name in Stage L.
+MAP_CITY_BELAGAVI,Belagavi,Town or city name (Karnataka),,neutral,24,Use the official local-script name in Stage L.
+MAP_CITY_NIPANI,Nipani,Town or city name (Karnataka),,neutral,24,Use the official local-script name in Stage L.
+MAP_PLACE_YARD_BENGALURU_NH48,To Bengaluru (NH48),Map edge: freight hand-off yard toward an off-map destination,,neutral,24,
+MAP_CITY_KALABURAGI,Kalaburagi,Town or city name (Karnataka),,neutral,24,Use the official local-script name in Stage L.
+MAP_CITY_WADI,Wadi,Town or city name (Karnataka),,neutral,24,Use the official local-script name in Stage L.
+MAP_CITY_ZAHEERABAD,Zaheerabad,Town or city name (Telangana),,neutral,24,Use the official local-script name in Stage L.
+MAP_CITY_HYDERABAD,Hyderabad,Town or city name (Telangana),,neutral,24,Use the official local-script name in Stage L.
+MAP_PLACE_YARD_BENGALURU_NH44,To Bengaluru (NH44),Map edge: freight hand-off yard toward an off-map destination,,neutral,24,
+MAP_CITY_ADILABAD,Adilabad,Town or city name (Telangana),,neutral,24,Use the official local-script name in Stage L.
+MAP_GHAT_BHOR,Bhor Ghat,Mountain pass (ghat) name on map and signs,,neutral,28,Ghat = mountain pass road; keep the word.
+MAP_GHAT_BHOR_OLD,Khandala Ghat (old road),Mountain pass (ghat) name on map and signs,,neutral,28,Ghat = mountain pass road; keep the word.
+MAP_GHAT_IGATPURI,Igatpuri Ghat,Mountain pass (ghat) name on map and signs,,neutral,28,Ghat = mountain pass road; keep the word.
+MAP_GHAT_KASARA,Kasara Ghat,Mountain pass (ghat) name on map and signs,,neutral,28,Ghat = mountain pass road; keep the word.
+MAP_GHAT_KHAMBATKI,Khambatki Ghat,Mountain pass (ghat) name on map and signs,,neutral,28,Ghat = mountain pass road; keep the word.
+MAP_GHAT_AMBA,Amba Ghat,Mountain pass (ghat) name on map and signs,,neutral,28,Ghat = mountain pass road; keep the word.
+MAP_GHAT_KASHEDI,Kashedi Ghat,Mountain pass (ghat) name on map and signs,,neutral,28,Ghat = mountain pass road; keep the word.
+MAP_GHAT_AUTRAM,Autram Ghat,Mountain pass (ghat) name on map and signs,,neutral,28,Ghat = mountain pass road; keep the word.
+MAP_ROAD_MPEW,Mumbai–Pune Expressway,Road name (real expressway),,neutral,28,
+MAP_ROAD_SAMRUDDHI,Samruddhi Mahamarg,"Road name (real expressway, Mumbai–Nagpur)",,neutral,28,Mahamarg = highway; keep the proper name.
+MAP_CLASS_EXPRESSWAY,Expressway,Road class in map legend and tooltip,,neutral,28,
+MAP_CLASS_NH6,National highway (6-lane),Road class in map legend and tooltip,,neutral,28,
+MAP_CLASS_NH4,National highway (4-lane),Road class in map legend and tooltip,,neutral,28,
+MAP_CLASS_NH2,National highway (2-lane),Road class in map legend and tooltip,,neutral,28,
+MAP_CLASS_SH2,State highway,Road class in map legend and tooltip,,neutral,28,
+MAP_CLASS_URBAN4,City road,Road class in map legend and tooltip,,neutral,28,
+MAP_CLASS_VILLAGE,Village road,Road class in map legend and tooltip,,neutral,28,
+MAP_SITE_DEPOT_DHARASHIV,Dharashiv Depot Plot,Tier-A site name (fictional operator),,neutral,32,
+MAP_SITE_DEPOT_SOLAPUR,Solapur Depot Plot,Tier-A site name (fictional operator),,neutral,32,
+MAP_SITE_DEPOT_PUNE,Pune Depot Plot,Tier-A site name (fictional operator),,neutral,32,
+MAP_SITE_DEPOT_BHIWANDI,Bhiwandi Depot Plot,Tier-A site name (fictional operator),,neutral,32,
+MAP_SITE_DEPOT_NAGPUR,Nagpur Depot Plot,Tier-A site name (fictional operator),,neutral,32,
+MAP_SITE_DEPOT_CHH_SAMBHAJINAGAR,Chh. Sambhajinagar Depot Plot,Tier-A site name (fictional operator),,neutral,32,
+MAP_SITE_DEPOT_HYDERABAD,Hyderabad Depot Plot,Tier-A site name (fictional operator),,neutral,32,
+MAP_SITE_DEPOT_AHMEDABAD,Ahmedabad Depot Plot,Tier-A site name (fictional operator),,neutral,32,
+MAP_SITE_DEPOT_KOLHAPUR,Kolhapur Depot Plot,Tier-A site name (fictional operator),,neutral,32,
+MAP_SITE_DEPOT_GANDHIDHAM,Gandhidham Depot Plot,Tier-A site name (fictional operator),,neutral,32,
+MAP_SITE_DEALER_DHARASHIV,Dharashiv Truck Dealer,Tier-A site name (fictional operator),,neutral,32,
+MAP_SITE_DEALER_PUNE,Pune Truck Dealer,Tier-A site name (fictional operator),,neutral,32,
+MAP_SITE_DEALER_SOLAPUR,Solapur Truck Dealer,Tier-A site name (fictional operator),,neutral,32,
+MAP_SITE_DEALER_NAGPUR,Nagpur Truck Dealer,Tier-A site name (fictional operator),,neutral,32,
+MAP_SITE_DEALER_AHMEDABAD,Ahmedabad Truck Dealer,Tier-A site name (fictional operator),,neutral,32,
+MAP_SITE_DEALER_HYDERABAD,Hyderabad Truck Dealer,Tier-A site name (fictional operator),,neutral,32,
+MAP_SITE_DEALER_THANE,Thane Truck Dealer,Tier-A site name (fictional operator),,neutral,32,
+MAP_SITE_DEALER_HUBBALLI,Hubballi Truck Dealer,Tier-A site name (fictional operator),,neutral,32,
+MAP_SITE_WORKSHOP,Truck Workshop & Tyres,Roadside facility name,,neutral,28,
+MAP_SITE_WEIGHBRIDGE,RTO Weighbridge,Roadside facility name,,neutral,28,
+MAP_SITE_TRANSPORT_NAGAR_SOLAPUR,Solapur Transport Nagar,Tier-A site name (fictional operator),,neutral,32,Nagar = locality; keep the word.
+MAP_SITE_TRANSPORT_NAGAR_PUNE,Pune Transport Nagar,Tier-A site name (fictional operator),,neutral,32,Nagar = locality; keep the word.
+MAP_SITE_TRANSPORT_NAGAR_NAGPUR,Nagpur Transport Nagar,Tier-A site name (fictional operator),,neutral,32,Nagar = locality; keep the word.
+MAP_SITE_TRANSPORT_NAGAR_BHIWANDI,Bhiwandi Transport Nagar,Tier-A site name (fictional operator),,neutral,32,Nagar = locality; keep the word.
+MAP_SITE_TRANSPORT_NAGAR_AHMEDABAD,Ahmedabad Transport Nagar,Tier-A site name (fictional operator),,neutral,32,Nagar = locality; keep the word.
+MAP_SITE_TRANSPORT_NAGAR_HYDERABAD,Hyderabad Transport Nagar,Tier-A site name (fictional operator),,neutral,32,Nagar = locality; keep the word.
+MAP_SITE_VISHRAM_GHAR,Vishram Ghar,Roadside facility name,,neutral,28,"Vishram Ghar = trucker rest stop (fictional, inspired by Apna Ghar); keep the name."
+MAP_SITE_JNPA_GATE,JNPA Container Gate,"Freight site name (fictional operator, real district)",,neutral,32,Fictional business; no real brand.
+MAP_SITE_MUNDRA_GATE,Mundra Port Gate,"Freight site name (fictional operator, real district)",,neutral,32,Fictional business; no real brand.
+MAP_SITE_KANDLA_GATE,Kandla Port Gate,"Freight site name (fictional operator, real district)",,neutral,32,Fictional business; no real brand.
+MAP_SITE_HAZIRA_GATE,Hazira Port Gate,"Freight site name (fictional operator, real district)",,neutral,32,Fictional business; no real brand.
+MAP_SITE_DHARASHIV_SUGAR,Terna Sahakari Sugar Mill,"Freight site name (fictional operator, real district)",,neutral,32,Fictional business; no real brand.
+MAP_SITE_DHARASHIV_MIDC,Dharashiv MIDC,"Freight site name (fictional operator, real district)",,neutral,32,Fictional business; no real brand.
+MAP_SITE_TULJAPUR_MANDI,Tuljapur Grain Mandi,"Freight site name (fictional operator, real district)",,neutral,32,Fictional business; no real brand.
+MAP_SITE_LATUR_DAL_MILL,Latur Dal Mill,"Freight site name (fictional operator, real district)",,neutral,32,Fictional business; no real brand.
+MAP_SITE_SOLAPUR_TEXTILE,Solapur Chaddar Mills,"Freight site name (fictional operator, real district)",,neutral,32,Fictional business; no real brand.
+MAP_SITE_LASALGAON_APMC,Lasalgaon Onion APMC,"Freight site name (fictional operator, real district)",,neutral,32,Fictional business; no real brand.
+MAP_SITE_CHAKAN_AUTO,Chakan Auto Components,"Freight site name (fictional operator, real district)",,neutral,32,Fictional business; no real brand.
+MAP_SITE_BUTIBORI_MIDC,Butibori MIDC,"Freight site name (fictional operator, real district)",,neutral,32,Fictional business; no real brand.
+MAP_SITE_CHANDRAPUR_COAL,Chandrapur Coal Siding,"Freight site name (fictional operator, real district)",,neutral,32,Fictional business; no real brand.
+MAP_SITE_WADI_CEMENT,Wadi Cement Works,"Freight site name (fictional operator, real district)",,neutral,32,Fictional business; no real brand.
+MAP_SITE_MORBI_CERAMICS,Morbi Tile Works,"Freight site name (fictional operator, real district)",,neutral,32,Fictional business; no real brand.
+MAP_SITE_ANKLESHWAR_CHEMICAL,Ankleshwar Chemicals,"Freight site name (fictional operator, real district)",,neutral,32,Fictional business; no real brand.
+MAP_SITE_BHIWANDI_WAREHOUSE,Bhiwandi Warehousing Park,"Freight site name (fictional operator, real district)",,neutral,32,Fictional business; no real brand.
+MAP_SITE_VASHI_APMC,Vashi APMC Market,"Freight site name (fictional operator, real district)",,neutral,32,Fictional business; no real brand.
+MAP_SITE_KOLHAPUR_FOUNDRY,Kolhapur Foundry Cluster,"Freight site name (fictional operator, real district)",,neutral,32,Fictional business; no real brand.
+MAP_SITE_JALGAON_COTTON,Jalgaon Cotton Ginning,"Freight site name (fictional operator, real district)",,neutral,32,Fictional business; no real brand.
+MAP_SITE_NASHIK_GRAPES,Nashik Grape Pack-house,"Freight site name (fictional operator, real district)",,neutral,32,Fictional business; no real brand.
+MAP_SITE_PANDHARPUR_JAGGERY,Pandharpur Gur Market,"Freight site name (fictional operator, real district)",,neutral,32,Fictional business; no real brand.
+MAP_SITE_BEED_COTTON,Beed Cotton Market,"Freight site name (fictional operator, real district)",,neutral,32,Fictional business; no real brand.
+MAP_SITE_HYDERABAD_PHARMA,Genome Valley Pharma,"Freight site name (fictional operator, real district)",,neutral,32,Fictional business; no real brand.
+MAP_POI_DHABA_01,Sahyadri Dhaba,Fictional roadside dhaba name,,neutral,28,Fictional business; keep as a proper name.
+MAP_POI_DHABA_02,Hotel Annapurna,Fictional roadside dhaba name,,neutral,28,Fictional business; keep as a proper name.
+MAP_POI_DHABA_03,Punjab Da Dhaba,Fictional roadside dhaba name,,neutral,28,Fictional business; keep as a proper name.
+MAP_POI_DHABA_04,Shree Ganesh Dhaba,Fictional roadside dhaba name,,neutral,28,Fictional business; keep as a proper name.
+MAP_POI_DHABA_05,Hotel Highway King,Fictional roadside dhaba name,,neutral,28,Fictional business; keep as a proper name.
+MAP_POI_DHABA_06,Jai Bhavani Dhaba,Fictional roadside dhaba name,,neutral,28,Fictional business; keep as a proper name.
+MAP_POI_DHABA_07,Sai Kripa Dhaba,Fictional roadside dhaba name,,neutral,28,Fictional business; keep as a proper name.
+MAP_POI_DHABA_08,Hotel Maratha Darbar,Fictional roadside dhaba name,,neutral,28,Fictional business; keep as a proper name.
+MAP_POI_DHABA_09,Royal Punjabi Dhaba,Fictional roadside dhaba name,,neutral,28,Fictional business; keep as a proper name.
+MAP_POI_DHABA_10,Hotel Pravas,Fictional roadside dhaba name,,neutral,28,Fictional business; keep as a proper name.
+MAP_POI_DHABA_11,Shivneri Dhaba,Fictional roadside dhaba name,,neutral,28,Fictional business; keep as a proper name.
+MAP_POI_DHABA_12,Hotel Kathiyawadi,Fictional roadside dhaba name,,neutral,28,Fictional business; keep as a proper name.
+MAP_POI_DHABA_13,Hotel Swagat,Fictional roadside dhaba name,,neutral,28,Fictional business; keep as a proper name.
+MAP_POI_DHABA_14,Gurukripa Dhaba,Fictional roadside dhaba name,,neutral,28,Fictional business; keep as a proper name.
+MAP_POI_DHABA_15,Hotel Krishna,Fictional roadside dhaba name,,neutral,28,Fictional business; keep as a proper name.
+MAP_POI_DHABA_16,Balaji Dhaba,Fictional roadside dhaba name,,neutral,28,Fictional business; keep as a proper name.
+MAP_POI_FUEL_BHARATJYOT,BharatJyot Fuels,Fictional fuel station brand,,neutral,28,Fictional brand; never a real oil company.
+MAP_POI_FUEL_SURYA,Surya Petroleum,Fictional fuel station brand,,neutral,28,Fictional brand; never a real oil company.
+MAP_POI_FUEL_NARMADA,Narmada Fuels,Fictional fuel station brand,,neutral,28,Fictional brand; never a real oil company.
+MAP_PIN_DEALER,Truck dealer,Map pin type in tooltip,,neutral,20,
+MAP_PIN_WEIGHBRIDGE,Weighbridge,Map pin type in tooltip,,neutral,20,
+MAP_PIN_REST,Rest stop,Map pin type in tooltip,,neutral,20,
+MAP_PIN_FREIGHT,Freight site,Map pin type in tooltip,,neutral,20,
+MAP_PIN_TRANSPORT_NAGAR,Transport nagar,Map pin type in tooltip,,neutral,20,
+MAP_CORRIDOR_C1,Mumbai – Pune,Corridor (route) name on world map and route panel,,neutral,36,City names follow their MAP_CITY_* translations.
+MAP_CORRIDOR_C1B,Old Khandala Ghat Road,Corridor (route) name on world map and route panel,,neutral,36,City names follow their MAP_CITY_* translations.
+MAP_CORRIDOR_C2,Pune – Solapur,Corridor (route) name on world map and route panel,,neutral,36,City names follow their MAP_CITY_* translations.
+MAP_CORRIDOR_C3,Solapur – Hyderabad,Corridor (route) name on world map and route panel,,neutral,36,City names follow their MAP_CITY_* translations.
+MAP_CORRIDOR_C4,Solapur – Dharashiv – Sambhajinagar,Corridor (route) name on world map and route panel,,neutral,36,City names follow their MAP_CITY_* translations.
+MAP_CORRIDOR_C5,Solapur – Vijayapura – Hubballi,Corridor (route) name on world map and route panel,,neutral,36,City names follow their MAP_CITY_* translations.
+MAP_CORRIDOR_C6,Pune – Kolhapur – Hubballi,Corridor (route) name on world map and route panel,,neutral,36,City names follow their MAP_CITY_* translations.
+MAP_CORRIDOR_C7,Thane – Nashik,Corridor (route) name on world map and route panel,,neutral,36,City names follow their MAP_CITY_* translations.
+MAP_CORRIDOR_C8,Mumbai – Nagpur,Corridor (route) name on world map and route panel,,neutral,36,City names follow their MAP_CITY_* translations.
+MAP_CORRIDOR_C8S,Samruddhi link roads,Corridor (route) name on world map and route panel,,neutral,36,City names follow their MAP_CITY_* translations.
+MAP_CORRIDOR_C9,Jam – Chandrapur,Corridor (route) name on world map and route panel,,neutral,36,City names follow their MAP_CITY_* translations.
+MAP_CORRIDOR_C10,Surat – Dhule – Nagpur,Corridor (route) name on world map and route panel,,neutral,36,City names follow their MAP_CITY_* translations.
+MAP_CORRIDOR_C11,Mumbai – Ahmedabad,Corridor (route) name on world map and route panel,,neutral,36,City names follow their MAP_CITY_* translations.
+MAP_CORRIDOR_C12,Ahmedabad – Kutch ports,Corridor (route) name on world map and route panel,,neutral,36,City names follow their MAP_CITY_* translations.
+MAP_CORRIDOR_C12K,Gandhidham – Kandla,Corridor (route) name on world map and route panel,,neutral,36,City names follow their MAP_CITY_* translations.
+MAP_CORRIDOR_C13,Nagpur – Hyderabad,Corridor (route) name on world map and route panel,,neutral,36,City names follow their MAP_CITY_* translations.
+MAP_CORRIDOR_C14,Kolhapur – Ratnagiri,Corridor (route) name on world map and route panel,,neutral,36,City names follow their MAP_CITY_* translations.
+MAP_CORRIDOR_C15,Pune – Ahilyanagar – Sambhajinagar,Corridor (route) name on world map and route panel,,neutral,36,City names follow their MAP_CITY_* translations.
+MAP_CORRIDOR_C16,Solapur – Kalaburagi,Corridor (route) name on world map and route panel,,neutral,36,City names follow their MAP_CITY_* translations.
+MAP_CORRIDOR_C17,Konkan Coast Road,Corridor (route) name on world map and route panel,,neutral,36,City names follow their MAP_CITY_* translations.
+MAP_CORRIDOR_C18,Dhule – Sambhajinagar,Corridor (route) name on world map and route panel,,neutral,36,City names follow their MAP_CITY_* translations.
+MAP_CORRIDOR_C19,Tuljapur – Latur,Corridor (route) name on world map and route panel,,neutral,36,City names follow their MAP_CITY_* translations.
+MAP_CORRIDOR_M1,Mumbai city roads,Corridor (route) name on world map and route panel,,neutral,36,City names follow their MAP_CITY_* translations.
+MAP_CORRIDOR_S1,Dharashiv – Latur,Corridor (route) name on world map and route panel,,neutral,36,City names follow their MAP_CITY_* translations.
+MAP_CORRIDOR_S2,Solapur – Pandharpur,Corridor (route) name on world map and route panel,,neutral,36,City names follow their MAP_CITY_* translations.
+MAP_CORRIDOR_S3,Tuljapur – Kalaburagi,Corridor (route) name on world map and route panel,,neutral,36,City names follow their MAP_CITY_* translations.
+MAP_CORRIDOR_Y1,Map-edge links,Corridor (route) name on world map and route panel,,neutral,36,City names follow their MAP_CITY_* translations.
 RPG_ATTR_ENDURANCE,Endurance,Driver attribute: resistance to fatigue,,neutral,16,
 RPG_ATTRIBUTE_DECREASE,−,Remove one pending attribute point (button),,neutral,2,
 RPG_ATTRIBUTE_INCREASE,+,Add one attribute point (button),,neutral,2,
@@ -215,6 +424,7 @@ SET_ACTION_CAMERA_NEXT,Change camera,Input action name in key rebinding,,neutral
 SET_ACTION_RESET_VEHICLE,Reset truck,Input action name in key rebinding,,neutral,20,
 SET_ACTION_TOGGLE_PERF_HUD,Performance overlay,Input action name in key rebinding,,neutral,20,
 SET_ACTION_PAUSE_MENU,Pause / menu,Input action name in key rebinding,,neutral,20,
+SET_ACTION_OPEN_MAP,World map,Input action name in key rebinding,,neutral,20,
 SET_KEY_BINDING_VALUE,{key},Bound key name (engine-provided key label),,neutral,,
 SET_KEY_PRESS_PROMPT,Press a key…,Shown while waiting for a new binding (Esc cancels),,neutral,20,
 SET_KEY_RESET_DEFAULTS,Reset to defaults,Restores default key bindings,,neutral,24,
@@ -279,3 +489,37 @@ UI_DEV_TOAST_DROPDOWN,Selected {id},Gallery feedback toast (developer),,neutral,
 UI_DEV_TOAST_FILTER,Filters changed,Gallery feedback toast (developer),,neutral,40,
 UI_DEV_TOAST_SEARCH,Search: {query},Gallery feedback toast (developer),,neutral,40,
 UI_DEV_TOAST_EMPTY_ACTION,Empty-state action,Gallery feedback toast (developer),,neutral,40,
+HUD_WORLD_TIME,Time,Open-world HUD row: game day and clock,,neutral,12,
+HUD_WORLD_SEASON,Season,Open-world HUD row,,neutral,12,
+HUD_WORLD_WEATHER,Weather,Open-world HUD row,,neutral,12,
+HUD_WORLD_ROAD,Road,Open-world HUD row: road the truck is on,,neutral,12,
+HUD_WORLD_NEAR,Near,Open-world HUD row: nearest named place,,neutral,12,
+HUD_WORLD_ROUTE,Route,Open-world HUD row: active route,,neutral,12,
+HUD_WORLD_TRAFFIC,Traffic,Open-world HUD row: simulated vehicles around the player,,neutral,12,
+HUD_WORLD_TRAFFIC_COUNT,{count} vehicles,Traffic row value,,neutral,16,
+HUD_WORLD_OFF_ROAD,Off road,Road row value when not on a road,,neutral,20,
+HUD_WORLD_NOWHERE,Open country,Near row value when no place is close,,neutral,20,
+HUD_WORLD_NO_ROUTE,No route — press M for the map,Route row value when no route is set,,neutral,32,
+HUD_WORLD_ROUTE_REMAINING,{place} · {km} km,Route row value: destination and remaining real-world km,,neutral,32,Keep {place} and {km}
+HUD_WORLD_HINT,W/S drive · A/D steer · Q/E gears · M map · C camera · R back on road · F3 stats · Esc menu,Open-world control hint; key letters follow default bindings,,neutral,110,
+HUD_WORLD_ROUTE_ARRIVED,You have reached {place}.,Notification when the active route destination is reached,,friendly,48,
+HUD_WORLD_ROUTE_SET,Route set to {place}: {km} km.,Notification after confirming a route on the map,,neutral,48,
+HUD_SEASON_WINTER,Winter,Season name (Nov–Feb),,neutral,16,
+HUD_SEASON_SUMMER,Summer,Season name (Mar–May),,neutral,16,
+HUD_SEASON_MONSOON,Monsoon,Season name (Jun–Sep),,neutral,16,
+HUD_SEASON_POST_MONSOON,Post-monsoon,Season name (Oct),,neutral,16,
+HUD_WEATHER_CLEAR,Clear,Weather condition,,neutral,16,
+HUD_WEATHER_HAZE,Haze,Weather condition,,neutral,16,
+HUD_WEATHER_CLOUDY,Cloudy,Weather condition,,neutral,16,
+HUD_WEATHER_RAIN,Rain,Weather condition,,neutral,16,
+HUD_WEATHER_HEAVY_RAIN,Heavy rain,Weather condition,,neutral,16,
+HUD_WEATHER_FOG,Fog,Weather condition,,neutral,16,
+UI_WORLD_LOADING_PCT,Building the road ahead… {pct}%,Loading panel while the first world tiles stream in,,neutral,40,
+UI_WORLD_LOADING,Building the road ahead…,Loading panel caption (scene default),,neutral,40,
+UI_DEV_VERIFICATION_AREA,Verification area,Developer entry: Stage 1 physics test track,,neutral,24,
+MAP_WORLD_TITLE,Road map,World map overlay title,,neutral,24,
+MAP_WORLD_HINT,"Select a city to plan a route. Drag to pan, scroll to zoom.",World map hint,,neutral,80,
+MAP_WORLD_CLOSE,Close map,World map close button,,neutral,18,
+MAP_WORLD_CLEAR_ROUTE,Clear route,World map button,,neutral,18,
+MAP_WORLD_YOU_ARE_HERE,You are here,Player marker tooltip,,neutral,20,
+MAP_WORLD_NO_ROUTE_FOUND,No road route to {place}.,Notification when routing fails,,neutral,40,

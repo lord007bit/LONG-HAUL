@@ -1,0 +1,207 @@
+class_name TrafficSystem
+extends Node3D
+## Draws and collides the TrafficSim agents in the open world.
+##  * The simulation runs at a fixed STEP_HZ; transforms are interpolated
+##    between the last two steps for rendering.
+##  * One MultiMesh per vehicle class (traffic kit GLBs); the body paint
+##    surface takes the per-instance colour (M_paint_body tint).
+##  * The nearest MAX_PHYSICAL agents get kinematic AnimatableBody3D boxes
+##    so the player's truck can hit them (performance budget: <= 200
+##    kinematic agents, <= 24 physical).
+## Positions are converted to scene space with the streamer's floating
+## origin, so traffic needs no special handling on re-base.
+
+const STEP_HZ: float = 20.0
+const MAX_PHYSICAL: int = 24
+const PHYSICAL_RADIUS: float = 140.0
+## A free physics body is only bound to an agent at least this far from the
+## player, and a bound body that would move further than TELEPORT_DIST in
+## one frame is re-inserted instead of swept.
+const NEW_BODY_MIN_DIST: float = 14.0
+const TELEPORT_DIST: float = 6.0
+const VIS_RANGE: float = 1100.0
+const CLASS_MESH: Array[StringName] = [&"two_wheeler", &"car", &"auto", &"bus", &"truck", &"tractor", &"two_wheeler"]
+## Cycles reuse the two-wheeler mesh, scaled down (no dedicated kit yet).
+const CLASS_SCALE: Array[float] = [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 0.8]
+
+var sim: TrafficSim
+var streamer: WorldStreamer
+var kit: WorldKit
+var last_step_usec: int = 0
+var _acc: float = 0.0
+var _prev: Dictionary = {}  # agent id -> Transform3D (game space)
+var _curr: Dictionary = {}
+var _mmis: Array[MultiMeshInstance3D] = []
+var _bodies: Array[AnimatableBody3D] = []
+var _body_agent: PackedInt32Array = []
+var _body_cls: PackedInt32Array = []
+
+
+func setup(p_sim: TrafficSim, p_streamer: WorldStreamer, p_kit: WorldKit) -> void:
+	sim = p_sim
+	streamer = p_streamer
+	kit = p_kit
+	name = "Traffic"
+	for c: int in TrafficMacro.CLASSES.size():
+		var mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
+		mmi.name = "Traffic_" + String(TrafficMacro.CLASSES[c])
+		var mm: MultiMesh = MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = true
+		mm.mesh = _tinted_mesh(kit.meshes.get(CLASS_MESH[c], null))
+		mm.instance_count = TrafficSim.MAX_AGENTS
+		mm.visible_instance_count = 0
+		mmi.multimesh = mm
+		mmi.visibility_range_end = VIS_RANGE
+		add_child(mmi)
+		_mmis.append(mmi)
+	for i: int in MAX_PHYSICAL:
+		var b: AnimatableBody3D = AnimatableBody3D.new()
+		b.name = "TrafficBody%d" % i
+		b.sync_to_physics = false
+		var cs: CollisionShape3D = CollisionShape3D.new()
+		cs.shape = BoxShape3D.new()
+		b.add_child(cs)
+		b.process_mode = Node.PROCESS_MODE_DISABLED
+		b.visible = false
+		add_child(b)
+		_bodies.append(b)
+		_body_agent.append(-1)
+		_body_cls.append(-1)
+
+
+## The kit meshes' body paint takes the MultiMesh instance colour.
+static func _tinted_mesh(src: Mesh) -> Mesh:
+	if src == null:
+		return BoxMesh.new()
+	var m: Mesh = src.duplicate() as Mesh
+	for i: int in m.get_surface_count():
+		var mat: Material = m.surface_get_material(i)
+		if mat is StandardMaterial3D and String(mat.resource_name).contains("paint_body"):
+			var t: StandardMaterial3D = (mat as StandardMaterial3D).duplicate() as StandardMaterial3D
+			t.vertex_color_use_as_albedo = true
+			t.albedo_color = Color.WHITE
+			(m as ArrayMesh).surface_set_material(i, t)
+	return m
+
+
+func advance(delta: float, player_game_pos: Vector3, player_forward: Vector3, player_speed: float) -> void:
+	_acc += minf(delta, 0.25)
+	var h: float = 1.0 / STEP_HZ
+	if _acc >= h:
+		var t0: int = Time.get_ticks_usec()
+		sim.focus = Vector2(player_game_pos.x, player_game_pos.z)
+		sim.set_player(player_game_pos, player_forward, player_speed)
+		while _acc >= h:
+			_acc -= h
+			sim.step(h)
+		_prev = _curr
+		_curr = {}
+		for a: TrafficAgent in sim.agents:
+			_curr[a.id] = a.game_transform(sim.network.segments[a.seg])
+		last_step_usec = Time.get_ticks_usec() - t0
+	_draw(_acc / h, player_game_pos)
+
+
+func _draw(alpha: float, player_game_pos: Vector3) -> void:
+	var counts: PackedInt32Array = []
+	counts.resize(_mmis.size())
+	var near: Array = []  # [dist, agent id, cls, Transform3D]
+	var off: Vector3 = streamer.origin_offset
+	for a: TrafficAgent in sim.agents:
+		if not _curr.has(a.id):
+			continue
+		var cur: Transform3D = _curr[a.id]
+		var xf: Transform3D = cur
+		if _prev.has(a.id):
+			var pv: Transform3D = _prev[a.id]
+			if pv.origin.distance_to(cur.origin) < 15.0:
+				xf = pv.interpolate_with(cur, clampf(alpha, 0.0, 1.0))
+		xf.origin -= off
+		var sc: float = CLASS_SCALE[a.cls]
+		var draw_xf: Transform3D = xf.scaled_local(Vector3(sc, sc, sc)) if sc != 1.0 else xf
+		var mm: MultiMesh = _mmis[a.cls].multimesh
+		var i: int = counts[a.cls]
+		if i < mm.instance_count:
+			mm.set_instance_transform(i, draw_xf)
+			mm.set_instance_color(i, a.color)
+			counts[a.cls] = i + 1
+		var d: float = (xf.origin + off).distance_to(player_game_pos)
+		if d < PHYSICAL_RADIUS:
+			near.append([d, a, xf])
+	for c: int in _mmis.size():
+		_mmis[c].multimesh.visible_instance_count = counts[c]
+	near.sort_custom(func(m: Array, n: Array) -> bool: return float(m[0]) < float(n[0]))
+	var by_id: Dictionary = {}
+	var cands: Array = []
+	for e: Array in near:
+		var ag: TrafficAgent = e[1]
+		by_id[ag.id] = e
+		cands.append([ag.id, float(e[0])])
+	_body_agent = plan_assignment(_body_agent, cands, NEW_BODY_MIN_DIST)
+	for i: int in _bodies.size():
+		var b: AnimatableBody3D = _bodies[i]
+		var id: int = _body_agent[i]
+		if id < 0:
+			b.process_mode = Node.PROCESS_MODE_DISABLED
+			continue
+		var e2: Array = by_id[id]
+		var a2: TrafficAgent = e2[1]
+		var xf2: Transform3D = e2[2]
+		var enabled: bool = b.process_mode != Node.PROCESS_MODE_DISABLED
+		if enabled and b.global_position.distance_to(xf2.origin) < TELEPORT_DIST and _body_cls[i] == a2.cls:
+			b.global_transform = xf2  # same agent: a short kinematic move
+			continue
+		# New binding (or a jump): move it while it is out of the physics
+		# space, so Jolt never sees a kinematic body cross the map in one
+		# step (that launched the player's truck at 888 km/h in the probe).
+		b.process_mode = Node.PROCESS_MODE_DISABLED
+		var box: BoxShape3D = (b.get_child(0) as CollisionShape3D).shape as BoxShape3D
+		var hgt: float = 1.4 if a2.width() < 1.0 else (3.0 if a2.length() > 7.0 else 1.6)
+		box.size = Vector3(a2.width(), hgt, a2.length())
+		(b.get_child(0) as CollisionShape3D).position = Vector3(0, hgt * 0.5 + 0.1, 0)
+		b.global_transform = xf2
+		_body_cls[i] = a2.cls
+		b.process_mode = Node.PROCESS_MODE_INHERIT
+
+
+## Stable agent -> physics-body binding. `prev` holds the agent id per body
+## (-1 = free); `cands` is [[agent id, distance to player]] sorted by
+## distance. A body keeps its agent while that agent is still a candidate;
+## free bodies take the nearest unbound candidates, but never one closer than
+## `min_new_dist` to the player (a box must not appear inside the truck).
+static func plan_assignment(prev: PackedInt32Array, cands: Array, min_new_dist: float) -> PackedInt32Array:
+	var out: PackedInt32Array = prev.duplicate()
+	var live: Dictionary = {}
+	for c: Array in cands:
+		live[int(c[0])] = true
+	var bound: Dictionary = {}
+	for i: int in out.size():
+		if out[i] >= 0 and live.has(out[i]):
+			bound[out[i]] = true
+		else:
+			out[i] = -1
+	var slot: int = 0
+	for c2: Array in cands:
+		var id: int = int(c2[0])
+		if bound.has(id) or float(c2[1]) < min_new_dist:
+			continue
+		while slot < out.size() and out[slot] >= 0:
+			slot += 1
+		if slot >= out.size():
+			break
+		out[slot] = id
+		bound[id] = true
+	return out
+
+
+func agent_count() -> int:
+	return sim.agents.size()
+
+
+func physical_count() -> int:
+	var n: int = 0
+	for b: AnimatableBody3D in _bodies:
+		if b.process_mode != Node.PROCESS_MODE_DISABLED:
+			n += 1
+	return n

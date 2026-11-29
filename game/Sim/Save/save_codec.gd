@@ -11,6 +11,20 @@ const CURRENT_VERSION: int = SimWorld.SAVE_VERSION
 var _migrations: Dictionary = {}
 
 
+func _init() -> void:
+	register_migration(1, migrate_v1_to_v2)
+
+
+## v1 -> v2 (Stage 2): adds regional weather and macro traffic state.
+static func migrate_v1_to_v2(p: Dictionary) -> Dictionary:
+	var out: Dictionary = p.duplicate(true)
+	if not out.has("weather"):
+		out["weather"] = WeatherState.new().serialize()
+	if not out.has("traffic"):
+		out["traffic"] = {"congestion": [1000, 1000, 1000, 1000, 1000, 1000]}
+	return out
+
+
 func register_migration(from_version: int, migration: Callable) -> void:
 	_migrations[from_version] = migration
 

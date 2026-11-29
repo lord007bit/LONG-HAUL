@@ -17,6 +17,7 @@ const ACTIONS: Dictionary = {
 	&"reset_vehicle": {"key": KEY_R, "joy_button": JOY_BUTTON_BACK},
 	&"toggle_perf_hud": {"key": KEY_F3},
 	&"pause_menu": {"key": KEY_ESCAPE, "joy_button": JOY_BUTTON_START},
+	&"open_map": {"key": KEY_M, "joy_button": JOY_BUTTON_X},
 }
 
 
