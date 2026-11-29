@@ -32,6 +32,45 @@ static func bicycle_angle_for_circle(outer_radius: float, wheelbase: float, trac
 	return atan(wheelbase / maxf(r_c, 0.1))
 
 
+## Low-speed turn of a multi-axle rigid with tyre scrub (linear cornering
+## stiffness, no lateral acceleration). `x` = axle positions behind the
+## first axle, `c` = cornering-stiffness weights (0 = lifted), `k` = steer
+## ratio of each axle to the first (0 = unsteered). With the slip at axle i
+## alpha_i = k_i*delta - (x0 - x_i)/R, force and moment balance give the
+## longitudinal position x0 of the turn centre and the equivalent wheelbase
+## L_eq = delta*R. Single rear axle: x0 = L_eq = wheelbase. A spread tandem
+## scrubs: L_eq > x0 > centroid, so the truck needs more lock than the
+## bicycle model for the same circle. Returns Vector2(x0, L_eq).
+static func scrub_turn_geometry(x: PackedFloat32Array, c: PackedFloat32Array, k: PackedFloat32Array) -> Vector2:
+	var sc: float = 0.0
+	var scx: float = 0.0
+	var scx2: float = 0.0
+	var sck: float = 0.0
+	var sckx: float = 0.0
+	for i: int in x.size():
+		sc += c[i]
+		scx += c[i] * x[i]
+		scx2 += c[i] * x[i] * x[i]
+		sck += c[i] * k[i]
+		sckx += c[i] * k[i] * x[i]
+	var den: float = sckx - sck * scx / sc
+	if sc <= 0.0 or absf(den) < 1e-9:
+		return Vector2.ZERO
+	var l_eq: float = (scx * scx / sc - scx2) / den
+	var x0: float = (l_eq * sck + scx) / sc
+	return Vector2(x0, l_eq)
+
+
+## Steer angle of the first axle that puts its outer wheel on a circle of
+## radius `outer_radius` for the turn geometry from scrub_turn_geometry().
+static func scrub_angle_for_circle(outer_radius: float, geom: Vector2, track: float) -> float:
+	var under: float = outer_radius * outer_radius - geom.x * geom.x
+	if under <= 0.0:
+		return deg_to_rad(45.0)
+	var r_c: float = sqrt(under) - track * 0.5
+	return atan(geom.y / maxf(r_c, 0.1))
+
+
 ## Kerb-to-kerb turning circle diameter (outer front wheel path) for a
 ## bicycle angle; inverse of bicycle_angle_for_circle.
 static func turning_circle_for_angle(delta: float, wheelbase: float, track: float) -> float:

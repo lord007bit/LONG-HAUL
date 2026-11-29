@@ -156,7 +156,7 @@ func step_coolant(engine_power_w: float, rated_power_w: float, ambient_c: float,
 	if failures.has(&"cooling"):
 		cap *= 0.55
 	var heat: float = clampf(engine_power_w / maxf(rated_power_w, 1.0), 0.0, 1.2)
-	var eq: float = ambient_c + 18.0 + 55.0 * heat / maxf(cap, 0.1)
+	var eq: float = ambient_c + 18.0 + 40.0 * heat / maxf(cap, 0.1)
 	eq = maxf(eq, COOLANT_NOMINAL_C) if eq > COOLANT_NOMINAL_C - 5.0 else eq
 	coolant_c = lerpf(coolant_c, eq, 1.0 - exp(-dt / 240.0))
 	if coolant_c <= COOLANT_DERATE_C:

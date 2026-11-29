@@ -32,6 +32,9 @@ const KINGPIN_PITCH_LIMIT_RAD: float = 0.21  # ±12°
 const KINGPIN_ROLL_LIMIT_RAD: float = 0.05   # ±3°
 const KINGPIN_YAW_LIMIT_RAD: float = 1.48    # ±85° (cab contact)
 const IMPACT_G: float = 0.6
+const ASR_SLIP: float = 0.12
+const ASR_MIN: float = 0.15
+const ABS_RETARDER_SLIP: float = 0.15
 
 var spec: TruckSpec
 var controls: TruckControls = TruckControls.new()
@@ -53,6 +56,9 @@ var surface_default: StringName = &"asphalt_dry"
 var ambient_c: float = 30.0
 var wind_ms: Vector3 = Vector3.ZERO
 var speed_limit_kmh: float = 0.0             # speed limiter upgrade (0 = none)
+## Steering-wheel input (or a scripted driver): `controls.steer` maps
+## straight to the lock fraction, without the keyboard/gamepad speed filter.
+var analog_steer: bool = false
 var paint: Color = Color("c4623a")
 var wear_input: VehicleCondition.WearInput = VehicleCondition.WearInput.new()
 var _joint: Generic6DOFJoint3D = null
@@ -289,7 +295,8 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 	_body_accel = basis.inverse() * a_world
 	# Steering: rate-limited, speed-sensitive for digital input.
 	var max_steer: float = spec.max_steer_rad()
-	var target: float = SteeringModel.speed_limited_target(controls.steer, max_steer, fwd_speed)
+	var target: float = clampf(controls.steer, -1.0, 1.0) * max_steer if analog_steer \
+		else SteeringModel.speed_limited_target(controls.steer, max_steer, fwd_speed)
 	steer_angle = move_toward(steer_angle, target, max_steer / STEER_LOCK_TIME_S * dt)
 	# 1) Contacts + suspension.
 	var exclude: Array[RID] = [get_rid()]
@@ -308,15 +315,23 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 	var throttle: float = controls.throttle
 	if speed_limit_kmh > 0.0 and fwd_speed * 3.6 > speed_limit_kmh:
 		throttle = 0.0
+	if spec.has_abs:
+		throttle *= _asr_factor()
 	var sub_dt: float = dt / SUBSTEPS
 	var n_driven: int = maxi(rig.driven_count(), 1)
+	var ground_omega: float = fwd_speed / spec.wheel_radius_m
 	for _s: int in SUBSTEPS:
 		var omega_d: float = rig.driven_omega()
-		var axle_t: float = powertrain.step(sub_dt, throttle, controls.clutch, controls.brake, omega_d, retarder)
+		var axle_t: float = powertrain.step(sub_dt, throttle, controls.clutch, controls.brake, omega_d, retarder, ground_omega)
 		var ret_t: float = powertrain.retarder_wheel_torque(retarder, omega_d, throttle, sub_dt)
+		if spec.has_abs and _abs_retarder_cut():
+			ret_t = 0.0      # ABS controls endurance braking (ECE R13 Annex 13)
 		var per_wheel: float = (axle_t - signf(omega_d) * ret_t) / float(n_driven)
+		var extra: float = powertrain.reflected_inertia() / float(n_driven)
 		for w: WheelRig.Wheel in rig.wheels:
-			w.drive_t = per_wheel if (w.driven and not w.lifted) else 0.0
+			var on: bool = w.driven and not w.lifted
+			w.drive_t = per_wheel if on else 0.0
+			w.inertia_extra = extra if on else 0.0
 		rig.substep(sub_dt, _diff_groups[0], _diff_groups[1])
 	rig.apply_tyre_forces(state, SUBSTEPS, dt)
 	engine_rpm = powertrain.engine_rpm
@@ -334,6 +349,25 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 	last_script_usec = Time.get_ticks_usec() - t0
 
 
+## Anti-slip regulation (fitted with ABS): trims the throttle when a driven
+## wheel's slip ratio passes ASR_SLIP, down to ASR_MIN at ASR_SLIP + 0.15.
+func _asr_factor() -> float:
+	var worst: float = 0.0
+	for w: WheelRig.Wheel in rig.wheels:
+		if w.driven and w.contact and not w.lifted:
+			worst = maxf(worst, w.slip_ratio)
+	return clampf(1.0 - (worst - ASR_SLIP) / 0.15, ASR_MIN, 1.0)
+
+
+## True while a driven wheel is locking under braking: the ABS module then
+## switches the retarder/exhaust brake off so it cannot lock the drive axle.
+func _abs_retarder_cut() -> bool:
+	for w: WheelRig.Wheel in rig.wheels:
+		if w.driven and w.contact and not w.lifted and w.slip_ratio < -ABS_RETARDER_SLIP:
+			return true
+	return false
+
+
 func _deck_center() -> Vector3:
 	var front_z: float = spec.wheelbase_m * 0.5 + spec.front_overhang_m
 	var z: float = front_z - spec.cab_length_m - spec.body_length_m * 0.5
@@ -342,15 +376,19 @@ func _deck_center() -> Vector3:
 
 func _cargo_step(state: PhysicsDirectBodyState3D, dt: float) -> void:
 	var a: Vector3 = _body_accel
-	var accel: Vector3 = Vector3(a.x, a.y, a.z)
-	var f: Vector2 = cargo.step(accel, dt, ambient_c)
 	var basis: Basis = state.transform.basis
+	# Gravity in the body frame: a rolled or pitched deck tips the free
+	# surface, so the liquid feels -g_body as an in-plane acceleration.
+	var g_body: Vector3 = basis.inverse() * Vector3(0, -LongitudinalSim.G, 0)
+	var accel: Vector3 = Vector3(a.x - g_body.x, a.y, a.z - g_body.z)
+	var f: Vector2 = cargo.step(accel, dt, ambient_c)
 	var base: Vector3 = _deck_center() + Vector3(0, cargo.cog_above_deck(), 0)
 	if _slosh_mass > 0.0:
-		# The sloshing mass is not part of the rigid body: apply its weight at
-		# its displaced position and the wall force it exerts.
+		# The sloshing mass is not part of the rigid body. It presses on the
+		# tank floor (body -Y, at its displaced position) and on the walls
+		# (the pendulum spring/damper force).
 		var off: Vector3 = Vector3(cargo.slosh_x.x, 0, cargo.slosh_z.x)
-		state.apply_force(Vector3(0, -_slosh_mass * LongitudinalSim.G, 0), basis * (base + off))
+		state.apply_force(basis * Vector3(0, _slosh_mass * g_body.y, 0), basis * (base + off))
 		state.apply_force(basis * Vector3(f.x, 0, f.y), basis * base)
 	elif cargo.shift != Vector2.ZERO:
 		# A shifted block moves the cargo weight: equivalent moment pair.
@@ -472,6 +510,12 @@ func try_couple_nearest() -> bool:
 ## translation, free yaw (limited by cab contact), limited pitch and roll.
 ## Snaps the trailer so its kingpin sits on the plate (within tolerance).
 func couple(t: TrailerBody) -> void:
+	# A solo tractor may carry a virtual kingpin load (payload_kg) for
+	# tests and AI; coupled, the real trailer loads the fifth wheel.
+	if spec.payload_kg != 0.0:
+		spec.payload_kg = 0.0
+		_rebuild_static_loads()
+		_apply_mass()
 	var fw: Vector3 = fifth_wheel_global()
 	t.global_position += fw - t.kingpin_global()
 	trailer = t

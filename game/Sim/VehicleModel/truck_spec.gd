@@ -300,7 +300,22 @@ func static_stability_factor() -> float:
 func max_steer_rad() -> float:
 	if turning_circle_m <= 0.0:
 		return LEGACY_STEER_MAX_RAD
-	return SteeringModel.bicycle_angle_for_circle(turning_circle_m * 0.5, wheelbase_m, track_m)
+	return SteeringModel.scrub_angle_for_circle(turning_circle_m * 0.5, scrub_turn_geometry(), axles[0].track_m)
+
+
+## Turn-centre position and equivalent wheelbase (SteeringModel) with
+## cornering stiffness taken proportional to each axle's legal load (lift
+## axles down). Steered axles follow the rig's Ackermann linkage ratio.
+func scrub_turn_geometry() -> Vector2:
+	var x: PackedFloat32Array = PackedFloat32Array()
+	var c: PackedFloat32Array = PackedFloat32Array()
+	var k: PackedFloat32Array = PackedFloat32Array()
+	var wb: float = wheelbase_m
+	for a: AxleSpec in axles:
+		x.append(a.offset_m)
+		c.append(maxf(a.gvw_load_kg, 1.0))
+		k.append((wb - a.offset_m) / wb if a.steered and wb > 0.0 else 0.0)
+	return SteeringModel.scrub_turn_geometry(x, c, k)
 
 
 func duplicate_spec() -> TruckSpec:

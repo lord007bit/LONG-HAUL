@@ -36,6 +36,12 @@ var e_long: float = 0.97
 var b_lat: float = 8.0
 var c_lat: float = 1.3
 var e_lat: float = -1.0
+## Combined-slip weighting (G_yk, G_xa) shape factors (cal; Pacejka §4.3.2
+## typical truck-tyre range B 6-10, C ~1).
+const COMBINED_B_LAT: float = 8.0
+const COMBINED_B_LONG: float = 8.0
+const COMBINED_C: float = 1.0
+
 var mu_peak: float = 0.9
 var load_nominal_n: float = 25000.0
 var load_sensitivity: float = 0.08   # mu drop per +100% load over nominal
@@ -174,6 +180,13 @@ func forces(slip_ratio: float, slip_angle: float, load_n: float, surface: String
 	var d: float = effective_mu(load_n, surface) * load_n
 	var fx: float = d * magic(slip_ratio, b_long, c_long, e_long) * slide_blend(absf(slip_ratio), surface)
 	var fy: float = -d * magic(slip_angle, b_lat, c_lat, e_lat)
+	# Combined slip (Pacejka, Tire and Vehicle Dynamics §4.3.2 weighting
+	# functions): longitudinal slip erodes cornering force and slip angle
+	# erodes braking/traction force. A locked wheel keeps only ~12 % of its
+	# cornering force, which is what lets a locked drive axle jackknife a
+	# semi. Pure-slip forces are unchanged (G = 1 when the other slip is 0).
+	fy *= cos(COMBINED_C * atan(COMBINED_B_LAT * slip_ratio))
+	fx *= cos(COMBINED_C * atan(COMBINED_B_LONG * slip_angle))
 	var mag: float = sqrt(fx * fx + fy * fy)
 	if mag > d:
 		var k: float = d / mag

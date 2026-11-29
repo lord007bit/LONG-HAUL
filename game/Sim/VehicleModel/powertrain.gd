@@ -25,6 +25,8 @@ const CLUTCH_COOLING_W_PER_C: float = 30.0
 const FLOAT_SHIFT_RPM: float = 150.0
 const STARTER_TIME_S: float = 0.8
 const AMBIENT_C: float = 35.0
+const SHIFT_DWELL_S: float = 2.0
+const LUG_TORQUE_FRACTION: float = 0.9      # power map: downshift below this share of peak torque
 
 var spec: TruckSpec
 var engine_rpm: float = 0.0
@@ -50,6 +52,8 @@ var last_engine_torque: float = 0.0          # net crank torque incl. exhaust br
 var last_retarder_w: float = 0.0
 var last_clutch_slip_w: float = 0.0
 var _starter_t: float = 0.0
+var _shift_dwell: float = 0.0
+var _slip_dir: float = 0.0
 var _input_omega: float = 0.0
 
 
@@ -70,6 +74,17 @@ func gear() -> int:
 
 func is_shifting() -> bool:
 	return shift_timer > 0.0
+
+
+## Engine inertia reflected to the driven wheels (sum over all of them,
+## kg·m²) while the clutch is locked in gear; 0 otherwise. The wheel
+## integrator adds it to the driven wheel-ends so the engine's flywheel
+## resists wheelspin and is braked with the wheels.
+func reflected_inertia() -> float:
+	if not clutch_locked or gear() == 0:
+		return 0.0
+	var r: float = _total_ratio(gear())
+	return spec.engine.inertia_kgm2 * r * r
 
 
 func clutch_capacity_nm() -> float:
@@ -120,9 +135,12 @@ func toggle_engine() -> void:
 ## wheel-ends; negative = engine/exhaust braking). Retarder torque is not
 ## included (see retarder_wheel_torque).
 func step(dt: float, throttle_in: float, clutch_pedal: float, brake_pedal: float, driven_omega: float,
-		retarder: RetarderModel) -> float:
+		retarder: RetarderModel, ground_omega: float = NAN) -> float:
 	var eng: EngineModel = spec.engine
 	_input_omega = driven_omega
+	# The shift controller judges road speed (wheel-equivalent ground speed
+	# when the caller knows it), so wheelspin cannot trigger upshifts.
+	var shift_omega: float = driven_omega if is_nan(ground_omega) else ground_omega
 	if _starter_t > 0.0:
 		_starter_t -= dt
 		engine_rpm = lerpf(engine_rpm, eng.idle_rpm * 0.4, 0.2)
@@ -131,6 +149,7 @@ func step(dt: float, throttle_in: float, clutch_pedal: float, brake_pedal: float
 			engine_rpm = eng.idle_rpm
 	if shift_timer > 0.0:
 		shift_timer = maxf(shift_timer - dt, 0.0)
+	_shift_dwell = maxf(_shift_dwell - dt, 0.0)
 	var g: int = gear()
 	var ratio: float = _total_ratio(g)
 	var eff: float = spec.gearbox.efficiency
@@ -147,7 +166,10 @@ func step(dt: float, throttle_in: float, clutch_pedal: float, brake_pedal: float
 		else:
 			target_e = clampf((engine_rpm - eng.idle_rpm - 60.0) / 450.0, 0.0, 1.0)
 		if target_e > clutch_engagement:
-			clutch_engagement = minf(clutch_engagement + CLUTCH_ENGAGE_RATE * dt, target_e)
+			# Synchronised after a shift: the controller closes the clutch fast.
+			var synced: bool = absf(engine_rpm - in_rpm) < FLOAT_SHIFT_RPM and in_rpm > eng.idle_rpm
+			var rate: float = CLUTCH_ENGAGE_RATE * (4.0 if synced else 1.0)
+			clutch_engagement = minf(clutch_engagement + rate * dt, target_e)
 		else:
 			clutch_engagement = target_e
 	else:
@@ -159,6 +181,10 @@ func step(dt: float, throttle_in: float, clutch_pedal: float, brake_pedal: float
 	# Engine torque.
 	var running: bool = engine_running and fuel_l > 0.0
 	var thr: float = clampf(throttle_in, 0.0, 1.0) if running else 0.0
+	if running and clutch_auto and shift_timer > 0.0 and target_gear != 0:
+		# Automated shift: throttle cut, then rev-matched to the new gear.
+		var sync_rpm: float = absf(driven_omega * _total_ratio(target_gear)) * 60.0 / TAU
+		thr = clampf((sync_rpm - engine_rpm) / 150.0, 0.0, 1.0)
 	if running:
 		thr = maxf(thr, clampf((eng.idle_rpm - engine_rpm) / 120.0, 0.0, 1.0))   # idle governor
 		if engine_rpm >= eng.redline_rpm:
@@ -196,12 +222,18 @@ func step(dt: float, throttle_in: float, clutch_pedal: float, brake_pedal: float
 		t_clutch = cap * dir
 		var new_omega: float = omega_e + (t_crank - t_clutch) * dt / eng.inertia_kgm2
 		last_clutch_slip_w = absf(t_clutch * (omega_e - omega_in))
-		if dir == 0.0 or signf(new_omega - omega_in) != dir:
+		# Lock when the speeds meet: on the engine side this step, or on the
+		# wheel side during the last wheel update (the slip reversed).
+		var crossed: bool = _slip_dir != 0.0 and dir != _slip_dir
+		if dir == 0.0 or signf(new_omega - omega_in) != dir or crossed:
 			if absf(t_crank) <= cap:
 				clutch_locked = true
 				new_omega = omega_in
 				t_clutch = t_crank
 		omega_e = new_omega
+		_slip_dir = dir
+	if clutch_locked or cap <= 0.0:
+		_slip_dir = 0.0
 	clutch_slip_energy_j += last_clutch_slip_w * dt
 	clutch_temp_c += (last_clutch_slip_w - CLUTCH_COOLING_W_PER_C * (clutch_temp_c - AMBIENT_C)) * dt / CLUTCH_THERMAL_MASS_J_PER_C
 	engine_rpm = maxf(omega_e * 60.0 / TAU, 0.0)
@@ -230,7 +262,7 @@ func step(dt: float, throttle_in: float, clutch_pedal: float, brake_pedal: float
 	else:
 		fuel_flow_lps = 0.0
 	if auto_shift and clutch_auto:
-		_auto_shift(throttle_in, driven_omega)
+		_auto_shift(throttle_in, shift_omega)
 	var wheel_t: float = t_clutch * ratio
 	return wheel_t * eff if wheel_t * signf(ratio) > 0.0 else wheel_t / eff
 
@@ -261,17 +293,26 @@ func _auto_shift(throttle: float, driven_omega: float) -> void:
 	var up_at: float
 	var down_at: float
 	if (amt_mode == &"power" or throttle > 0.9) and clutch_locked:
-		# Power map: the gear with the most wheel torque at this speed (3 %
-		# hysteresis), i.e. the engine held near peak power.
-		var best: int = target_gear
-		var best_t: float = _wheel_torque_at(target_gear, driven_omega) * 1.03
-		for g: int in range(1, gb.gear_count() + 1):
-			var t: float = _wheel_torque_at(g, driven_omega)
-			if t > best_t:
-				best_t = t
-				best = g
-		if best != target_gear:
-			request_shift(0, 0.0, best)
+		# Power map: upshift where the next gear's wheel torque overtakes this
+		# one's (or at the rev limit); downshift only when lugging below the
+		# torque plateau. A dwell after each shift stops hunting on grades,
+		# where every shift costs road speed.
+		var redline_cut: float = eng.redline_rpm * 0.97
+		var forced: bool = speed_rpm > redline_cut or speed_rpm < eng.idle_rpm * 1.1
+		if _shift_dwell > 0.0 and not forced:
+			return
+		var now_t: float = _wheel_torque_at(target_gear, driven_omega)
+		if target_gear < gb.gear_count():
+			var up_t: float = _wheel_torque_at(target_gear + 1, driven_omega)
+			if up_t > 0.0 and (up_t >= now_t or speed_rpm > redline_cut):
+				if request_shift(1):
+					_shift_dwell = SHIFT_DWELL_S
+				return
+		if target_gear > 1 and speed_rpm < _lug_rpm():
+			var lower_rpm: float = absf(driven_omega * _total_ratio(target_gear - 1)) * 60.0 / TAU
+			if lower_rpm < eng.redline_rpm * 0.92:
+				if request_shift(-1):
+					_shift_dwell = SHIFT_DWELL_S
 		return
 	if amt_mode == &"power" or throttle > 0.9:
 		up_at = eng.idle_rpm + span * 0.92
@@ -287,6 +328,24 @@ func _auto_shift(throttle: float, driven_omega: float) -> void:
 		request_shift(-1)
 	elif target_gear > 1 and speed_rpm < eng.idle_rpm * 0.9 and throttle > 0.05:
 		request_shift(0, 0.0, 1)                     # stopped in a high gear: start in first
+
+
+## Engine speed (rising side of the curve) where full-load torque first
+## reaches LUG_TORQUE_FRACTION of its peak.
+func _lug_rpm() -> float:
+	var eng: EngineModel = spec.engine
+	var peak: float = 0.0
+	for t: float in eng.torque_points:
+		peak = maxf(peak, t)
+	var want: float = peak * LUG_TORQUE_FRACTION
+	for i: int in eng.rpm_points.size():
+		if eng.torque_points[i] >= want:
+			if i == 0:
+				return eng.rpm_points[0]
+			var t0: float = eng.torque_points[i - 1]
+			var t1: float = eng.torque_points[i]
+			return lerpf(eng.rpm_points[i - 1], eng.rpm_points[i], (want - t0) / maxf(t1 - t0, 1e-3))
+	return eng.idle_rpm
 
 
 ## Full-load wheel torque in gear `g` at this wheel speed (0 if the engine

@@ -13,6 +13,11 @@ const SUSPENSION_TRAVEL: float = 0.22
 const WHEEL_INERTIA_SINGLE: float = 10.0     # kg·m² (cal), scaled by tyre radius
 const WHEEL_INERTIA_DUAL: float = 18.0
 const SLIP_WORK_MIN_SPEED: float = 0.5
+const ABS_RELEASE_SLIP: float = 0.20     # slip ratio at which the modulator dumps
+const ABS_MIN_SPEED: float = 1.5         # m/s; below this ABS hands over (wheels may stop)
+const ABS_DUMP: float = 0.5
+const ABS_MIN_SCALE: float = 0.05
+const ABS_REAPPLY_PER_TICK: float = 0.06
 
 class Wheel:
 	extends RefCounted
@@ -32,6 +37,8 @@ class Wheel:
 	var brake: BrakeModel
 	var brake_torque_max: float = 0.0
 	var inertia: float = 18.0
+	var inertia_extra: float = 0.0
+	var abs_scale: float = 1.0               # ABS modulator pressure share (1 = full)           # driveline (engine) inertia share while the clutch is locked
 	var omega: float = 0.0
 	var compression: float = 0.0
 	var load: float = 0.0
@@ -197,7 +204,15 @@ func set_brakes(service: float, spring: float, handbrake: bool, torque_factor: f
 		var t: float = w.brake.max_torque_nm * clampf(f, 0.0, 1.0) * w.brake.fade_factor() * torque_factor
 		if has_abs and w.contact:
 			var peak_t: float = tyre.effective_mu(w.load, w.surface) * grip_factor * w.load * radius
-			t = minf(t, peak_t * TruckSpec.ABS_EFFICIENCY)
+			# Modulator: dump pressure while the wheel is locking, then build
+			# it back up (a 120 Hz approximation of a 5-10 Hz ABS cycle).
+			if w.slip_ratio < -ABS_RELEASE_SLIP and absf(w.v_long) > ABS_MIN_SPEED:
+				w.abs_scale = maxf(w.abs_scale * ABS_DUMP, ABS_MIN_SCALE)
+			else:
+				w.abs_scale = minf(w.abs_scale + ABS_REAPPLY_PER_TICK, 1.0)
+			t = minf(t, peak_t * TruckSpec.ABS_EFFICIENCY) * w.abs_scale
+		else:
+			w.abs_scale = 1.0
 		w.brake_t = t
 
 
@@ -212,7 +227,7 @@ func substep(sub_dt: float, wheel_groups: Array = [], axle_groups: Array = []) -
 			continue
 		var load: float = w.load * grip_factor
 		var r: TruckBody.WheelStep = TruckBody.wheel_substep(tyre, w.omega, w.v_long, w.v_lat, w.drive_t, w.brake_t,
-			load, w.surface, radius, w.inertia, sub_dt, w.angle_state)
+			load, w.surface, radius, w.inertia + w.inertia_extra, sub_dt, w.angle_state)
 		w.fx += r.fx
 		w.fy += r.fy
 		w.omega = r.omega
@@ -222,8 +237,9 @@ func substep(sub_dt: float, wheel_groups: Array = [], axle_groups: Array = []) -
 		var sum_i: float = 0.0
 		var sum_l: float = 0.0
 		for idx: int in g:
-			sum_i += wheels[idx].inertia
-			sum_l += wheels[idx].inertia * wheels[idx].omega
+			var wi: float = wheels[idx].inertia + wheels[idx].inertia_extra
+			sum_i += wi
+			sum_l += wi * wheels[idx].omega
 		if sum_i > 0.0:
 			for idx: int in g:
 				wheels[idx].omega = sum_l / sum_i
@@ -233,8 +249,8 @@ func substep(sub_dt: float, wheel_groups: Array = [], axle_groups: Array = []) -
 		for ai: int in g:
 			for side: int in 2:
 				var w: Wheel = wheels[ai * 2 + side]
-				sum_i += w.inertia
-				sum_l += w.inertia * w.omega
+				sum_i += w.inertia + w.inertia_extra
+				sum_l += (w.inertia + w.inertia_extra) * w.omega
 		if sum_i <= 0.0:
 			continue
 		var target: float = sum_l / sum_i
