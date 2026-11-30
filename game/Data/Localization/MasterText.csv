@@ -388,7 +388,7 @@ RPG_ACHIEVEMENT_LOCKED,Not yet unlocked,अभी नहीं मिली,Achi
 RPG_REP_TIER_BLACKLISTED,Blacklisted,ब्लैकलिस्ट,Reputation tier name,,neutral,20,,5033a5ed
 RPG_REP_TIER_DISTRUSTED,Distrusted,भरोसा नहीं,Reputation tier name,,neutral,20,,4ef372b5
 RPG_REP_TIER_NEUTRAL,Neutral,सामान्य,Reputation tier name,,neutral,20,,4bd29139
-RPG_REP_TIER_RELIABLE,Reliable,भरोसेमंद,Reputation tier name,,neutral,20,,72aee276
+RPG_REP_TIER_RELIABLE,Reliable,भरोसे लायक,Reputation tier name,,neutral,20,,72aee276
 RPG_REP_TIER_TRUSTED,Trusted,विश्वसनीय,Reputation tier name,,neutral,20,,99f7ed54
 RPG_REP_TIER_PREFERRED,Preferred partner,पसंदीदा साझेदार,Reputation tier name,,neutral,20,,a16640e1
 RPG_REP_CEMENT_INDUSTRY,Cement industry,सीमेंट उद्योग,Reputation faction name,,neutral,24,,a0435ecc
@@ -1432,7 +1432,7 @@ BIZ_TRAIT_FAMILY_HOME,Family first,परिवार पहले,Driver person
 BIZ_TRAIT_FAMILY_HOME_DESC,Happier on routes that end near home.,घर के पास ख़त्म होने वाले रास्तों पर ज़्यादा ख़ुश।,Driver trait tooltip,,neutral,80,,7e21012d
 BIZ_TRAIT_NIGHT_OWL,Night owl,रात का पंछी,Driver personality trait (HR screen),,neutral,24,,72e0c084
 BIZ_TRAIT_NIGHT_OWL_DESC,Drives well at night.,रात में अच्छा चलाता है।,Driver trait tooltip,,neutral,80,,89943db6
-BIZ_TRAIT_MENTOR,Mentor,उस्ताद,Driver personality trait (HR screen),,neutral,24,,d41a25e6
+BIZ_TRAIT_MENTOR,Mentor,मार्गदर्शक,Driver personality trait (HR screen),,neutral,24,,d41a25e6
 BIZ_TRAIT_MENTOR_DESC,Other drivers learn faster with him in the company.,कंपनी में इनके रहते दूसरे ड्राइवर जल्दी सीखते हैं।,Driver trait tooltip,,neutral,80,,f7f3293d
 BIZ_TRAIT_HOT_HEADED,Hot-headed,गरम मिज़ाज,Driver personality trait (HR screen),,neutral,24,,ad48b25d
 BIZ_TRAIT_HOT_HEADED_DESC,Morale swings hard; may quarrel at gates.,मनोबल तेज़ी से ऊपर-नीचे; गेट पर झगड़ सकता है।,Driver trait tooltip,,neutral,80,,2442c17b
@@ -1860,7 +1860,7 @@ DLG_CH02_KAVITA_C02,Stay with Patil Seth's brokers,पाटिल सेठ क
 DLG_CH02_KAVITA_006,Sensible. A load is waiting for you at Solapur transport nagar. My people will look after you.,समझदारी। सोलापुर ट्रांसपोर्ट नगर में तुम्हारे लिए एक लोड इंतज़ार कर रहा है। मेरे लोग तुम्हारा ध्यान रखेंगे।,Chapter 2 dialogue; speaker Patil Seth,char.patil,smooth,200,"Bhaskar Patil, Patil Roadlines, Solapur. Charming, pragmatic, cuts corners. 'Seth' = businessman (honorific). Original fiction; real places as settings, fictional companies. Keep the register plain and warm (story-characters section 6).",d353b2bb
 QST_CH2_USTAD_OBJ,Meet Ustad-ji at Sahyadri Dhaba,सह्याद्रि ढाबे पर उस्ताद जी से मिलें,Quest objective (journal),,neutral,70,,69cd239f
 MSG_CH2_KULWANT_CALL,A Sardarji is sitting at my dhaba asking for Datta's child. Says he will wait. Come when you are near Solapur. - Sunanda,"एक सरदारजी मेरे ढाबे पर बैठे दत्ता के बच्चे को पूछ रहे हैं। कहते हैं, इंतज़ार करेंगे। सोलापुर के पास हो तो आ जाना। - सुनंदा",Phone message from Sunanda-tai,char.sunanda,warm,220,"Owner of Sahyadri Dhaba on NH65. Motherly and sharp. 'Tai' = elder sister (respectful). Fictional messenger app; short, chatty. Original fiction; real places as settings, fictional companies. Keep the register plain and warm (story-characters section 6).",ea3ea42a
-QST_CH2_USTAD_TITLE,The Old Companion,पुराना साथी,Quest title,,neutral,40,,3320b53d
+QST_CH2_USTAD_TITLE,The Old Companion,बाबा का पुराना हमसफ़र,Quest title,,neutral,40,,3320b53d
 QST_CH2_USTAD_DESC,A stranger at Sunanda-tai's dhaba near Solapur is asking for Datta's child. Open the job board in Solapur.,सोलापुर के पास सुनंदा ताई के ढाबे पर एक अजनबी दत्ता के बच्चे को पूछ रहा है। सोलापुर में जॉब बोर्ड खोलें।,Quest summary (journal),,neutral,240,"Original fiction; real places as settings, fictional companies. Keep the register plain and warm (story-characters section 6).",1f622f57
 QST_CH2_PAPERS_OBJ,Register your company,अपनी कंपनी रजिस्टर करें,Quest objective (journal),,neutral,70,,20f29ced
 QST_CH2_PAPERS_TITLE,Papers,काग़ज़ात,Quest title,,neutral,40,,b85bba40

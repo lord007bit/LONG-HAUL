@@ -97,6 +97,16 @@ def check_hindi(where: str, key: str, d: dict, errors: list[str], warnings: list
                 if not (any(ch.isdigit() for ch in w) or w in HI_LATIN_ALLOW or SINGLE_KEY_RE.match(w))]
     if not DEVANAGARI_RE.search(visible) and en_words and key not in HI_SAME_KEYS:
         errors.append(f"{where}: {key}: Hindi has no Devanagari text")
+    max_len = d.get("_max_length", "")
+    if max_len.isdigit() and hi_clusters(visible) > int(max_len):
+        errors.append(f"{where}: {key}: Hindi {hi_clusters(visible)} visible clusters > _max_length {max_len}")
+
+
+def hi_clusters(text: str) -> int:
+    """Visible width units of Hindi text: characters minus combining marks
+    (matras, nukta, anusvara...), and a virama joins two consonants into one."""
+    import unicodedata
+    return sum(1 for c in text if unicodedata.category(c) not in ("Mn", "Mc")) - text.count("\u094d")
 
 
 # Hindi deliberately equal to the English: the brand name and the autonym in

@@ -50,7 +50,7 @@ AREAS = {
     "FIN": "Finance and ledger", "ERR": "Error messages", "FMT": "Number and time formats",
     "DLG": "Story dialogue", "MSG": "Phone messages", "QST": "Quests (journal)", "STORY": "Story journal",
     "STY": "Story screens", "EVT": "World events", "END": "Endings", "PHOTO": "Photo mode",
-    "SYSTEM": "System messages", "WORLD": "In-world text (signs, radio)",
+    "SYSTEM": "System messages", "WORLD": "In-world text (signs, radio)", "NAME": "People's names (drivers)",
 }
 
 
