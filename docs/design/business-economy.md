@@ -158,6 +158,11 @@ Rule of thumb for an owner-driver truck: fuel ≈ 50–60% of operating cost, dr
     - penalties for failed or cancelled deliveries;
     - selling a truck or depot to get out of debt.
   - **What needs real cash:** discretionary spending (trucks, upgrades, body changes, customisation, depots, hiring, training, story purchases). Servicing stays on the essential side on purpose: blocking it while in overdraft would cause breakdowns that cost more (a debt spiral).
+  - **Why these numbers (decided, Stage L start; the user delegated the call):** they are kept as shipped.
+    - *Limit 20 % of turnover:* the turnover method Indian banks use to size MSME working-capital limits (the Nayak Committee norm), so it reads as real to Indian players. Tied to turnover, the line grows with the company and cannot be farmed by a company that does not trade.
+    - *14 % interest, +4 % over the limit:* close to real MSME cash-credit rates. Dearer than a term loan, so the line is a cushion, not cheap money, and refinancing it into a working-capital loan is the sensible move (the game lets that loan always repay the line, even at the debt cap).
+    - *7 grace days:* long enough for one or two deliveries to pay a surprise bill back, short enough that a company cannot live on the line.
+    - *The slower campaign (59–116 real hours to an ending, was 61–128) is kept.* An owner deep in overdraft has to pay it down before growing, which is the lesson this system teaches. All three endings finish on every probe seed, nobody loses the last truck, and the longest run is under the 140 h acceptance cap. Easing it would mean cheap credit or free spending while in debt, and both undercut the business side of the game.
   - **Where the owner sees it:**
     - the header shows "Overdraft: drawn of limit" in place of cash;
     - the finance tab has an **Overdraft used** card;

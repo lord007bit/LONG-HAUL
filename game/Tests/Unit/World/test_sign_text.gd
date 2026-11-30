@@ -81,3 +81,37 @@ func test_label_renders_devanagari_text_unchanged() -> void:
 		var l: Label3D = _label(text)
 		assert_eq(l.text, text, "label keeps the Unicode string as authored")
 		assert_gt(l.font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, l.font_size).x, 0.0)
+
+
+## Stage L: a sign built in English reads Hindi as soon as the player switches
+## language (no tile rebuild), and back.
+func test_signs_follow_a_live_language_switch() -> void:
+	var board: Label3D = WorldTile.make_sign_label("", Vector3.ZERO, 64, 600.0,
+		func() -> String: return WorldTile.sign_text({"place_key": &"MAP_CITY_PUNE", "km": 12, "nh": "NH65"}))
+	var warn: Label3D = WorldTile.make_sign_label("", Vector3.ZERO, 40, 300.0, WorldTile.translator(&"WORLD_SIGN_GHAT_SECTION_AHEAD"))
+	add_child_autofree(board)
+	add_child_autofree(warn)
+	var en_board: String = board.text
+	var en_warn: String = warn.text
+	assert_true(en_board.contains("Pune") and en_board.contains("12"), en_board)
+	LocaleService.set_language("hi")
+	await wait_process_frames(1)
+	assert_true(board.text.contains(tr(&"MAP_CITY_PUNE")) and board.text.contains("12"), "board re-resolved: %s" % board.text)
+	assert_true(HindiCheck.has_devanagari(board.text) and HindiCheck.has_devanagari(warn.text), "%s / %s" % [board.text, warn.text])
+	LocaleService.set_language("en")
+	await wait_process_frames(1)
+	assert_eq(board.text, en_board)
+	assert_eq(warn.text, en_warn)
+
+
+func test_painted_driver_name_follows_the_language() -> void:
+	var v: TruckVisual = FleetLivery.build(&"signa_3523", &"container", Color("1e4f9a"), "Santosh Patil")
+	add_child_autofree(v)
+	var tag: Label3D = v.get_node(NodePath("NameTag_L"))
+	assert_eq(tag.text, "Santosh Patil")
+	LocaleService.set_language("hi")
+	await wait_process_frames(1)
+	assert_eq(tag.text, "संतोष पाटिल")
+	LocaleService.set_language("en")
+	await wait_process_frames(1)
+	assert_eq(tag.text, "Santosh Patil")

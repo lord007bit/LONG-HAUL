@@ -8,6 +8,10 @@ extends RefCounted
 const THEME_PATH: String = "res://UI/Theme/long_haul_theme.tres"
 const FONT_LATIN: String = "res://Assets/Fonts/NotoSans-Variable.ttf"
 const FONT_DEVANAGARI: String = "res://Assets/Fonts/NotoSansDevanagari-Variable.ttf"
+## Arrows (U+2190-21FF) subset of Noto Sans Math: "{from} → {to}" and before /
+## after values; neither Noto Sans nor Noto Sans Devanagari has them (Stage L
+## glyph coverage, test_locale_settings).
+const FONT_SYMBOLS: String = "res://Assets/Fonts/NotoSansMath-Arrows.ttf"
 
 const VARIATIONS: PackedStringArray = [
 	"PanelCard", "PanelInset", "PanelHud", "ButtonPrimary", "ButtonSecondary", "ButtonGhost", "ButtonDanger",
@@ -36,9 +40,12 @@ static func build_font() -> Font:
 		return ThemeDB.fallback_font
 	var fv: FontVariation = FontVariation.new()
 	fv.base_font = latin
-	if deva != null:
-		var fb: Array[Font] = [deva]
-		fv.fallbacks = fb
+	var fb: Array[Font] = []
+	for path: String in [FONT_DEVANAGARI, FONT_SYMBOLS]:
+		var f: FontFile = deva if path == FONT_DEVANAGARI else load(path)
+		if f != null:
+			fb.append(f)
+	fv.fallbacks = fb
 	return fv
 
 

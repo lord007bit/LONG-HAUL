@@ -12,8 +12,15 @@ const SOURCE_LOCALE: String = "en"
 const PSEUDO_LOCALE: String = "eo"
 const KEY_PATTERN: String = "^[A-Z][A-Z0-9]*(_[A-Z0-9]+)+$"
 
-## Locales with a complete, audited column. English only until Stage L.
-var available_languages: PackedStringArray = PackedStringArray(["en"])
+## Hindi (Stage L): Devanagari needs more room between lines than Latin
+## (matras above the headline, conjuncts below the baseline), so Label and
+## RichTextLabel line spacing grows by this many pixels while Hindi is active.
+const DEVANAGARI_EXTRA_LINE_SPACING: int = 3
+const LINE_SPACING_BASE: int = 3
+
+## Locales with a complete column (loc_lint enforces 100 % coverage, no stale
+## or broken Hindi). The order is the order in Settings > Language.
+var available_languages: PackedStringArray = PackedStringArray(["en", "hi"])
 var missing_keys: Dictionary = {}
 var _key_regex: RegEx = RegEx.new()
 var _pseudo: Translation = null
@@ -33,7 +40,8 @@ func is_key(value: String) -> bool:
 ## args values may be: int/String (inserted as-is), StringName (nested key),
 ## or a Dictionary {"money": paise} / {"money_compact": paise} / {"int": n} /
 ## {"decimal": x, "places": n} (fixed decimals; default 1) /
-## {"key": StringName, "args": {...}} (a nested key with its own arguments).
+## {"key": StringName, "args": {...}} (a nested key with its own arguments) /
+## {"person": "Santosh Patil"} (a stored Latin name, shown via person_name()).
 func text(key: StringName, args: Dictionary = {}) -> String:
 	var raw: String = TranslationServer.translate(key)
 	if raw == String(key):
@@ -69,7 +77,23 @@ func resolve_arg(v: Variant) -> String:
 				return String.num(float(d["decimal"]), int(d.get("places", 1))).pad_decimals(int(d.get("places", 1)))
 			if d.has("key"):
 				return text(StringName(d["key"]), d.get("args", {}))
+			if d.has("person"):
+				return person_name(String(d["person"]))
 	return str(v)
+
+
+## A person's stored (Latin) name in the current language: each space-separated
+## part is looked up as NAME_<PART> (generated-driver pools and story drivers;
+## loc_lint keeps the family complete). Parts without a row, such as a name the
+## player typed, are shown as written and are not reported as missing keys.
+func person_name(latin: String) -> String:
+	var parts: PackedStringArray = latin.split(" ", false)
+	for i: int in parts.size():
+		var key: StringName = StringName("NAME_" + parts[i].to_upper())
+		var shown: String = TranslationServer.translate(key)
+		if shown != String(key):
+			parts[i] = shown
+	return " ".join(parts)
 
 
 func money(paise: int, show_paise: bool = false) -> String:
@@ -93,8 +117,34 @@ func set_language(code: String) -> bool:
 	if not available_languages.has(code):
 		return false
 	TranslationServer.set_locale(code)
+	apply_script_metrics(code)
 	language_changed.emit(code)
 	return true
+
+
+## Line spacing for the script of `code` on the project theme (every screen
+## uses it; see localization-architecture section 8).
+## `theme` defaults to the project theme (long_haul_theme.tres, which main.tscn's
+## screen host also uses, so it is the same cached instance).
+func apply_script_metrics(code: String, theme: Theme = null) -> void:
+	if theme == null:
+		theme = ThemeDB.get_project_theme()
+	if theme == null:
+		return
+	var extra: int = DEVANAGARI_EXTRA_LINE_SPACING if code == "hi" else 0
+	theme.set_constant(&"line_spacing", &"Label", LINE_SPACING_BASE + extra)
+	theme.set_constant(&"line_separation", &"RichTextLabel", extra)
+
+
+## The language for a first launch: Hindi when the operating system's language
+## is Hindi, English otherwise.
+func default_language() -> String:
+	return default_language_for(OS.get_locale_language())
+
+
+## default_language() for a given OS language code ("hi", "mr", "en", "").
+func default_language_for(os_lang: String) -> String:
+	return os_lang if available_languages.has(os_lang) else SOURCE_LOCALE
 
 
 ## Builds the pseudo-locale in memory from the English translation, protecting
@@ -109,6 +159,7 @@ func enable_pseudo_locale(expansion: float = 0.4) -> void:
 		TranslationServer.remove_translation(_pseudo)
 	_pseudo = Translation.new()
 	_pseudo.locale = PSEUDO_LOCALE
+	apply_script_metrics(SOURCE_LOCALE)
 	# Merge every English table (MasterText + WorldText) into one pseudo table.
 	for source: Translation in sources:
 		for msg: StringName in source.get_message_list():

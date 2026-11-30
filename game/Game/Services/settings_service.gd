@@ -23,7 +23,7 @@ func _ready() -> void:
 
 func defaults() -> Dictionary:
 	return {
-		"general": {"language": "en", "ui_scale": 1.0},
+		"general": {"language": LocaleService.default_language(), "ui_scale": 1.0},
 		"graphics": {"tier": "medium"},
 		# radio_station: the in-cab radio's tuned station or "off" (MusicDirector).
 		"audio": {"Master": 0.8, "Music": 0.6, "SFX": 0.8, "Voice": 0.9, "radio_station": "sur_sangam"},

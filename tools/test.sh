@@ -25,6 +25,16 @@ step "lint: localization"
 python3 "$ROOT/tools/loc/loc_lint.py" || fail=1
 python3 "$ROOT/tools/loc/hardcoded_lint.py" || fail=1
 python3 "$ROOT/tools/career/story_lint.py" || fail=1
+step "lint: Hindi shaping (HarfBuzz through the game's font chain)"
+HB_PY="${HB_PYTHON:-python3}"
+if "$HB_PY" -c "import uharfbuzz" 2>/dev/null; then
+  "$HB_PY" "$ROOT/tools/loc/hindi_shaping.py" || fail=1
+  "$HB_PY" "$ROOT/tools/loc/hindi_shaping.py" --self-test >/dev/null || { echo "!! hindi_shaping self-test failed"; fail=1; }
+elif [ -n "${CI:-}" ]; then
+  echo "!! uharfbuzz missing in CI (pip install -r tools/loc/requirements.txt)"; fail=1
+else
+  echo "-- hindi_shaping skipped: uharfbuzz missing (pip install -r tools/loc/requirements.txt, or HB_PYTHON=.venv/bin/python)"
+fi
 step "lint: recorded voice lines (keys, languages, formats)"
 python3 "$ROOT/tools/audio/voice_lines.py" check || fail=1
 step "lint: boundaries + deprecated API"
@@ -54,7 +64,7 @@ step "import"
 # scanned). Pass 2 runs warm and is scanned with no exceptions; anything the
 # filter hid that is really broken (fonts, theme, translations load at every
 # start) fails there.
-COLD_START_RE="Cannot open file 'res://(Data/Localization/[A-Za-z]+\.en\.translation|\.godot/imported/[^']+\.fontdata)'|Failed loading resource: res://(Data/Localization/[A-Za-z]+\.en\.translation|\.godot/imported/[^ ]+\.fontdata|Assets/Fonts/[A-Za-z-]+\.ttf|UI/Theme/long_haul_theme\.tres)\.?\s*$|long_haul_theme\.tres:[0-9]+ - Parse Error: \[ext_resource\] referenced non-existent resource at: res://Assets/Fonts/|Error loading custom project theme 'res://UI/Theme/long_haul_theme\.tres'"
+COLD_START_RE="Cannot open file 'res://(Data/Localization/[A-Za-z]+\.(en|hi)\.translation|\.godot/imported/[^']+\.fontdata)'|Failed loading resource: res://(Data/Localization/[A-Za-z]+\.(en|hi)\.translation|\.godot/imported/[^ ]+\.fontdata|Assets/Fonts/[A-Za-z-]+\.ttf|UI/Theme/long_haul_theme\.tres)\.?\s*$|long_haul_theme\.tres:[0-9]+ - Parse Error: \[ext_resource\] referenced non-existent resource at: res://Assets/Fonts/|Error loading custom project theme 'res://UI/Theme/long_haul_theme\.tres'"
 "$GODOT" --headless --path "$GAME" --import >"$OUT/import-bootstrap.log" 2>&1
 grep -vE "$COLD_START_RE" "$OUT/import-bootstrap.log" >"$OUT/import-bootstrap.filtered.log"
 scan "$OUT/import-bootstrap.filtered.log" || fail=1

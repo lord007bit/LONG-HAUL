@@ -6,10 +6,10 @@ uid="uid://cv6t53t1e1jmb"
 
 [deps]
 
-files=["res://Data/Localization/WorldText.en.translation"]
+files=["res://Data/Localization/WorldText.en.translation", "res://Data/Localization/WorldText.hi.translation"]
 
 source_file="res://Data/Localization/WorldText.csv"
-dest_files=["res://Data/Localization/WorldText.en.translation"]
+dest_files=["res://Data/Localization/WorldText.en.translation", "res://Data/Localization/WorldText.hi.translation"]
 
 [params]
 

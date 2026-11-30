@@ -12,6 +12,7 @@ checked byte-for-byte against its pin by `tools/fetch_resources.sh`.
 | `.skills/awesome-gamedev-agent-skills/` | `gamedev-skills/awesome-gamedev-agent-skills` @ `c6ca6c41c839b68319ffc08430b99ab768debc32` | Apache-2.0 (`LICENSE` and `NOTICE` kept) | Subset: 13 Godot skills + 3 discipline skills (16 `SKILL.md`), README | Every file `cmp`-identical to upstream |
 | `game/Assets/Fonts/NotoSans-Variable.ttf` | `google/fonts` `ofl/notosans/NotoSans[wdth,wght].ttf` (blob `7557504`, v2.015), observed at `google/fonts` @ `5026800` | OFL-1.1 (`OFL-NotoSans.txt`) | UI font | Git blob hash equals upstream |
 | `game/Assets/Fonts/NotoSansDevanagari-Variable.ttf` | `google/fonts` `ofl/notosansdevanagari/NotoSansDevanagari[wdth,wght].ttf` (blob `163f04b`, v2.007) | OFL-1.1 (`OFL-NotoSansDevanagari.txt`) | Devanagari fallback (shaping verified) | Git blob hash equals upstream |
+| `game/Assets/Fonts/NotoSansMath-Arrows.ttf` | npm `@fontsource/noto-sans-math@5.3.0` `files/noto-sans-math-latin-400-normal.woff2` (sha256 `c39a9444…4a01f`; Noto Sans Math v3.000), **subset** to U+2190–21FF with fontTools `pyftsubset --unicodes=U+2190-21FF --flavor= --no-hinting --layout-features='*'` (Stage L, 2026-11-29) | OFL-1.1 (`OFL-NotoSansMath.txt`; Noto has no Reserved Font Name, so the subset keeps the name) | Arrows fallback (`→` in `{from} → {to}` and before/after values: in neither Noto Sans nor Noto Sans Devanagari) | Re-run the subset command on the pinned file: Git blob `43aabd6` |
 
 ## 2. Reference clones (`.github-resources/`, git-ignored, fetched by script)
 
