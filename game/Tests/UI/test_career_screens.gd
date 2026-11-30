@@ -182,6 +182,20 @@ func test_skill_tree_detail_and_learn() -> void:
 	assert_eq((s.canvas.nodes[avail] as SkillNode).rank, 1, "canvas node shows the rank")
 
 
+## Stage 6 (A5): after a breakdown without the skill, the open world opens
+## the skill tree on Roadside Rescue (navigation param focus_skill).
+func test_skill_tree_opens_on_a_focused_skill() -> void:
+	var s: SkillTreeScreen = SkillTreeScreen.create()
+	s.apply_params({"focus_skill": &"roadside_rescue"})
+	_host(s)
+	await wait_process_frames(2)
+	assert_eq(s.tree, &"mechanic", "the Mechanic tree tab")
+	assert_true((s.tab_flow.get_child(CareerData.shared().tree_ids().find(&"mechanic")) as LocButton).button_pressed)
+	assert_eq(s.selected, &"roadside_rescue", "Roadside Rescue selected")
+	assert_eq(s.detail_name.key, &"RPG_SKILL_ROADSIDE_RESCUE", "its detail shown")
+	assert_true((s.canvas.nodes[&"roadside_rescue"] as SkillNode).has_focus(), "and focused")
+
+
 ## Stage 5 made every Entrepreneur effect live (RpgRules.LATER_STAGE_EFFECTS
 ## is empty), so the detail panel must no longer flag fleet_empty_km_mul.
 func test_skill_detail_has_no_later_stage_effects_any_more() -> void:

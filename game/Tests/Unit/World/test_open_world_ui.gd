@@ -36,6 +36,20 @@ func test_world_map_panel_routes_through_provider() -> void:
 	panel.route_panel.route_confirmed.emit()
 	assert_eq(chosen.size(), 1)
 	assert_eq(chosen[0][0], &"solapur")
+	# Stage 6 (A5): a highlighted workshop stays visible at any zoom.
+	var ws: RoadPoi = net.pois_of_kind(&"workshop")[3]
+	panel.map_view.zoom = WorldMapView.ZOOM_MIN
+	panel.map_view.highlight_poi(ws.id)
+	var shown: Array[MapPin] = []
+	for pin: MapPin in panel.map_view.poi_pins:
+		if pin.visible:
+			shown.append(pin)
+	assert_eq(shown.size(), 1, "zoomed out: only the highlighted POI pin shows")
+	assert_eq(int(shown[0].get_meta(&"poi_id")), ws.id)
+	assert_eq(shown[0].pin_type, MapPin.PinType.WORKSHOP)
+	panel.map_view.highlight_poi(-1)
+	for pin2: MapPin in panel.map_view.poi_pins:
+		assert_false(pin2.visible)
 
 
 func test_world_hud_renders_view_model() -> void:
@@ -50,3 +64,6 @@ func test_world_hud_renders_view_model() -> void:
 	assert_eq(hud.weather_row.value_label.text, tr(&"HUD_WEATHER_HEAVY_RAIN"))
 	assert_string_contains(hud.route_row.value_label.text, "68")
 	assert_string_contains(hud.time_row.value_label.text, "06:05")
+	hud.show_world({"route_key": &"MAP_CITY_LATUR", "route_km": 21, "route_workshop": true})
+	assert_eq(hud.route_row.value_label.text, LocaleService.text(&"HUD_WORLD_ROUTE_WORKSHOP", {"place": &"MAP_CITY_LATUR", "km": 21}),
+		"GPS row names the workshop")

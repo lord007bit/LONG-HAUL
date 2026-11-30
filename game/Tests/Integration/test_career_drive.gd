@@ -179,12 +179,20 @@ func test_breakdown_needs_roadside_rescue_or_a_workshop() -> void:
 	var w: SimWorld = SimHost.world
 	var ft: FleetTruck = w.fleet.active()
 	_fail(&"brakes")
-	var prompt: Array = drive.on_failure(VehicleCondition.failure_mode(&"brakes"), "F")
-	assert_eq(StringName(prompt[0][0]), &"HUD_ROADSIDE_BREAKDOWN")
+	var prompt: Array = drive.on_failure(VehicleCondition.failure_mode(&"brakes"), "F", w, "K")
+	assert_eq(StringName(prompt[0][0]), &"HUD_ROADSIDE_NO_RESCUE", "no skill: says why no rescue comes")
 	assert_eq(prompt[0][1]["part"], FleetViews.component_key(TruckCatalog.shared(), &"brakes"), "names the failed part")
+	assert_eq(prompt[0][1]["skill"], &"RPG_SKILL_ROADSIDE_RESCUE", "names the skill")
+	assert_eq(prompt[0][1]["tree"], &"RPG_TREE_MECHANIC", "and its tree")
+	assert_eq(String(prompt[0][1]["key"]), "K", "and the key that opens the skill tree")
+	assert_eq(CareerData.shared().node(&"roadside_rescue")["tree"], "mechanic", "the named tree is the skill's")
+	assert_true(drive.needs_workshop(w), "no skill + breakdown: needs a workshop")
 	assert_eq(StringName(drive.roadside_fix(w, body, 0.0)[0][0]), &"HUD_ROADSIDE_LIMP", "no skill: limp to a workshop")
 	assert_true(ft.condition.failures.has(&"brakes"))
 	w.profile.skills[&"roadside_rescue"] = 1
+	assert_false(drive.needs_workshop(w), "with the skill the fix is on the spot")
+	assert_eq(StringName(drive.on_failure(VehicleCondition.failure_mode(&"brakes"), "F", w, "K")[0][0]), &"HUD_ROADSIDE_BREAKDOWN",
+		"with the skill: prompts the roadside fix")
 	assert_eq(StringName(drive.roadside_fix(w, body, 0.0)[0][0]), &"HUD_ROADSIDE_FIXED")
 	assert_false(ft.condition.failures.has(&"brakes"), "temporary fix clears the failure")
 	assert_lte(ft.condition.get_c(&"brakes"), 0.35, "the part stays worn")

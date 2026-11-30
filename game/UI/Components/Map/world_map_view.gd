@@ -32,6 +32,10 @@ var player_heading: float = 0.0
 var route_segments: PackedInt32Array = []
 var city_pins: Dictionary = {}  # place id -> MapPin
 var poi_pins: Array[MapPin] = []
+## Highlighted POI (e.g. the nearest workshop after a breakdown): drawn with a
+## ring at every zoom level; -1 = none.
+var highlight_poi_id: int = -1
+var _highlight_pin: MapPin = null
 var marker: LocationMarker
 var _dragging: bool = false
 var _polylines: Array = []  # [PackedVector2Array game pts, class, seg id]
@@ -70,6 +74,7 @@ func setup(p_network: RoadNetwork, p_data: WorldData) -> void:
 			var lines: Array[Dictionary] = [{"key": POI_KIND_KEY[poi.kind]}]
 			p2.configure(p2.pin_id, p2.pin_type, p2.name_key, lines)
 		p2.set_meta(&"game_pos", poi.pos)
+		p2.set_meta(&"poi_id", poi.id)
 		add_child(p2)
 		poi_pins.append(p2)
 	marker = LocationMarker.create(LocationMarker.Kind.PLAYER)
@@ -96,6 +101,16 @@ func set_player(game: Vector2, heading_rad: float) -> void:
 	_layout()
 
 
+## Highlights one roadside POI (ring + always visible) or clears with -1.
+func highlight_poi(poi_id: int) -> void:
+	highlight_poi_id = poi_id
+	_highlight_pin = null
+	for p: MapPin in poi_pins:
+		if int(p.get_meta(&"poi_id", -1)) == poi_id:
+			_highlight_pin = p
+	_layout()
+
+
 func set_route(segments: PackedInt32Array) -> void:
 	route_segments = segments
 	queue_redraw()
@@ -107,8 +122,8 @@ func _layout() -> void:
 		pin.position = to_screen(world_data.places[id]["pos"]) - pin.size * 0.5
 	var show_poi: bool = zoom >= POI_ZOOM
 	for p: MapPin in poi_pins:
-		p.visible = show_poi
-		if show_poi:
+		p.visible = show_poi or p == _highlight_pin
+		if p.visible:
 			p.position = to_screen(p.get_meta(&"game_pos")) - p.size * 0.5
 	if marker != null:
 		marker.position = to_screen(player_pos) - marker.size * 0.5
@@ -163,3 +178,7 @@ func _draw() -> void:
 		if on_route.has(int(e[2])):
 			draw_polyline(scr, ThemeFactory.color(self, &"info"), w + 4.0, true)
 		draw_polyline(scr, col, w, true)
+	if _highlight_pin != null:
+		var c: Vector2 = to_screen(_highlight_pin.get_meta(&"game_pos"))
+		draw_arc(c, 18.0, 0.0, TAU, 32, ThemeFactory.color(self, &"accent"), 3.0, true)
+		draw_arc(c, 26.0, 0.0, TAU, 32, ThemeFactory.color(self, &"accent"), 1.5, true)

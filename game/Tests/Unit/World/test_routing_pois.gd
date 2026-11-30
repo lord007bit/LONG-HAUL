@@ -101,3 +101,30 @@ func test_route_toll_total_is_plausible() -> void:
 	assert_gt(r.toll_plazas().size(), 0, "Mumbai-Pune is tolled")
 	var rs: int = r.toll_paise(WorldData.shared().poi_rules(), TollTariff.AxleClass.TWO_AXLE) / 100
 	assert_between(rs, 300, 1500, "Pune-Mumbai 2-axle toll Rs %d" % rs)
+
+
+# --- nearest workshop (Stage 6, A5) ------------------------------------------
+
+func test_nearest_workshop_is_the_quickest_by_road() -> void:
+	var net: RoadNetwork = RoadNetwork.shared()
+	var router: RoadRouter = _router()
+	var workshops: Array[RoadPoi] = net.pois_of_kind(&"workshop")
+	assert_eq(workshops.size(), 20, "one workshop per sites.json row")
+	for from_place: StringName in [&"dharashiv", &"barshi", &"ahmednagar", &"wardha"]:
+		var from_node: RoadNode = net.node(from_place)
+		if from_node == null:
+			continue
+		var g2: Vector2 = WorldData.shared().places[from_place]["pos"]
+		var got: Dictionary = ServiceFinder.nearest(net, router, from_node.id, g2)
+		assert_false(got.is_empty(), "a workshop is reachable from %s" % from_place)
+		# Brute force over every workshop: none is quicker by road.
+		var best_h: float = INF
+		for poi: RoadPoi in workshops:
+			var to: RoadNode = net.node(poi.place_id)
+			var h: float = 0.0 if to.id == from_node.id else router.find(from_node.id, to.id, RoadRouter.Metric.TIME).hours
+			best_h = minf(best_h, h)
+		assert_almost_eq(float(got["hours"]), best_h, 1e-6, "%s: quickest workshop (%s)" % [from_place, got["place"]])
+	var home: Dictionary = ServiceFinder.nearest(net, router, net.node(&"dharashiv").id, WorldData.shared().places[&"dharashiv"]["pos"])
+	assert_eq(StringName(home["place"]), &"dharashiv", "a town with a workshop routes to its own")
+	assert_eq(float(home["real_km"]), 0.0)
+	assert_true(ServiceFinder.nearest(net, router, -1, Vector2.ZERO).is_empty(), "off the network: nothing")

@@ -153,14 +153,33 @@ func rest(w: SimWorld, network: RoadNetwork, g2: Vector2, speed_mps: float, regi
 ## Roadside events (Stage 5, carry-over 5): a failure drawn on the road
 ## (the body's VehicleCondition) prompts the fix the player can do on the
 ## spot. `mode` is VehicleCondition.failure_mode; `key` names the binding.
-func on_failure(mode: StringName, key: String) -> Array:
+## Without the Roadside Rescue skill a breakdown says why no rescue comes
+## and where the skill is (`skills_key` opens the tree); the world then
+## routes the GPS to the nearest workshop (OpenWorld.guide_to_workshop).
+func on_failure(mode: StringName, key: String, w: SimWorld = null, skills_key: String = "") -> Array:
 	if mode == &"puncture":
 		return [[&"HUD_ROADSIDE_PUNCTURE", {"key": key}]]
 	var comp: StringName = &""
 	for c: StringName in VehicleCondition.COMPONENTS:
 		if VehicleCondition.failure_mode(c) == mode:
 			comp = c
-	return [[&"HUD_ROADSIDE_BREAKDOWN", {"part": FleetViews.component_key(TruckCatalog.shared(), comp), "key": key}]]
+	var part: StringName = FleetViews.component_key(TruckCatalog.shared(), comp)
+	if w != null and not RpgRules.has_flag(w.profile, "unlock_roadside_fix"):
+		return [[&"HUD_ROADSIDE_NO_RESCUE", {"part": part, "skill": &"RPG_SKILL_ROADSIDE_RESCUE",
+			"tree": &"RPG_TREE_MECHANIC", "key": skills_key}]]
+	return [[&"HUD_ROADSIDE_BREAKDOWN", {"part": part, "key": key}]]
+
+
+## True while this truck has a failure the player cannot fix on the spot
+## (anything but a puncture, without Roadside Rescue): limp to a workshop.
+func needs_workshop(w: SimWorld) -> bool:
+	var ft: FleetTruck = w.fleet.truck(truck_id) if w != null else null
+	if ft == null or RpgRules.has_flag(w.profile, "unlock_roadside_fix"):
+		return false
+	for c: Variant in ft.condition.failures.keys():
+		if StringName(c) != &"tyres":
+			return true
+	return false
 
 
 ## The player's roadside fix (stopped): fits the spare after a puncture,

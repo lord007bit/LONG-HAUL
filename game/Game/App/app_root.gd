@@ -94,6 +94,7 @@ func show_screen(id: StringName, params: Dictionary = {}, push_history: bool = t
 	current_screen = s
 	current_id = id
 	if s is ScreenBase:
+		(s as ScreenBase).apply_params(params)
 		(s as ScreenBase).navigate.connect(show_screen)
 		(s as ScreenBase).notify.connect(_on_notify)
 	screen_host.add_child(s)
@@ -113,7 +114,7 @@ func _enter_world(area: Node3D) -> void:
 	elif area is OpenWorld:
 		(area as OpenWorld).ui_theme = screen_host.theme
 		(area as OpenWorld).notify.connect(func(key: StringName, args: Dictionary) -> void: _on_notify(key, args, StatusBadge.Status.INFO))
-		(area as OpenWorld).screen_requested.connect(func(id: StringName) -> void: show_screen(id))
+		(area as OpenWorld).screen_requested.connect(func(id: StringName, params: Dictionary) -> void: show_screen(id, params))
 	add_child(world_area)
 	if area is VerificationArea:
 		(area as VerificationArea).hud.theme = screen_host.theme

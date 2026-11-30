@@ -1724,3 +1724,8 @@ BIZ_LOAN_PAYOFF_QUOTE,Pay off now: {payoff}. That waives about {saved} of future
 ERR_BIZ_DEBT_CAP,Your company debt is at its cap: the bank will lend at most {amount}.,Error: the company debt-to-assets cap limits the loan,,neutral,80,
 ERR_BIZ_LOAN_MIN,The smallest loan of this kind is {amount}.,Error,,neutral,60,
 ERR_BIZ_LOAN_STEP,Loan amounts go in steps of {amount}.,Error,,neutral,60,
+HUD_ROADSIDE_NO_RESCUE,"Breakdown: {part} failed. No roadside rescue: on-the-spot repairs need the {skill} skill ({tree} tree, press {key}). Limp to a workshop.","Toast when a part fails and the player lacks the Roadside Rescue skill; {part}, {skill}, {tree} translated; {key} = key that opens the skill tree",,neutral,150,
+HUD_ROADSIDE_WORKSHOP_GPS,"GPS set to the nearest workshop: {place}, {km} km. It is marked on the map.",Toast after a breakdown: the route now leads to the nearest workshop by driving time; {place} translated,,neutral,90,
+HUD_ROADSIDE_NO_WORKSHOP,No workshop can be reached by road from here. Get back on a road and try again.,Toast: no route to any workshop (off road),,neutral,90,
+HUD_ROADSIDE_WORKSHOP_ARRIVED,Workshop at {place}. Press {key} for the yard and the workshop.,Toast: arrived at the guided workshop town; {key} = garage key,,neutral,80,
+HUD_WORLD_ROUTE_WORKSHOP,Workshop · {place} · {km} km,HUD route row while guiding to a workshop after a breakdown,,neutral,36,
