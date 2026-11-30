@@ -104,3 +104,5 @@ This file tracks the work packages; the final account is `stage-6-report.md`.
   - **Cultural self-review:** `cultural-self-review.md` covers 14 findings. Two translator notes were added: "Vitthal" in the Wari story means the deity, not the farmer of the same name, and "Ganpati Bappa" stays transliterated. The rest needed no change. Points for the D-9 human reviewers are listed there.
 
 ## I. Gate, report, PR
+
+- **I done.** Full gate on the final code: exit 0, ALL CHECKS PASSED. GUT 514/514 (54,140 asserts), 253 scripts, 66 UI scenes, 34 assets, 2396 keys, all lints 0, envelope bench 23/23, smoke clean. The 500-truck views all read under 10 ms (fleet 9.80, trips 9.38, drivers 8.26, depots 1.38 ms). Report: `docs/stage-6/stage-6-report.md`. The PR to `main` is open.
