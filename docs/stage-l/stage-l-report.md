@@ -111,7 +111,7 @@ These are the open points of `docs/stage-6/cultural-self-review.md`. Review guid
 
 **Disclosed:** the GUT process prints `8 ObjectDB instances were leaked at exit` after all tests pass. The gate does not count this as a failure (only the smoke run is checked for leaks, and it is clean). Each Stage L test file run alone has no leak, so the warning comes from some combination of the 60 test scripts. I could not tie it to Stage L, and the Stage 6 CI logs that would show whether it was already there have expired. It is listed for Stage 7.
 
-**Pull request:** the Stage L PR from `arena/930926a0-long-haul` to `main`. PR #9 (Stage 6 follow-up) was merged, so this PR contains only the Stage L commits.
+**Pull request:** PR #10 from `arena/930926a0-long-haul` to `main`. CI on `c3ea161` passed: push run `46446944454` and PR run `46446988134`. CI is a cold checkout with the official 4.7.2 binary, and it installs the HarfBuzz requirements, so the shaping step really runs there. PR #9 (Stage 6 follow-up) was merged, so this PR contains only the Stage L commits.
 
 ## How to reproduce
 
