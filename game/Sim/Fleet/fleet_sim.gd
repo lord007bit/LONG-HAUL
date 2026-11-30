@@ -25,6 +25,7 @@ const MEMO_FUEL: StringName = &"FIN_MEMO_FLEET_FUEL"
 const MEMO_TOLL: StringName = &"FIN_MEMO_FLEET_TOLL"
 const MEMO_REPAIR: StringName = &"FIN_MEMO_FLEET_ROADSIDE"
 const MEMO_SERVICE: StringName = &"FIN_MEMO_FLEET_SERVICE"
+const MEMO_UPKEEP: StringName = &"FIN_MEMO_FLEET_UPKEEP"
 const MEMO_REST: StringName = &"FIN_MEMO_FLEET_REST"
 const MEMO_CLAIM: StringName = &"FIN_MEMO_INSURANCE_CLAIM"
 const MEMO_FREIGHT: StringName = &"FIN_MEMO_FLEET_FREIGHT"
@@ -169,8 +170,10 @@ static func estimate(world: SimWorld, t: FleetTruck, d: Driver, c: Contract) -> 
 	var salary: int = 0
 	if d != null:
 		salary = int(roundf(float(d.daily_salary_paise()) * hours / 24.0)) + int(days) * BusinessRules.inr(BusinessData.shared().drivers()["bhatta_per_trip_day_inr"])
-	var vclass: StringName = ContractPricing.class_of_spec(t.build_spec(TruckCatalog.shared()), t.build_spec(TruckCatalog.shared()).is_tractor())
+	var vclass: StringName = truck_class(t)
 	var wear: int = int(roundf(km * float((cfg()["wear_inr_per_km"] as Dictionary).get(String(vclass), 3.0)) * 100.0))
+	for l3: Dictionary in legs:
+		wear += upkeep_paise(t, d, float(l3["km"]), _workshop_tier_at(world, StringName(l3["from"])))
 	var revenue: int = fleet_reward(world, c)
 	if c.toll_reimbursed:
 		for l2: Dictionary in legs:
@@ -184,6 +187,13 @@ static func estimate(world: SimWorld, t: FleetTruck, d: Driver, c: Contract) -> 
 	return {"legs": legs, "revenue": revenue, "contribution": contribution, "fuel_l": snappedf(fuel_l, 0.1), "fuel": fuel_paise, "tolls": tolls, "salary": salary,
 		"wear": wear, "cost": cost, "profit": revenue - cost, "hours": snappedf(hours, 0.1), "drive_h": snappedf(drive_h, 0.1),
 		"km": snappedf(km, 0.1), "empty_km": snappedf(empty_km, 0.1), "on_time": hours <= c.deadline_h, "key_account": is_key_account(world, c)}
+
+
+static func _workshop_tier_at(world: SimWorld, place: StringName) -> int:
+	for id: StringName in world.business.depots.ids():
+		if StringName(world.business.depots.get_depot(id)["place"]) == place:
+			return int(DepotRules.module_value(world, id, &"workshop"))
+	return 0
 
 
 ## Company invoice: contract rate, registered rate and key-account premium.
@@ -539,6 +549,23 @@ static func _post(out: Dictionary, account: StringName, amount: int, memo: Strin
 	(out["posts"] as Array).append([account, credit, amount, memo, dims, trip.id])
 
 
+## Running upkeep for `km` driven (Stage 6, A1): class rate × driver care ×
+## the depot workshop discount at the leg's start (tier 0-3).
+static func upkeep_paise(t: FleetTruck, d: Driver, km: float, workshop_tier: int = 0) -> int:
+	var c: Dictionary = cfg()
+	var rate: float = float((c["upkeep_inr_per_km"] as Dictionary).get(String(truck_class(t)), 3.0))
+	var care: float = d.care if d != null else 0.5
+	rate *= 1.0 + float(c["upkeep_care_slope"]) * (0.5 - care)
+	rate *= 1.0 - float(c["upkeep_workshop_disc_per_tier"]) * float(clampi(workshop_tier, 0, 3))
+	return int(roundf(km * rate * 100.0))
+
+
+## Contract vehicle class of a fleet truck (its built spec).
+static func truck_class(t: FleetTruck) -> StringName:
+	var spec: TruckSpec = t.build_spec(TruckCatalog.shared())
+	return ContractPricing.class_of_spec(spec, spec.is_tractor())
+
+
 ## Pays for the diesel burned on the finished leg and tops the tank up.
 static func _pay_fuel(trip: FleetTrip, t: FleetTruck, d: Driver, l: Dictionary, ctx: Dictionary, out: Dictionary) -> void:
 	var region: StringName = StringName(l["region"])
@@ -647,6 +674,9 @@ static func _accident(trip: FleetTrip, t: FleetTruck, d: Driver, c: Contract, lo
 
 static func _end_leg(trip: FleetTrip, t: FleetTruck, d: Driver, c: Contract, l: Dictionary, ctx: Dictionary, out: Dictionary, at: int) -> void:
 	_pay_fuel(trip, t, d, l, ctx, out)
+	var upkeep: int = upkeep_paise(t, d, float(l["km"]), int((ctx["workshop"] as Dictionary).get(StringName(l["from"]), 0)))
+	trip.repairs_paise += upkeep
+	_post(out, &"maintenance", upkeep, MEMO_UPKEEP, trip, d)
 	var toll: int = int(l["tolls_paise"])
 	if toll > 0:
 		trip.tolls_paise += toll

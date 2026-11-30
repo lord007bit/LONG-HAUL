@@ -213,6 +213,21 @@ FLEET = {
     # Planning estimate of service/repair spend per km (matches the measured
     # fleet maintenance after the Stage 5 wear retune).
     "wear_inr_per_km": {"lcv_s": 0.6, "lcv": 0.9, "icv": 1.4, "mcv": 1.8, "hcv": 2.2, "mav": 2.8, "tractor": 3.2},
+    # Stage 6 (A1): running upkeep of a company truck per km - engine oil and
+    # filter changes, greasing, tyre rotation/retreading, wheel alignment,
+    # washing and the small running repairs a fleet manager books against
+    # every km. The component wear model covers parts failing and periodic
+    # servicing; this covers the consumables it does not, and brings fleet
+    # maintenance to the design's 10-15 % of operating cost (business-economy
+    # §8, rule of thumb). Tyres scale with axles, so heavier classes pay more.
+    # The player's own truck pays these through workshop visits instead.
+    "upkeep_inr_per_km": {"lcv_s": 1.1, "lcv": 1.5, "icv": 2.3, "mcv": 2.8, "hcv": 3.4, "mav": 4.2, "tractor": 4.8},
+    # A careful driver (care 1.0) runs ~15 % cheaper than an average one
+    # (0.5), a careless one (0.0) ~15 % dearer.
+    "upkeep_care_slope": 0.3,
+    # A depot workshop at the leg's start does the upkeep in-house at parts
+    # cost: -8 % per workshop tier (1-3).
+    "upkeep_workshop_disc_per_tier": 0.08,
     # A driver earns company reputation for clean deliveries.
     "rep_on_time": 0.15,
     "rep_late": -0.4,

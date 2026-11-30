@@ -1729,3 +1729,4 @@ HUD_ROADSIDE_WORKSHOP_GPS,"GPS set to the nearest workshop: {place}, {km} km. It
 HUD_ROADSIDE_NO_WORKSHOP,No workshop can be reached by road from here. Get back on a road and try again.,Toast: no route to any workshop (off road),,neutral,90,
 HUD_ROADSIDE_WORKSHOP_ARRIVED,Workshop at {place}. Press {key} for the yard and the workshop.,Toast: arrived at the guided workshop town; {key} = garage key,,neutral,80,
 HUD_WORLD_ROUTE_WORKSHOP,Workshop · {place} · {km} km,HUD route row while guiding to a workshop after a breakdown,,neutral,36,
+FIN_MEMO_FLEET_UPKEEP,"Fleet truck upkeep (oil, tyres, running repairs)",Ledger posting memo (finance screen): per-km running upkeep of a company truck,,neutral,60,

@@ -472,6 +472,17 @@
    "mav": 2.8,
    "tractor": 3.2
   },
+  "upkeep_inr_per_km": {
+   "lcv_s": 1.1,
+   "lcv": 1.5,
+   "icv": 2.3,
+   "mcv": 2.8,
+   "hcv": 3.4,
+   "mav": 4.2,
+   "tractor": 4.8
+  },
+  "upkeep_care_slope": 0.3,
+  "upkeep_workshop_disc_per_tier": 0.08,
   "rep_on_time": 0.15,
   "rep_late": -0.4,
   "rep_accident": -1.0,
