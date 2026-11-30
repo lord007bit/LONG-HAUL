@@ -258,11 +258,15 @@ func _build_buildings() -> void:
 ## Sans with the Noto Sans Devanagari fallback), so any Unicode/Devanagari
 ## string from WorldText.csv renders and shapes without per-sign setup
 ## (user requirement 2026-11-29; Hindi arrives at Stage L).
-static func make_sign_label(text: String, pos: Vector3, font_size: int = 64, width: float = 600.0) -> Label3D:
-	var label: Label3D = Label3D.new()
+## `resolve` (optional) returns the text and runs again on a live language
+## switch (LocLabel3D); signs built from keys always pass one.
+static func make_sign_label(text: String, pos: Vector3, font_size: int = 64, width: float = 600.0,
+		resolve: Callable = Callable()) -> Label3D:
+	var label: LocLabel3D = LocLabel3D.new()
 	label.name = "SignText"
 	label.font = ThemeFactory.world_text_font()
-	label.text = text
+	label.resolve = resolve
+	label.text = String(resolve.call()) if resolve.is_valid() else text
 	label.font_size = font_size
 	label.pixel_size = 0.0045
 	label.outline_size = 0
@@ -287,11 +291,16 @@ func _build_signs() -> void:
 		add_child(n)
 		var label: Label3D
 		if kind == &"warning":
-			label = make_sign_label(tr(StringName(sgn["text_key"])), Vector3(0, 1.5, 0.05), 40, 300.0)
+			label = make_sign_label("", Vector3(0, 1.5, 0.05), 40, 300.0, translator(StringName(sgn["text_key"])))
 			label.modulate = Color(0.1, 0.1, 0.1)
 		else:
-			label = make_sign_label(sign_text(sgn), Vector3(0, 3.1, 0.05))
+			label = make_sign_label("", Vector3(0, 3.1, 0.05), 64, 600.0, func() -> String: return sign_text(sgn))
 		n.add_child(label)
+
+
+## A resolver for a plain world-text key (make_sign_label).
+static func translator(key: StringName) -> Callable:
+	return func() -> String: return TranslationServer.translate(key)
 
 
 ## "<Place>  <km> km" plus the NH shield line, resolved from WorldText /
@@ -378,7 +387,7 @@ func _build_pois() -> void:
 					var bld: Node3D = _place(kit_id, Transform3D(basis_face, pos + back * setback), VIS_BUILDING)
 					var sign_key: StringName = p.get("name_key", &"")
 					if bld != null and YARD_SIGN_Y.has(kit_id) and sign_key != &"":
-						var fascia: Label3D = make_sign_label(tr(sign_key), Vector3(0, float(YARD_SIGN_Y[kit_id]), YARD_FASCIA_Z), 96, 1800.0)
+						var fascia: Label3D = make_sign_label("", Vector3(0, float(YARD_SIGN_Y[kit_id]), YARD_FASCIA_Z), 96, 1800.0, translator(sign_key))
 						fascia.name = "FasciaSign"
 						fascia.modulate = Color("1b1b1b") if kit_id == &"yard_workshop" else Color.WHITE
 						bld.add_child(fascia)
@@ -388,4 +397,4 @@ func _build_pois() -> void:
 			var board_pos: Vector3 = pos - face * 2.0 if face.length_squared() > 0.0 else pos
 			var n: Node3D = _place(&"sign_board", Transform3D(Basis.looking_at(fwd, Vector3.UP), board_pos))
 			if n != null:
-				n.add_child(make_sign_label(tr(key), Vector3(0, 3.1, 0.05)))
+				n.add_child(make_sign_label("", Vector3(0, 3.1, 0.05), 64, 600.0, translator(key)))
