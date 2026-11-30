@@ -261,3 +261,35 @@ func test_journal_tabs_show_people_phone_and_news() -> void:
 	assert_true(s.ending_card.visible, "ending card after the final choice")
 	assert_false(s.chapter_card.visible)
 	assert_gt(s.ending_body.get_child_count(), 0, "epilogue")
+
+
+## Stage 6 follow-up: a dialogue line with a recording is spoken once, with
+## the speaker's id, while its text stays on screen as the subtitle.
+func test_dialogue_speaks_a_recorded_line_once() -> void:
+	var w: SimWorld = SimHost.world
+	var d: Dictionary = StoryViews.dialogue_vm(w)
+	assert_true(bool(d["open"]), "chapter 1 opens with a conversation")
+	var key: StringName = d["line_key"]
+	assert_true(String(d["speaker"]).begins_with("char."), "the view names the speaker id")
+	var dir: String = "user://test_voice_dialogue"
+	DirAccess.make_dir_recursive_absolute(dir + "/en")
+	var wav: AudioStreamWAV = AudioStreamWAV.new()
+	wav.mix_rate = 22050
+	wav.format = AudioStreamWAV.FORMAT_16_BITS
+	var data: PackedByteArray = PackedByteArray()
+	data.resize(4410)
+	wav.data = data
+	assert_eq(wav.save_to_wav(dir + "/en/%s.wav" % key), OK)
+	var v: VoiceLines = VoiceLines.new()
+	v.roots = [dir]
+	add_child_autofree(v)
+	var lang: String = TranslationServer.get_locale()
+	TranslationServer.set_locale("en")
+	var s: DialogueScreen = DialogueScreen.create()
+	_host(s)
+	await wait_process_frames(2)
+	assert_eq(v.current_key, key, "the recording was played")
+	assert_eq(v.current_speaker, StringName(d["speaker"]))
+	assert_eq(s.line_label.key, key, "the text is the subtitle")
+	TranslationServer.set_locale(lang)
+	DirAccess.remove_absolute(dir + "/en/%s.wav" % key)

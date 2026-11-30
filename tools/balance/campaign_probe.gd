@@ -30,9 +30,9 @@ func _init() -> void:
 				act.append(String(id))
 				active_h[id] = float(active_h.get(id, 0.0)) + (b.real_s / 3600.0 - last_h)
 		last_h = b.real_s / 3600.0
-		print("h %5.1f day %3d L%2d ch%d cash %9d trucks %2d drv %2d dep %d reg %s int %3d %6d ms active %s" % [
+		print("h %5.1f day %3d L%2d ch%d cash %9d od %8d/%8d trucks %2d drv %2d dep %d reg %s int %3d %6d ms active %s" % [
 			b.real_s / 3600.0, b.world.clock.day(), b.world.profile.level, b.world.story.chapter,
-			b.world.ledger.balance(&"cash") / 100, b.world.fleet.trucks.size(), b.world.business.drivers.size(),
+			b.world.ledger.balance(&"cash") / 100, CreditLine.drawn(b.world) / 100, b.world.credit.limit_paise / 100, b.world.fleet.trucks.size(), b.world.business.drivers.size(),
 			b.world.business.depots.depots.size(), b.world.business.registered, b.world.profile.integrity,
 			Time.get_ticks_msec() - t0, act])
 		if flows:

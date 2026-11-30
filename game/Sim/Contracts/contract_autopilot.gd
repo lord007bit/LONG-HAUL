@@ -151,9 +151,9 @@ static func _rest_if_needed(world: SimWorld, region: StringName, summary: Dictio
 	var f: Dictionary = cd().progression["fatigue"]
 	var kind: StringName = &""
 	if p.fatigue >= float(f["warn"]) or p.drive_today_s >= int(float(f["advise_daily_h"]) * 3600.0) + 4 * 3600:
-		kind = &"sleep_bed" if world.ledger.balance(&"cash") >= 11200 else &"sleep_cab"
+		kind = &"sleep_bed" if world.credit.available(world) >= 11200 else &"sleep_cab"
 	elif p.drive_cont_s >= RpgRules.continuous_limit_s(p):
-		kind = &"meal" if world.ledger.balance(&"cash") >= 18000 else &"tea"
+		kind = &"meal" if world.credit.available(world) >= 18000 else &"tea"
 	if kind == &"":
 		return
 	var r: SimResult = world.execute(RpgCommands.Rest.new(kind, region))

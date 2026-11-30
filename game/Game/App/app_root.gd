@@ -14,6 +14,8 @@ var history: Array[StringName] = []
 var current_id: StringName = &""
 ## Title score on menus, in-cab radio while driving (Stage 6 E2).
 var music: MusicDirector
+## Recorded voice slot (dialogue, radio hosts); text-only until recordings exist.
+var voice: VoiceLines
 
 
 func _ready() -> void:
@@ -22,6 +24,10 @@ func _ready() -> void:
 	music = MusicDirector.new()
 	music.announce.connect(func(key: StringName, args: Dictionary) -> void: _on_notify(key, args, StatusBadge.Status.INFO))
 	add_child(music)
+	# Recorded dialogue / RJ lines when they exist; music ducks under them.
+	voice = VoiceLines.new()
+	voice.speaking.connect(music.set_duck)
+	add_child(voice)
 	show_screen(&"main_menu")
 
 

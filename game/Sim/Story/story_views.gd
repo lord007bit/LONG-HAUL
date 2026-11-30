@@ -29,6 +29,7 @@ static func dialogue_vm(world: SimWorld) -> Dictionary:
 			"reason_key": StringName(why.get("key", "")), "reason_args": why.get("args", {})})
 		i += 1
 	return {"open": true, "dialogue": StringName(s.dialogue.get("id", "")), "speaker_key": speaker_key(String(n.get("speaker", ""))),
+		"speaker": StringName("char." + String(n.get("speaker", ""))) if String(n.get("speaker", "")) != "" else &"",
 		"line_key": StringName(n.get("line", "")), "choices": choices, "ends": bool(n.get("end", false)) or String(n.get("next", "")) == "",
 		"queued": s.queue.size()}
 

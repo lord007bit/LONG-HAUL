@@ -495,7 +495,7 @@ class CloseDepot extends SimCommand:
 		var proceeds: int = int(roundf(float(book) * DepotRules.SALE_SHARE / 100.0)) * 100
 		var l: TruckLoan = DepotRules.loan_for_depot(world, depot_id)
 		var owed: int = l.payoff_paise() if l != null else 0
-		if owed > proceeds + world.ledger.balance(&"cash"):
+		if owed > proceeds + world.credit.available(world):    # selling to get out of debt
 			return SimResult.failure(&"ERR_LEDGER_INSUFFICIENT_FUNDS", {"amount": {"money": owed - proceeds}})
 		if proceeds > 0:
 			world.ledger.post(&"cash", &"depot_property", proceeds, depot_id, now, DepotRules.MEMO_SOLD, {"depot": depot_id})

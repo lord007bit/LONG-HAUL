@@ -22,6 +22,16 @@ static func _need_cash(world: SimWorld, amount: int) -> SimResult:
 	return null
 
 
+## Essentials (fuel, repairs and servicing, a meal or a bed, overdue EMIs) may also use
+## the cash-credit line's unused limit (CreditLine): an owner is never
+## stranded with a broken or empty truck while the bank would still pay.
+## Discretionary spending keeps _need_cash.
+static func _need_funds(world: SimWorld, amount: int) -> SimResult:
+	if world.credit.available(world) < amount:
+		return SimResult.failure(&"ERR_LEDGER_INSUFFICIENT_FUNDS", {"amount": {"money": amount}})
+	return null
+
+
 ## Skill / background loan terms for player purchases (rpg §6.5).
 static func _apr_add(world: SimWorld) -> int:
 	return int(RpgRules.effect(world.profile, "loan_apr_add_bp"))
@@ -69,6 +79,7 @@ class SetupStarterCareer extends SimCommand:
 		t.condition = VehicleCondition.new(float(s["condition"]))
 		t.condition.odometer_km = float(s["odometer_km"])
 		var events: Array[SimEvent] = world.fleet.acquire(world, cat, t, price, true, down, int(s["tenure_months"]))
+		world.fleet.original_truck = t.id
 		for dealer: StringName in FleetState.DEALERS:
 			world.fleet.refresh_listings(world, cat, dealer)
 		return SimResult.success(events)
@@ -185,7 +196,7 @@ class SellTruck extends SimCommand:
 		var proceeds: int = FleetPricing.trade_in_price(cat, t.market_value(cat, FleetPricing.year_at_day(world.clock.day())))
 		var l: TruckLoan = world.fleet.loan_for(truck_id)
 		var owed: int = l.payoff_paise() if l != null else 0
-		if proceeds + world.ledger.balance(&"cash") < owed:
+		if proceeds + world.credit.available(world) < owed:    # selling to get out of debt
 			return SimResult.failure(&"ERR_FLEET_SALE_DOES_NOT_CLEAR_LOAN", {"amount": {"money": owed}})
 		world.fleet.dispose(world, t, proceeds, false)
 		return SimResult.success([SimEvent.new(&"truck_sold", world.clock.game_seconds,
@@ -283,7 +294,7 @@ class RepairComponent extends SimCommand:
 			return SimResult.failure(&"ERR_WORKSHOP_INSPECT_FIRST")
 		var believed: float = float((t.last_inspection["reported"] as Dictionary).get(String(component), t.condition.get_c(component)))
 		var cost: int = FleetPricing.component_quote(cat, t.model, component, tier, believed, replace)
-		bad = FleetCommands._need_cash(world, cost)
+		bad = FleetCommands._need_funds(world, cost)
 		if bad != null:
 			return bad
 		var shop: Dictionary = cat.workshop_tier(tier)
@@ -336,7 +347,7 @@ class FullService extends SimCommand:
 			return bad
 		var cat: TruckCatalog = FleetCommands._cat()
 		var cost: int = FleetCommands.full_service_cost(world, cat, tier)
-		bad = FleetCommands._need_cash(world, cost)
+		bad = FleetCommands._need_funds(world, cost)
 		if bad != null:
 			return bad
 		var t: FleetTruck = world.fleet.truck(truck_id)
@@ -579,9 +590,10 @@ class BuyFuel extends SimCommand:
 			return SimResult.failure(&"ERR_FUEL_TANK_FULL")
 		var price: int = world.economy.diesel_paise(region)
 		var cost: int = int(roundf(l * float(price)))
-		if world.ledger.balance(&"cash") < cost:
-			# Fill what the cash allows (at least one litre).
-			l = floorf(float(world.ledger.balance(&"cash")) / float(price))
+		var funds: int = world.credit.available(world)
+		if funds < cost:
+			# Fill what the cash and the credit line allow (at least one litre).
+			l = floorf(float(funds) / float(price))
 			if l < 1.0:
 				return SimResult.failure(&"ERR_LEDGER_INSUFFICIENT_FUNDS", {"amount": {"money": cost}})
 			cost = int(roundf(l * float(price)))
@@ -681,7 +693,7 @@ class DiyRepair extends SimCommand:
 		var cat: TruckCatalog = FleetCommands._cat()
 		var t: FleetTruck = world.fleet.truck(truck_id)
 		var cost: int = FleetCommands.diy_quote(cat, t.model, component, t.condition.get_c(component), replace)
-		bad = FleetCommands._need_cash(world, cost)
+		bad = FleetCommands._need_funds(world, cost)
 		if bad != null:
 			return bad
 		var m: Dictionary = cat.maintenance()
@@ -720,7 +732,7 @@ class DiyService extends SimCommand:
 			return SimResult.failure(&"ERR_DIY_LOCKED", {"skill": {"key": &"RPG_SKILL_ENGINE_KNOWLEDGE"}})
 		var cat: TruckCatalog = FleetCommands._cat()
 		var cost: int = int(cat.maintenance()["full_service_parts_inr"]) * 100
-		bad = FleetCommands._need_cash(world, cost)
+		bad = FleetCommands._need_funds(world, cost)
 		if bad != null:
 			return bad
 		var t: FleetTruck = world.fleet.truck(truck_id)
@@ -852,24 +864,82 @@ class PayArrears extends SimCommand:
 		if l.arrears_paise <= 0:
 			return SimResult.failure(&"ERR_FLEET_NO_ARREARS")
 		var amount: int = mini(l.arrears_paise, l.outstanding_paise)
-		var bad: SimResult = FleetCommands._need_cash(world, amount)
+		var bad: SimResult = FleetCommands._need_funds(world, amount)
 		if bad != null:
 			return bad
-		world.ledger.post(&"loans", &"cash", amount, l.id if l.truck_id == &"" else l.truck_id, world.clock.game_seconds,
-			&"FIN_MEMO_EMI_PAYMENT", l.dims())
-		l.outstanding_paise -= amount
-		l.paid_paise += amount
+		return SimResult.success(world.fleet.pay_arrears(world, l))
+
+
+## Restructuring (business-economy §11 "refinance at worse terms"): a loan in
+## arrears is rescheduled. The arrears stay in the balance (they were never
+## paid off it), the term grows by restructure.tenure_add_months on top of
+## the months left, the APR rises by restructure.apr_add_bp, the EMI is
+## recomputed and the missed count is cleared. Always available for a loan in
+## arrears, so the owner always has a way out that keeps the truck.
+class RestructureLoan extends SimCommand:
+	var loan_id: StringName
+
+	func _init(p_loan: StringName) -> void:
+		loan_id = p_loan
+
+	func command_name() -> StringName:
+		return &"RestructureLoan"
+
+	func apply(world: SimWorld) -> SimResult:
+		var l: TruckLoan = world.fleet.loans.get(loan_id)
+		if l == null:
+			return SimResult.failure(&"ERR_BIZ_UNKNOWN_LOAN")
+		if l.missed <= 0:
+			return SimResult.failure(&"ERR_FLEET_NO_ARREARS")
+		var q: Dictionary = FleetCommands.restructure_quote(world, l)
+		var old_emi: int = l.emi_paise
+		l.apr_bp = int(q["apr_bp"])
+		l.tenure_months = int(q["months"])
+		l.emi_paise = int(q["emi"])
+		l.start_day = world.clock.day()
 		l.arrears_paise = 0
 		l.missed = 0
-		var events: Array[SimEvent] = [SimEvent.new(&"arrears_paid", world.clock.game_seconds,
-			{"truck": String(l.truck_id), "loan": String(l.id), "amount": amount, "kind": String(l.kind)})]
-		if l.outstanding_paise <= 0:
-			var t: FleetTruck = world.fleet.truck(l.truck_id)
-			if t != null:
-				t.loan_id = &""
-			world.fleet.loans.erase(l.id)
-			events.append(SimEvent.new(&"loan_closed", world.clock.game_seconds, {"truck": String(l.truck_id)}))
-		return SimResult.success(events)
+		l.restructures += 1
+		return SimResult.success([SimEvent.new(&"loan_restructured", world.clock.game_seconds,
+			{"loan": String(l.id), "truck": String(l.truck_id), "kind": String(l.kind), "old_emi": old_emi, "emi": l.emi_paise,
+			"months": l.tenure_months, "apr_bp": l.apr_bp})])
+
+
+## New terms if `l` were restructured today: {apr_bp, months, emi}.
+static func restructure_quote(world: SimWorld, l: TruckLoan) -> Dictionary:
+	var r: Dictionary = BusinessData.shared().finance().get("restructure", {})
+	var months_used: int = (world.clock.day() - l.start_day) / SimClock.DAYS_PER_MONTH
+	var left: int = maxi(l.tenure_months - months_used, 1)
+	var months: int = left + int(r.get("tenure_add_months", 6))
+	var apr: int = l.apr_bp + int(r.get("apr_add_bp", 200))
+	return {"apr_bp": apr, "months": months, "emi": FleetPricing.emi(l.outstanding_paise, apr, months)}
+
+
+## Hands a truck in arrears to the bank, with the owner's explicit consent
+## (business-economy §11: the original truck is never taken without it).
+## The bank takes the truck in full settlement of its loan, as a
+## repossession would.
+class SurrenderTruck extends SimCommand:
+	var truck_id: StringName
+
+	func _init(p_truck: StringName) -> void:
+		truck_id = p_truck
+
+	func command_name() -> StringName:
+		return &"SurrenderTruck"
+
+	func apply(world: SimWorld) -> SimResult:
+		var bad: SimResult = FleetCommands._fail_truck(world, truck_id)
+		if bad != null:
+			return bad
+		var l: TruckLoan = world.fleet.loan_for(truck_id)
+		if l == null or l.missed <= 0:
+			return SimResult.failure(&"ERR_FLEET_NO_ARREARS")
+		var t: FleetTruck = world.fleet.truck(truck_id)
+		var plate: String = t.plate
+		world.fleet.dispose(world, t, 0, true)
+		return SimResult.success([SimEvent.new(&"truck_repossessed", world.clock.game_seconds,
+			{"truck": String(truck_id), "plate": plate, "surrendered": true})])
 
 
 class ArriveAt extends SimCommand:

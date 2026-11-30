@@ -248,3 +248,43 @@ func test_staff_fleet_depot_and_loan_actions_run_through_simhost() -> void:
 	s.close_depot_button.pressed.emit()
 	assert_false(w.business.depots.has_depot(dep), "CloseDepot ran")
 	assert_eq(w.ledger.trial_balance_difference(), 0, "books balance after every action")
+
+
+# --- Stage 6 follow-up: overdraft card, alerts and the way out of arrears --------
+
+func test_finance_tab_shows_the_overdraft_and_bank_notices() -> void:
+	var w: SimWorld = SimHost.world
+	w.ledger.post(&"cash", &"owner_equity", 50_000_000, &"test", w.clock.game_seconds, &"FIN_MEMO_STARTING_CAPITAL")
+	w.profile.level = 10
+	assert_true(w.execute(BusinessCommands.RegisterCompany.new()).ok)
+	assert_true(w.execute(LedgerCommands.RecordExpense.new(&"food_rest", w.ledger.balance(&"cash"), &"test_drain")).ok)
+	w.ledger.post(&"maintenance", &"cash", w.credit.limit_paise, &"test_drain", w.clock.game_seconds)
+	w.credit.settle(w)
+	for i: int in SimClock.DAYS_PER_MONTH * 3 + 1:
+		w.tick(SimClock.SECONDS_PER_DAY)
+	var l: TruckLoan = w.fleet.loan_for(w.fleet.original_truck)
+	assert_true(w.fleet.repossession_held(l))
+	var kinds: Array[String] = []
+	for a: Dictionary in w.business.alerts:
+		kinds.append(String(a["kind"]))
+	assert_true(kinds.has("emi_missed") and kinds.has("repossession_held"), "the bank's notices are on the dashboard: %s" % [kinds])
+	for a2: Dictionary in BusinessViews.dashboard(w)["alerts"]:
+		var txt: String = LocaleService.text(StringName(a2["key"]), a2["args"])
+		assert_ne(txt, String(a2["key"]), "alert text exists: %s" % a2["key"])
+		assert_eq(txt.find("{"), -1, "every placeholder filled: %s" % txt)
+	var s: BusinessScreen = BusinessScreen.create()
+	_host(s)
+	await wait_process_frames(2)
+	_select_tab(s, &"finance")
+	assert_gt(int(BusinessViews.balance_sheet(w)["overdraft"]), 0)
+	var li: int = -1
+	for i: int in s.loan_table._rows.size():
+		if StringName(s.loan_table._rows[i]["id"]) == l.id:
+			li = i
+	s.loan_table.row_selected.emit(li, s.loan_table._rows[li])
+	assert_true(s.restructure_button.visible and s.surrender_button.visible)
+	s.restructure_button.pressed.emit()
+	assert_true(s.confirm.visible)
+	s.confirm.confirm_button.pressed.emit()
+	assert_eq(l.missed, 0, "RestructureLoan ran")
+	assert_eq(w.ledger.trial_balance_difference(), 0)

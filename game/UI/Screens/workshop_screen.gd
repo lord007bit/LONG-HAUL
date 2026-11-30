@@ -83,7 +83,7 @@ func truck() -> FleetTruck:
 func refresh() -> void:
 	var w: SimWorld = SimHost.world
 	var cat: TruckCatalog = TruckCatalog.shared()
-	cash_label.set_key(&"GAR_CASH", {"amount": {"money": FleetUi.cash(w)}})
+	FleetUi.set_cash_label(cash_label, w)
 	var shop: Dictionary = cat.workshop_tier(tier())
 	tier_info.set_key(&"WSH_TIER_INFO", {"rate": {"money": int(shop["labour_inr_h"]) * 100}, "mult": "%.2f" % float(shop["multiplier"])})
 	var t: FleetTruck = truck()

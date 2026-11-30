@@ -92,6 +92,20 @@ static func ownership_rows(world: SimWorld, cat: TruckCatalog, t: FleetTruck) ->
 	return rows
 
 
+## Restructure confirm rows (business-economy §11): today's EMI and term next
+## to the bank's offer, so the owner sees the cost of keeping the truck.
+static func restructure_rows(world: SimWorld, l: TruckLoan) -> Array[Dictionary]:
+	var q: Dictionary = FleetCommands.restructure_quote(world, l)
+	return [
+		{"label_key": &"GAR_OWN_LOAN_OUTSTANDING", "money": l.payoff_paise()},
+		{"label_key": &"GAR_RESTRUCTURE_ARREARS", "money": l.arrears_paise},
+		{"label_key": &"GAR_RESTRUCTURE_EMI_NOW", "money": l.emi_paise},
+		{"label_key": &"GAR_RESTRUCTURE_EMI_NEW", "money": int(q["emi"])},
+		{"label_key": &"GAR_RESTRUCTURE_MONTHS", "value_key": &"UI_COMMON_INT_VALUE", "args": {"value": int(q["months"])}},
+		{"label_key": &"DLR_FIN_APR", "value_key": &"DLR_VALUE_APR", "args": {"value": {"decimal": float(q["apr_bp"]) / 100.0, "places": 1}}},
+	]
+
+
 ## Skill-unlocked planning rows on the garage screen. Financial Planning
 ## (aid_cashflow): next EMI, days to it and cash left after it. Maintenance
 ## Planning (aid_service_calendar): the next component service and the km
@@ -104,7 +118,7 @@ static func planner_rows(world: SimWorld, cat: TruckCatalog, t: FleetTruck) -> A
 			due += l.emi_paise + l.arrears_paise
 		var days: int = SimClock.DAYS_PER_MONTH - world.clock.day() % SimClock.DAYS_PER_MONTH
 		rows.append({"label_key": &"GAR_PLAN_EMI_IN", "value_key": &"GAR_VALUE_DAYS", "args": {"value": days}})
-		rows.append({"label_key": &"GAR_PLAN_CASH_AFTER_EMI", "money": world.ledger.balance(&"cash") - due})
+		rows.append({"label_key": &"GAR_PLAN_CASH_AFTER_EMI", "money": CreditLine.net_cash(world) - due})
 	if RpgRules.has_flag(world.profile, "aid_service_calendar"):
 		var next: Dictionary = next_service(cat, t)
 		if next.is_empty():

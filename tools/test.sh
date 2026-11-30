@@ -25,6 +25,8 @@ step "lint: localization"
 python3 "$ROOT/tools/loc/loc_lint.py" || fail=1
 python3 "$ROOT/tools/loc/hardcoded_lint.py" || fail=1
 python3 "$ROOT/tools/career/story_lint.py" || fail=1
+step "lint: recorded voice lines (keys, languages, formats)"
+python3 "$ROOT/tools/audio/voice_lines.py" check || fail=1
 step "lint: boundaries + deprecated API"
 python3 "$ROOT/tools/lint/boundary_lint.py" || fail=1
 python3 "$ROOT/tools/lint/deprecated_api_lint.py" || fail=1

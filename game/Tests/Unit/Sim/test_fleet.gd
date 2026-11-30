@@ -108,18 +108,46 @@ func test_loan_amortises_over_tenure_with_daily_accrual() -> void:
 	_invariants(w, "after payoff")
 
 
-func test_missed_emis_penalise_then_repossess() -> void:
+## Spends all cash and the whole cash-credit limit, so instalments miss.
+func _drain(w: SimWorld) -> void:
+	assert_true(w.execute(LedgerCommands.RecordExpense.new(&"food_rest", w.ledger.balance(&"cash"), &"test_drain")).ok)
+	# An unavoidable cost on the road (as a roadside repair would post).
+	assert_true(w.ledger.post(&"maintenance", &"cash", w.credit.limit_paise, &"test_drain", w.clock.game_seconds).ok)
+	w.credit.settle(w)
+	assert_eq(w.ledger.balance(&"cash"), 0, "cash never stays below zero")
+	assert_eq(CreditLine.drawn(w), w.credit.limit_paise, "the shortfall is drawn on the credit line")
+
+
+func _truck_misses(events: Array[SimEvent]) -> int:
+	var n: int = 0
+	for e: SimEvent in events:
+		if e.type == &"emi_missed" and String(e.payload.get("kind", "truck")) == "truck":
+			n += 1
+	return n
+
+
+## business-economy §11: missed EMIs are penalised, but the original truck is
+## never repossessed without the owner's consent; the bank holds and waits.
+func test_missed_emis_penalise_but_never_take_the_original_truck() -> void:
 	var w: SimWorld = _world()
-	var cash: int = w.ledger.balance(&"cash")
-	assert_true(w.execute(LedgerCommands.RecordExpense.new(&"food_rest", cash, &"test_drain")).ok)
+	var t: StringName = w.fleet.active_truck
+	assert_eq(w.fleet.original_truck, t, "the starter is the original truck")
+	_drain(w)
 	var events: Array[SimEvent] = _days(w, SimClock.DAYS_PER_MONTH * 3 + 1)
 	var types: Array[StringName] = _types(events)
-	assert_eq(types.count(&"emi_missed"), 3, "three missed EMIs")
-	assert_eq(types.count(&"truck_repossessed"), 1)
+	assert_eq(_truck_misses(events), 3, "three missed EMIs")
+	assert_eq(types.count(&"truck_repossessed"), 0, "the original truck is not taken")
+	assert_eq(types.count(&"repossession_held"), 1, "the bank holds and asks for a decision")
+	assert_true(w.fleet.trucks.has(t))
+	assert_true(w.fleet.repossession_held(w.fleet.loan_for(t)))
+	assert_gt(w.ledger.balance(&"fines"), 0, "missed-EMI penalties posted")
+	_invariants(w, "after the hold")
+	# Handing it over is an explicit command (the garage confirms it first).
+	var r: SimResult = w.execute(FleetCommands.SurrenderTruck.new(t))
+	assert_true(r.ok, str(r.error_key))
 	assert_eq(w.fleet.trucks.size(), 0)
 	assert_eq(w.fleet.active_truck, &"")
-	assert_gt(w.ledger.balance(&"fines"), 0, "missed-EMI penalties posted")
-	_invariants(w, "after repossession")
+	_invariants(w, "after surrender")
 
 
 # --- dealer --------------------------------------------------------------------
@@ -425,8 +453,7 @@ func test_pay_arrears_resets_the_strikes() -> void:
 	var w: SimWorld = _world()
 	var l: TruckLoan = w.fleet.loans.values()[0]
 	assert_false(w.execute(FleetCommands.PayArrears.new(l.id)).ok, "nothing overdue yet")
-	var cash: int = w.ledger.balance(&"cash")
-	assert_true(w.execute(LedgerCommands.RecordExpense.new(&"food_rest", cash, &"test_drain")).ok)
+	_drain(w)
 	_days(w, SimClock.DAYS_PER_MONTH * 2 + 1)
 	assert_eq(l.missed, 2)
 	var owed: int = l.arrears_paise

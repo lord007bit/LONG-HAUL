@@ -36,6 +36,8 @@ const DEFAULT_ACCOUNTS: Array[Dictionary] = [
 	{"id": &"training", "type": AccountType.EXPENSE, "name_key": &"FIN_ACCOUNT_TRAINING"},
 	{"id": &"fees", "type": AccountType.EXPENSE, "name_key": &"FIN_ACCOUNT_FEES"},
 	{"id": &"business_tax", "type": AccountType.EXPENSE, "name_key": &"FIN_ACCOUNT_BUSINESS_TAX"},
+	# Stage 6 follow-up: the bank's cash-credit line (CreditLine).
+	{"id": &"overdraft", "type": AccountType.LIABILITY, "name_key": &"FIN_ACCOUNT_OVERDRAFT"},
 ]
 
 const DIMENSIONS: Array[StringName] = [&"truck", &"driver", &"customer", &"depot"]

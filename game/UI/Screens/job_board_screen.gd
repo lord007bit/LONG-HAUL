@@ -76,7 +76,7 @@ func place() -> StringName:
 func refresh() -> void:
 	var w: SimWorld = SimHost.world
 	place_label.set_key(&"JOB_AT_PLACE", {"place": ContractViews.place_key(place())})
-	cash_label.set_key(&"GAR_CASH", {"amount": {"money": FleetUi.cash(w)}})
+	FleetUi.set_cash_label(cash_label, w)
 	var talking: bool = not w.story.current_node().is_empty()
 	story_badge.visible = talking
 	talk_button.visible = talking

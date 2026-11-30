@@ -54,7 +54,7 @@ DYNAMIC = {
     "UI_COMMON_SEVERITY_": ["OK", "WARN", "ERROR", "INFO"],            # toast.gd, component_gallery.gd
     "SET_LANGUAGE_NAME_": ["EN", "PSEUDO"],                             # settings_screen.gd
     "SET_GRAPHICS_TIER_": ["LOW", "MEDIUM", "HIGH", "ULTRA"],           # SettingsService.GRAPHICS_TIERS
-    "SET_AUDIO_": ["MASTER", "MUSIC", "SFX"],                           # SettingsService.AUDIO_BUSES
+    "SET_AUDIO_": ["MASTER", "MUSIC", "SFX", "VOICE"],                           # SettingsService.AUDIO_BUSES
     "SET_ACTION_": [],  # filled from InputSetup.ACTIONS below (settings lists every action)
     "MAP_POI_DHABA_": [f"{i:02d}" for i in range(1, 17)],               # RoadsidePlanner.DHABA_NAMES
     "DLR_TENURE_": [str(m) for m in json.loads((GAME / "Data" / "Vehicles" / "finance.json").read_text(encoding="utf-8"))["tenures_months"]],  # dealer_screen.gd
@@ -92,6 +92,19 @@ def _input_actions() -> list[str]:
 
 
 DYNAMIC["SET_ACTION_"] = _input_actions()
+
+
+def _gd_names(rel: str, const: str) -> list[str]:
+    """Upper-cased &"names" of an Array[StringName] constant in a script."""
+    src = (GAME / rel).read_text(encoding="utf-8")
+    block = src[src.index(f"const {const}"):]
+    block = block[:block.index("]\n")]
+    return [m.upper() for m in re.findall(r'&"(\w+)"', block)]
+
+
+# Bank notices (FinanceNotices): BIZ_ALERT_<EVENT> and FIN_TOAST_<EVENT>.
+DYNAMIC["BIZ_ALERT_"] = DYNAMIC["BIZ_ALERT_"] + _gd_names("Sim/Business/finance_notices.gd", "ALERT_EVENTS")
+DYNAMIC["FIN_TOAST_"] = _gd_names("Sim/Business/finance_notices.gd", "TOAST_EVENTS")
 
 
 def gd_files() -> list[Path]:

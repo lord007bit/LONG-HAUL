@@ -40,6 +40,9 @@ var _fading: AudioStreamPlayer
 var _fade_left: float = 0.0
 var _streams: Dictionary = {}
 var _rj_turn: int = 0
+## Music level under a spoken line (VoiceLines.speaking -> set_duck).
+const DUCK_DB: float = -9.0
+var _duck_db: float = 0.0
 var _active: bool = false
 
 
@@ -207,6 +210,15 @@ func _introduce() -> void:
 	var key: StringName = StringName(rj[_rj_turn % rj.size()])
 	_rj_turn += 1
 	announce.emit(key, {"track": StringName(track_data(current_track).get("title_key", ""))})
+	# The RJ is heard too once a recording exists (VoiceLines; text otherwise).
+	VoiceLines.say(key, StringName("rj." + String(station)), String(current_track))
+
+
+## Lowers the music while a recorded line plays.
+func set_duck(on: bool) -> void:
+	_duck_db = DUCK_DB if on else 0.0
+	if _active:
+		player.volume_db = _duck_db
 
 
 func _start(track: StringName, offset: float) -> void:
@@ -223,7 +235,7 @@ func _start(track: StringName, offset: float) -> void:
 	player.stream = s
 	if s == null:
 		return
-	player.volume_db = 0.0
+	player.volume_db = _duck_db
 	_active = true
 	if audible:
 		player.play(clampf(offset, 0.0, maxf(track_length(track) - 0.5, 0.0)))

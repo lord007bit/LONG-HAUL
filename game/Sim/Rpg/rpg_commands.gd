@@ -122,7 +122,7 @@ class Rest extends SimCommand:
 			return SimResult.failure(&"ERR_RPG_UNKNOWN_REST", {"rest": String(kind)})
 		var r: Dictionary = rests[String(kind)]
 		var cost: int = int(r["cost_inr"]) * 100
-		if world.ledger.balance(&"cash") < cost:
+		if world.credit.available(world) < cost:
 			return SimResult.failure(&"ERR_LEDGER_INSUFFICIENT_FUNDS", {"amount": {"money": cost}})
 		var p: RpgProfile = world.profile
 		var before: float = p.fatigue

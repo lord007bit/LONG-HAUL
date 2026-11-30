@@ -271,6 +271,24 @@ FINANCE = {
     "max_debt_to_assets": 0.7,
     "tax": {"rate": 0.25, "period_months": 3},
     "restructure": {"tenure_add_months": 6, "apr_add_bp": 200},
+    # Stage 6 follow-up: the bank's cash-credit (overdraft) line. Running
+    # costs the owner cannot stop mid-trip (roadside and accident repairs,
+    # fuel, tolls, wages, EMI auto-debits) are drawn on it instead of
+    # pushing cash below zero; every rupee received sweeps it back first.
+    # Limit: the larger of base_limit_inr and turnover_share (RBI Nayak
+    # committee norm: 20 % of annual turnover for MSME working capital) of
+    # the last 30 days' income annualised, capped at max_limit_inr. Interest
+    # accrues daily on the amount drawn; the part over the limit pays
+    # over_limit_add_bp more. After grace_days in a row over the limit the
+    # bank converts the excess into a working-capital term loan
+    # (term_months, apr_bp + conversion_add_bp): restructuring before any
+    # asset is touched (business-economy §11).
+    "overdraft": {"base_limit_inr": 50000, "turnover_share": 0.20, "max_limit_inr": 5000000,
+                  "apr_bp": 1400, "over_limit_add_bp": 400, "grace_days": 7,
+                  "term_months": 12, "conversion_add_bp": 300, "step_inr": 5000},
+    # Bank recovery (business-economy §11): a forced sale fetches this share
+    # of the dealer's trade-in price.
+    "forced_sale_share": 0.85,
 }
 
 # ----------------------------------------------------------------------------
