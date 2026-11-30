@@ -3,7 +3,8 @@ extends VBoxContainer
 ## Virtualised, sortable, filterable table (ui-ux-plan §5.2). Only the rows in
 ## view (+ a small overscan) exist as Controls, so the ledger can show
 ## thousands of postings. Columns describe how each cell is rendered:
-##   {id, title_key, kind: &"raw"|&"key"|&"money"|&"int", ratio, sortable}
+##   {id, title_key, kind: &"raw"|&"key"|&"money"|&"int"|&"person", ratio, sortable}
+## (&"person": a stored Latin name shown via LocaleService.person_name).
 
 signal sort_requested(column_id: StringName, ascending: bool)
 signal row_selected(source_index: int, row: Dictionary)
@@ -156,6 +157,8 @@ func cell_text(col: Dictionary, v: Variant) -> String:
 			return LocaleService.money(int(v)) if v != null else ""
 		&"int":
 			return str(int(v)) if v != null else ""
+		&"person":
+			return LocaleService.person_name(str(v)) if v != null else ""
 	return str(v) if v != null else ""
 
 

@@ -1,6 +1,7 @@
 extends GutTest
 ## Overflow detector (ui-ux-plan §6): every Stage 1 screen at the logical sizes
-## the window can produce, in English, pseudo (+40 %) and 2x-length pseudo.
+## the window can produce, in English, Hindi (Stage L, with the Devanagari line
+## spacing), pseudo (+40 %) and 2x-length pseudo.
 ##
 ## Logical sizes: project base 1600x900, stretch canvas_items + aspect expand.
 ## Any 16:9 window (1280x720 ... 3840x2160) gives 1600x900; 3440x1440 (21:9)
@@ -11,7 +12,8 @@ extends GutTest
 ## scrolling is disabled, so too-wide content surfaces as an offender.
 
 const SIZES: Array[Vector2] = [Vector2(1600, 900), Vector2(2150, 900), Vector2(1280, 720), Vector2(800, 450)]
-const TEXT: Array[float] = [0.0, 0.4, 1.0]   # 0 = English; otherwise pseudo expansion
+const HINDI: float = -1.0
+const TEXT: Array[float] = [0.0, HINDI, 0.4, 1.0]   # 0 = English, HINDI = hi; otherwise pseudo expansion
 
 
 func after_all() -> void:
@@ -39,7 +41,9 @@ static func _walk(n: Node, hr: Rect2, out: PackedStringArray) -> void:
 
 
 func _set_text(expansion: float) -> void:
-	if expansion <= 0.0:
+	if expansion == HINDI:
+		LocaleService.set_language("hi")
+	elif expansion <= 0.0:
 		LocaleService.set_language("en")
 	else:
 		LocaleService.set_language("pseudo")
@@ -52,13 +56,15 @@ func _check(make: Callable, name: String) -> void:
 		for sz: Vector2 in SIZES:
 			var host: Control = Control.new()
 			host.theme = ThemeFactory.build(UiTokens.Variant.DARK)
+			LocaleService.apply_script_metrics(LocaleService.current_language(), host.theme)
 			host.size = sz
 			add_child_autofree(host)
 			var s: Control = make.call()
 			host.add_child(s)
 			await wait_process_frames(3)
 			var o: PackedStringArray = offenders(host)
-			assert_eq(o.size(), 0, "%s at %s, text x%.1f overflows: %s" % [name, sz, 1.0 + expansion, " | ".join(o)])
+			var mode: String = "hi" if expansion == HINDI else "x%.1f" % (1.0 + expansion)
+			assert_eq(o.size(), 0, "%s at %s, text %s overflows: %s" % [name, sz, mode, " | ".join(o)])
 			host.queue_free()
 	LocaleService.set_language("en")
 

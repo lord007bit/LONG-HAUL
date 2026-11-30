@@ -27,7 +27,7 @@ static func create(vm: Dictionary = {}) -> DriverCard:
 
 func bind(vm: Dictionary) -> void:
 	driver_id = StringName(vm.get("id", &""))
-	name_label.set_raw(String(vm.get("name", "")))
+	name_label.set_raw(LocaleService.person_name(String(vm.get("name", ""))))
 	var skill: int = clampi(int(vm.get("skill", 1)), 1, 5)
 	skill_label.set_key(&"BIZ_DRIVER_SKILL_STARS", {"stars": "★".repeat(skill) + "☆".repeat(5 - skill)})
 	status_badge.set_status(vm.get("status", StatusBadge.Status.INFO), StringName(vm.get("status_key", &"BIZ_DRIVER_STATUS_AVAILABLE")))

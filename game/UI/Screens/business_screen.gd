@@ -21,7 +21,7 @@ const ALERT_COLUMNS: Array[Dictionary] = [
 const FLEET_COLUMNS: Array[Dictionary] = [
 	{"id": &"plate", "title_key": &"BIZ_COL_PLATE", "kind": &"raw", "ratio": 1.0},
 	{"id": &"model_key", "title_key": &"BIZ_COL_MODEL", "kind": &"key", "ratio": 1.2},
-	{"id": &"driver", "title_key": &"BIZ_COL_DRIVER", "kind": &"raw", "ratio": 1.0},
+	{"id": &"driver", "title_key": &"BIZ_COL_DRIVER", "kind": &"person", "ratio": 1.0},
 	{"id": &"status_key", "title_key": &"BIZ_COL_STATUS", "kind": &"key", "ratio": 1.1},
 	{"id": &"location_key", "title_key": &"BIZ_COL_LOCATION", "kind": &"key", "ratio": 0.9},
 	{"id": &"condition", "title_key": &"BIZ_COL_CONDITION", "kind": &"int", "ratio": 0.6},
@@ -30,7 +30,7 @@ const FLEET_COLUMNS: Array[Dictionary] = [
 ]
 const TRIP_COLUMNS: Array[Dictionary] = [
 	{"id": &"plate", "title_key": &"BIZ_COL_PLATE", "kind": &"raw", "ratio": 1.0},
-	{"id": &"driver", "title_key": &"BIZ_COL_DRIVER", "kind": &"raw", "ratio": 1.0},
+	{"id": &"driver", "title_key": &"BIZ_COL_DRIVER", "kind": &"person", "ratio": 1.0},
 	{"id": &"from_key", "title_key": &"BIZ_COL_FROM", "kind": &"key", "ratio": 0.9},
 	{"id": &"to_key", "title_key": &"BIZ_COL_TO", "kind": &"key", "ratio": 0.9},
 	{"id": &"cargo_key", "title_key": &"BIZ_COL_CARGO", "kind": &"key", "ratio": 1.0},
@@ -39,7 +39,7 @@ const TRIP_COLUMNS: Array[Dictionary] = [
 	{"id": &"profit_est", "title_key": &"BIZ_COL_PROFIT_EST", "kind": &"money", "ratio": 1.0},
 ]
 const DRIVER_COLUMNS: Array[Dictionary] = [
-	{"id": &"name", "title_key": &"BIZ_COL_NAME", "kind": &"raw", "ratio": 1.3},
+	{"id": &"name", "title_key": &"BIZ_COL_NAME", "kind": &"person", "ratio": 1.3},
 	{"id": &"level", "title_key": &"BIZ_COL_LEVEL", "kind": &"int", "ratio": 0.5},
 	{"id": &"stars", "title_key": &"BIZ_COL_STARS", "kind": &"int", "ratio": 0.5},
 	{"id": &"morale", "title_key": &"BIZ_COL_MORALE", "kind": &"int", "ratio": 0.6},
@@ -49,7 +49,7 @@ const DRIVER_COLUMNS: Array[Dictionary] = [
 	{"id": &"salary", "title_key": &"BIZ_COL_SALARY", "kind": &"money", "ratio": 1.0},
 ]
 const CANDIDATE_COLUMNS: Array[Dictionary] = [
-	{"id": &"name", "title_key": &"BIZ_COL_NAME", "kind": &"raw", "ratio": 1.3},
+	{"id": &"name", "title_key": &"BIZ_COL_NAME", "kind": &"person", "ratio": 1.3},
 	{"id": &"age", "title_key": &"BIZ_COL_AGE", "kind": &"int", "ratio": 0.5},
 	{"id": &"level", "title_key": &"BIZ_COL_LEVEL", "kind": &"int", "ratio": 0.5},
 	{"id": &"stars", "title_key": &"BIZ_COL_STARS", "kind": &"int", "ratio": 0.5},
@@ -57,7 +57,7 @@ const CANDIDATE_COLUMNS: Array[Dictionary] = [
 ]
 const IDLE_COLUMNS: Array[Dictionary] = [
 	{"id": &"plate", "title_key": &"BIZ_COL_PLATE", "kind": &"raw", "ratio": 1.0},
-	{"id": &"driver_name", "title_key": &"BIZ_COL_DRIVER", "kind": &"raw", "ratio": 1.2},
+	{"id": &"driver_name", "title_key": &"BIZ_COL_DRIVER", "kind": &"person", "ratio": 1.2},
 	{"id": &"place_key", "title_key": &"BIZ_COL_LOCATION", "kind": &"key", "ratio": 1.0},
 ]
 const OFFER_COLUMNS: Array[Dictionary] = [

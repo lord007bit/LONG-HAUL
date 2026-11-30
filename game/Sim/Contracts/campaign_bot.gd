@@ -40,6 +40,9 @@ var stuck: bool = false
 ## Trucks sold / working-capital loans taken to cover missed instalments.
 var rescues: int = 0
 var loans_taken: int = 0
+## Optional observer: called with StoryViews.dialogue_vm before each dialogue
+## node is answered (the Hindi playthrough test renders every line seen).
+var on_dialogue_node: Callable = Callable()
 
 
 static func new_campaign(seed_value: int, ending: StringName = &"merge") -> CampaignBot:
@@ -94,6 +97,8 @@ func _story() -> void:
 		guard += 1
 		var did: String = String(world.story.dialogue.get("id", ""))
 		var d: Dictionary = StoryViews.dialogue_vm(world)
+		if on_dialogue_node.is_valid():
+			on_dialogue_node.call(d)
 		var choice: int = -1
 		var choices: Array = d.get("choices", [])
 		if not choices.is_empty():

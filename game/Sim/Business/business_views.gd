@@ -86,7 +86,7 @@ static func dashboard(world: SimWorld) -> Dictionary:
 static func _alert_args(world: SimWorld, args: Dictionary) -> Dictionary:
 	var out: Dictionary = {}
 	if args.has("name"):
-		out["name"] = String(args["name"])
+		out["name"] = {"person": String(args["name"])}
 	if args.has("depot"):
 		out["depot"] = {"key": String(bd().depot(StringName(args["depot"])).get("name_key", ""))}
 	if args.has("truck"):
@@ -414,7 +414,7 @@ static func dim_label(world: SimWorld, dim: StringName, v: StringName) -> Dictio
 			return {"text": t.plate if t != null else String(v)}
 		&"driver":
 			var d: Driver = world.business.driver(v)
-			return {"text": d.name if d != null else String(v)}
+			return {"person": d.name} if d != null else {"text": String(v)}
 		&"depot":
 			return {"key": String(bd().depot(v).get("name_key", String(v)))}
 		&"customer":

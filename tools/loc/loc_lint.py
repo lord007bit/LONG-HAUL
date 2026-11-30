@@ -167,6 +167,19 @@ DYNAMIC["BIZ_ALERT_"] = DYNAMIC["BIZ_ALERT_"] + _gd_names("Sim/Business/finance_
 DYNAMIC["FIN_TOAST_"] = _gd_names("Sim/Business/finance_notices.gd", "TOAST_EVENTS")
 
 
+# Person names: LocaleService.person_name() looks up NAME_<PART> for every part
+# of a generated driver's name (business.json name pools) and story drivers.
+def _name_parts() -> list[str]:
+    pools = json.loads((GAME / "Data" / "Business" / "business.json").read_text(encoding="utf-8"))["names"]
+    parts = pools["given_m"] + pools["given_f"] + pools["family"]
+    for d in _career("story.json")["story_drivers"].values():
+        parts += d["name"].split()
+    return sorted({p.upper() for p in parts})
+
+
+DYNAMIC["NAME_"] = _name_parts()
+
+
 def gd_files() -> list[Path]:
     """GDScript sources and scenes (UI layouts set String IDs as properties)."""
     out = []

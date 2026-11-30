@@ -53,7 +53,8 @@ static func build(model: StringName, body: StringName, livery: Color, driver_nam
 		v.add_child(b)
 		if driver_name != "":
 			var l: Label3D = Label3D.new()
-			l.text = driver_name
+			l.text = LocaleService.person_name(driver_name)   # painted name, in the player's script
+			l.font = ThemeFactory.world_text_font()
 			l.font_size = 40
 			l.pixel_size = 0.004
 			l.modulate = band

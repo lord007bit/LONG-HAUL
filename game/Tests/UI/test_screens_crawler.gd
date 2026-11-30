@@ -159,3 +159,53 @@ func test_gallery_interaction_produces_feedback() -> void:
 	await wait_process_frames(2)
 	(g.components["ContractCard"] as ContractCard).accept_button.pressed.emit()
 	assert_gt(g.stack.visible_count(), 0, "accept shows a toast")
+
+
+## Stage L: every screen (every journal and business tab, with a busy company
+## and a running story) in Hindi: no dead controls, no raw keys, no missing
+## keys, no English left on screen (HindiCheck) and Hindi actually shown.
+func test_every_screen_in_hindi() -> void:
+	var w: SimWorld = FleetFixture.busy_company(8)
+	w.execute(StoryCommands.StartStory.new())
+	SimHost.replace_world(w)
+	SimHost.paused = true
+	LocaleService.set_language("hi")
+	var screens: Array = [
+		["MainMenu", func() -> Control: return MainMenuScreen.create()],
+		["Settings", func() -> Control: return SettingsScreen.create()],
+		["Ledger", func() -> Control: return LedgerScreen.create()],
+		["Garage", func() -> Control: return GarageScreen.create()],
+		["Dealer", func() -> Control: return DealerScreen.create()],
+		["Workshop", func() -> Control: return WorkshopScreen.create()],
+		["JobBoard", func() -> Control: return JobBoardScreen.create()],
+		["Profile", func() -> Control: return ProfileScreen.create()],
+		["SkillTree", func() -> Control: return SkillTreeScreen.create()],
+		["ComponentGallery", func() -> Control: return ComponentGallery.create()],
+	]
+	for id: StringName in DialogueScreen.TABS:
+		screens.append(["Journal_" + String(id), func() -> Control:
+			var d: DialogueScreen = DialogueScreen.create()
+			d.apply_params({"tab": id})
+			return d])
+	for tab: Dictionary in BusinessScreen.TABS:
+		var id: StringName = StringName(tab["id"])
+		screens.append(["Business_" + String(id), func() -> Control:
+			var b: BusinessScreen = BusinessScreen.create()
+			b.tab = id
+			return b])
+	screens.append(["PhotoModePanel", func() -> Control:
+		var p: PhotoModePanel = PhotoModePanel.create()
+		p.changed.connect(func(_k: StringName, _v: Variant) -> void: pass)
+		return p])
+	for entry: Array in screens:
+		var name: String = String(entry[0]) + "[hi]"
+		await _check_screen(entry[1], name)
+		var host: Control = _host()
+		var s: Control = (entry[1] as Callable).call()
+		host.add_child(s)
+		await wait_process_frames(3)
+		var res: Dictionary = HindiCheck.scan(s)
+		assert_eq((res["problems"] as PackedStringArray).size(), 0, "%s English on screen:\n%s" % [name, "\n".join(res["problems"])])
+		assert_gt(int(res["devanagari"]), 0, "%s shows Hindi (%d texts)" % [name, int(res["texts"])])
+		host.queue_free()
+	LocaleService.set_language("en")

@@ -6,10 +6,10 @@ uid="uid://dhqkvv2opkmsu"
 
 [deps]
 
-files=["res://Data/Localization/MasterText.en.translation"]
+files=["res://Data/Localization/MasterText.en.translation", "res://Data/Localization/MasterText.hi.translation"]
 
 source_file="res://Data/Localization/MasterText.csv"
-dest_files=["res://Data/Localization/MasterText.en.translation"]
+dest_files=["res://Data/Localization/MasterText.en.translation", "res://Data/Localization/MasterText.hi.translation"]
 
 [params]
 
