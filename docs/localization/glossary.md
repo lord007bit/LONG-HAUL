@@ -9,7 +9,8 @@ Columns: the English term, the Hindi term, and a note. (m) and (f) give the gram
 | English | Hindi | Note |
 |---|---|---|
 | LONG HAUL | LONG HAUL | The game title (brand). The subtitle *Trucking Empire* is translated |
-| Model codes: LP1109, Pro 2819, 4x2, H4 | unchanged | Any code containing a digit. The brand word before it is transliterated: *सह्याद्रि LP1109* |
+| Keyboard keys and gear letters: W/S, F3, Esc, N, R | unchanged | They are printed on the keyboard and the gear knob |
+| Model numbers: 1109, 3.5, 4038 | digits unchanged | Brand and letter codes are transliterated, as in Hindi auto media: *सह्याद्रि एलपी 1109*, *वज्र वीएच 4038*, *नर्मदा प्रो 3.5* |
 
 ## Trucks and driving
 

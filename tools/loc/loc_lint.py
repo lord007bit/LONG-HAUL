@@ -52,12 +52,11 @@ DEVANAGARI_RE = re.compile(r"[\u0900-\u097F]")
 LATIN_WORD_RE = re.compile(r"[A-Za-z][A-Za-z0-9.+\-/]*")
 # Latin that may stay Latin in Hindi text (glossary.md, "Kept in Latin"): the
 # game's brand name and engineering codes/units that Indian Hindi media and
-# dashboards print in Latin. Tokens containing a digit (LP1109, 4x2, H4) are
-# always allowed.
-HI_LATIN_ALLOW = {"LONG", "HAUL", "English"}
-# Rows whose Hindi is intentionally identical to the English (no letters to
-# translate, or an autonym/brand).
-HI_SAME_ALLOWED_RE = re.compile(r"^[^A-Za-z]*$")
+# dashboards print in Latin. Tokens containing a digit (LP1109, 4x2, F3) and
+# single capital letters (keyboard keys W/S, gear letters N and R) are always
+# allowed: they are printed on the keyboard and the gear knob.
+HI_LATIN_ALLOW = {"LONG", "HAUL", "English", "Esc"}
+SINGLE_KEY_RE = re.compile(r"^[A-Z](/[A-Z])*$")
 
 
 def hi_hash(en: str) -> str:
@@ -90,12 +89,13 @@ def check_hindi(where: str, key: str, d: dict, errors: list[str], warnings: list
     check_text(where + " [hi]", key, hi, "", errors)
     visible = PLACEHOLDER_RE.sub(" ", TAG_RE.sub(" ", hi))
     for w in LATIN_WORD_RE.findall(visible):
-        if any(ch.isdigit() for ch in w) or w in HI_LATIN_ALLOW:
+        if any(ch.isdigit() for ch in w) or w in HI_LATIN_ALLOW or SINGLE_KEY_RE.match(w):
             continue
         errors.append(f"{where}: {key}: Latin word '{w}' in Hindi (translate or transliterate it; see glossary.md)")
         break
-    if not DEVANAGARI_RE.search(visible) and not HI_SAME_ALLOWED_RE.match(PLACEHOLDER_RE.sub("", en)) \
-            and key not in HI_SAME_KEYS:
+    en_words = [w for w in LATIN_WORD_RE.findall(PLACEHOLDER_RE.sub(" ", TAG_RE.sub(" ", en)))
+                if not (any(ch.isdigit() for ch in w) or w in HI_LATIN_ALLOW or SINGLE_KEY_RE.match(w))]
+    if not DEVANAGARI_RE.search(visible) and en_words and key not in HI_SAME_KEYS:
         errors.append(f"{where}: {key}: Hindi has no Devanagari text")
 
 
