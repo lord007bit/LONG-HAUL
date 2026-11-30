@@ -36,6 +36,8 @@ var alerts: Array[Dictionary] = []
 var _trip_by_truck: Dictionary = {}    # derived index (not saved)
 var _driver_by_truck: Dictionary = {}  # derived index (not saved)
 var _driver_index_ok: bool = false
+var _trip_ids: Array[StringName] = []  # sorted trip_ids() (not saved)
+var _trip_ids_ok: bool = false
 
 
 func driver(id: StringName) -> Driver:
@@ -54,12 +56,17 @@ func trip(id: StringName) -> FleetTrip:
 	return trips.get(id)
 
 
+## Active trip ids in text order (a copy). The sorted list is kept until a
+## trip is added or removed: sorting 500 ids by text cost ~1.5 ms per table
+## refresh. Called on the main thread only (views, FleetSim.hourly's setup).
 func trip_ids() -> Array[StringName]:
-	var out: Array[StringName] = []
-	for k: Variant in trips.keys():
-		out.append(StringName(k))
-	SimSort.by_text(out)
-	return out
+	if not _trip_ids_ok or _trip_ids.size() != trips.size():
+		_trip_ids.clear()
+		for k: Variant in trips.keys():
+			_trip_ids.append(StringName(k))
+		SimSort.by_text(_trip_ids)
+		_trip_ids_ok = true
+	return _trip_ids.duplicate()
 
 
 ## The active trip of a truck, or null (indexed; trip.truck never changes).
@@ -70,6 +77,7 @@ func trip_for_truck(truck_id: StringName) -> FleetTrip:
 func add_trip(t: FleetTrip) -> void:
 	trips[t.id] = t
 	_trip_by_truck[t.truck] = t
+	_trip_ids_ok = false
 
 
 func remove_trip(id: StringName) -> void:
@@ -77,6 +85,7 @@ func remove_trip(id: StringName) -> void:
 	if t != null and _trip_by_truck.get(t.truck) == t:
 		_trip_by_truck.erase(t.truck)
 	trips.erase(id)
+	_trip_ids_ok = false
 
 
 func add_driver(d: Driver) -> void:

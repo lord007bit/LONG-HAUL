@@ -17,6 +17,8 @@ var music: MusicDirector
 
 
 func _ready() -> void:
+	# Toasts still appear while the game is paused (photo mode).
+	notifications.process_mode = Node.PROCESS_MODE_ALWAYS
 	music = MusicDirector.new()
 	music.announce.connect(func(key: StringName, args: Dictionary) -> void: _on_notify(key, args, StatusBadge.Status.INFO))
 	add_child(music)

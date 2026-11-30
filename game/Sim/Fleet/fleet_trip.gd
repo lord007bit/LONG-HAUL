@@ -46,6 +46,10 @@ var payment_paise: int = 0
 var on_time: bool = true
 var done: bool = false
 var seed: int = 0                      # per-trip random stream seed
+## Route of the current leg as last looked up by FleetSim.position (not
+## saved; legs never change once planned). Main thread only.
+var route_memo: RoadRoute = null
+var route_memo_leg: int = -1
 var clock_at: int = 0                  # game seconds the trip is simulated up to
 var delivered_at: int = -1             # unloading finished (settled on the main thread)
 var settled: bool = false

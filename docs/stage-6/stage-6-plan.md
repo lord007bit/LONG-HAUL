@@ -64,4 +64,43 @@ This file tracks the work packages; the final account is `stage-6-report.md`.
 - **E2 done (Impl + Test).** **Original music and an in-cab radio** (game-design-document.md: "an original score and an in-cab radio with fictional stations in regional languages ... No film or commercial songs"). `tools/audio/render_music.py` composes and synthesises every track itself: additive sitar (jawari bloom, grace notes), tanpura drone, harmonium (two detuned reeds), tabla, dholki, tasha and dhol, a soft bass for the fusion station; seeded pentatonic raga phrases (Bhupali, Durga, Megh flavour, Shivranjani) in call and response over tala grooves (teental, keherwa, folk dholki, dhol), A-B-A' form, a small room reverb and a limiter. Seven tracks, 70-96 s, 5.9 MB of stereo 32 kHz Vorbis, all at about -17 dBFS RMS. `MusicDirector` (owned by `AppRoot`, Music bus) plays the title score "Ghat Dawn" on menus and the radio while driving: **Sur Sangam 98.3 FM** (Hindi, Hindustani instrumental), **Sahyadri Lok 92.7 FM** (Marathi folk) and **Dakkhan Express 104.1 FM** (Dakhni/Urdu Deccan fusion), each with a fictional RJ whose line introduces every new track. Stations are live: each runs on its own clock, so tuning away and back lands later in the programme. **V** cycles the stations and off (`radio_next`, rebindable); the tuned station is a setting in settings.cfg, not save data (save stays v5). Station names, RJ lines and track titles are world text in WorldText.csv (D-13); `upsert_rows.py` now takes `WORLD_ROWS` and keeps the hand-edited file's quoting, and `loc_lint` reads keys from `Data/Audio/*.json`. Provenance: `Assets/Audio/Music/SOURCE.md` and asset-repository-plan §6. Tests: `test_music_director.gd` (7: data complete and loadable, no loop on import, three languages, RJ lines name the track; score on the Music bus; live, out-of-step station clocks; tuning cycle with toasts and the remembered setting; saved-station start and fallback; next track with an RJ line; the key binding).
 - **Gate note.** The first E gate tripped the 500-truck fleet table benchmark again (17.0 ms against 16 ms; every view was ~50 % slower than in isolation on that run). The tables got faster rather than the budget looser: place, cargo and trait names are memoised per data instance (main thread only), the fleet table looks up each model and place once, `FleetTruck.tank_l` remembers its last answer instead of building a cache key per row, and the depots table counts based drivers in one pass and reads its 30-day profit from the ledger day index (10-15 ms down to 1.4 ms; parity with `pl_days` and `based_here` checked in `test_depots.gd`). Second gate: fleet 8.0 ms, trips 10.8 ms, drivers 7.5 ms. The smoke run then reported a leaked Ogg playback at quit: Godot's `AudioServer::finish()` never frees a playback still playing, so headless runs keep the music logical (`MusicDirector.audible`) and the Quit button stops the music a few mixes before quitting.
 
-## F. Photo mode. G. Final art pass. H. Text metadata, pseudo-locale, cultural self-review. I. Gate, report, PR.
+## F. Photo mode
+
+- F1 free camera around the truck, time of day, filters (ui-ux-plan: "Photo mode: free camera, time-of-day, filters").
+- F2 capture to a PNG without the panel.
+
+### F progress
+
+- **F done (Impl + Test).** **F2** (rebindable `photo_mode`) in the open world opens **photo mode**: `SceneTree.paused` freezes the truck, traffic, weather and the Sim clock (SimHost follows the tree pause), the HUD is hidden, and a free camera takes over from where the game camera was. Only `PhotoMode`, its camera and panel, the music and the toasts run while paused. The drive keys fly the camera, the gear keys raise and lower it, the clutch flies it faster and right-drag looks around; it stays within 40 m of the truck and 0.4 m above whatever is under it (a ray from above, so a point already under the terrain comes back up). The panel (`photo_mode_panel.tscn`) sets FOV 20–100, roll ±30°, **time of day** (sky, sun and fog only, through `SkyController.preview_hour`; the game clock is untouched), exposure, background blur focused on the truck, and five **filters** (none, warm, black and white, film, vivid) built from Environment adjustments plus a colour-grade ramp. **Enter** saves the next frame without the panel to `user://photos/longhaul_YYYYMMDD_HHMMSS.png` (a counter keeps two shots in the same second apart) and a toast gives the full path. F2, Esc or Close restores the environment, the real hour, the HUD, the game camera and play. No panel control takes keyboard focus, so Enter and the fly keys never go to a button or slider. No save data (save stays v5). Tests: `test_photo_mode.gd` (8: freeze and restore, time of day and filters, fly/look/range/pitch/roll, ground clearance, the panel driving the camera, file naming, the Sim clock stopping, key bindings) and `test_open_world.gd` (the key opens it around the real truck on the real terrain; closing resumes play and frees it).
+
+## G. Final art pass
+
+- G1 Tier-A buildings for the yards (world-geography §6: "Stage 6 raises Tier-A presentation").
+- G2 review stills of the new art (roster trucks in D1, yard buildings).
+
+### G progress
+
+- **G done (Impl + Test).** The generic two-storey shop row that stood behind every drive-in yard is replaced by a **building for each yard role**, built headless in bpy by `tools/blender/yard_buildings.py` (`export_glb.py --sample bld_yard_<role>`, asset-repository-plan §5.3.8):
+  - a **motor garage** for workshops: an open two-bay shed with an inspection pit on the service bay, tyre stacks, oil drums, a bench and tool board, an office, a painted fascia and a marigold toran;
+  - a glass-fronted **showroom** for dealers, with a display cab and an entrance canopy;
+  - a **transport company godown** for depot plots: corrugated cladding on a brick plinth, three rolling shutters (the middle one on the bay, with dock bumpers) and a roof water tank;
+  - a **freight shed with a raised 1.2 m loading dock** for freight sites and transport nagars: an open door with a seal, a leveller lip, bumpers, hazard striping, a dock light and goods on the platform.
+
+  Each is 10.2 m deep, so its wall stands exactly on the bay's back line (`YardRules.BAY_BACK`) and a truck reversed to the dock touches the building. Each has one palette material, 0.7k–2.6k triangles and a box hull, and the site's name hangs on the fascia. Cycles stills of all four were reviewed; the showroom glass was lightened after review. Tests: `test_yards.gd` (each role's building behind its yard, fascia name, wall on the bay line by raycast) and `test_world_streaming.gd` (every POI kind maps to a kit asset).
+- **Gate note.** The first F gate tripped the 500-truck trip table (20.6 ms against 16 ms) while a Blender export ran alongside it. The table got faster anyway:
+  - `BusinessState.trip_ids()` keeps its sorted list until a trip is added or removed (1.2–2 ms → 0.01 ms);
+  - `FleetSim.position` remembers each trip's current-leg route and finds the segment by binary search on the route's running km;
+  - the trip table reads each truck's status from the row's own trip.
+
+  In isolation it went from 10.4 to 8.4 ms. Parity tests check the status against `truck_status` and the segment against a plain walk along the route, for every trip.
+
+## H. Text metadata, pseudo-locale, cultural self-review
+
+### H progress
+
+- **H done (Impl + Test).**
+  - **Metadata:** every dialogue line, choice, speaker name and phone message now names its character as `char.<id>` in `_speaker` (localization-architecture §6). Before this, it held display names, and 51 choice and name rows had none. The choices carry the player's voice note. `loc_lint` now enforces a context note and a tone on every row, and a `char.<id>` speaker with a `DLG_SPEAKER_` row on every `DLG_`/`MSG_` row.
+  - **Pseudo-locale:** the journal on all five tabs of a running campaign, the ending card and the photo mode panel now go through the overflow detector (English, +40 % and 2× pseudo at four logical sizes) and the dead-control and raw-key crawler (English and pseudo). The 2× pseudo run caught the photo panel growing off an 800×450 screen. The panel now runs top to bottom with a scrolling body, wrapping labels, a clipped filter dropdown and flowing buttons.
+  - **Cultural self-review:** `cultural-self-review.md` covers 14 findings. Two translator notes were added: "Vitthal" in the Wari story means the deity, not the farmer of the same name, and "Ganpati Bappa" stays transliterated. The rest needed no change. Points for the D-9 human reviewers are listed there.
+
+## I. Gate, report, PR

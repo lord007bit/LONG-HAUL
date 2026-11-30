@@ -197,17 +197,6 @@ The validator records these and fails the asset when a budget in 5.2 is exceeded
 - memory (VRAM estimate);
 - streaming suitability (fits a tile's budget, with no cross-tile dependencies).
 
-#### 5.3.7 Stage 6 production truck models
-
-`tools/blender/export_glb.py --truck all` builds every catalog truck with `tools/blender/truck_models.py`, straight from `game/Data/Vehicles/trucks.json`: dimensions, axle list, seat point, cab type (day, sleeper, high roof), dash (analogue or digital) and model year (round or rectangular lamps). Each model has:
-
-- a cab-over shell made of panels with real thickness, so the cab camera sees walls rather than culled back faces;
-- glazing, exterior trim (bumper with the yellow commercial plate, grille, lamps, mirrors, steps, mudguards, side and rear underrun guards with red and white retro-reflective tape);
-- the chassis (rails, crossmembers, fuel tank, battery box, air tanks, exhaust, axles and springs; catwalk and trailer lines on tractors);
-- a right-hand-drive interior (dashboard and binnacle, music system, column, pedals, driver seat and helper bench, gear lever, sleeper bunk, linings, the windscreen fringe).
-
-The roster is 4.7k–7.4k triangles per truck, with 3 materials (`M_paint_cab`, painted at run time; `M_truck_palette`, a 64 px palette with a matching ORM map in 8 px cells so the mips stay exact; and `M_glass_tint`, made transparent at run time) and 6 surfaces. `--preview p.png [--view cab]` renders a Cycles still for review without a display. `Tests/Unit/Assets/test_truck_models.gd` checks every model against its spec (length, front overhang, roof height, cab width, axle lines, tyre radius, track) and checks that the driver's view over the dashboard is clear.
-
 #### 5.3.5 Modular asset categories
 
 Indian truck cabs (per fictional OEM), interiors (RHD), chassis (by wheelbase), wheels and tyres (by size), bodies (half-body, high-side, tipper, container, tanker, reefer, car carrier), trailers, road segment kits (by road class and cross-section), highway infrastructure (barriers, signs, gantries, lamps), bridges, toll plazas, dhabas, fuel stations, industrial buildings, warehouses, village buildings (regional kits), props, vegetation (with impostor billboards), traffic vehicles and environmental objects.
@@ -247,6 +236,21 @@ Round trip proven in the sandbox (bpy 5.3.0 → GLB → Godot 4.7.2 headless imp
 - **Plan A (Stage 1: works).** CPython 3.13 built from source plus the `bpy` 5.3.0 wheel from PyPI. Missing system X11/GL libraries are replaced by link stubs (`tools/blender/build_x11_stubs.sh`), and `_ctypes` is built by `tools/blender/build_ctypes.sh`. Setup: `tools/blender/setup_bpy.sh`. Exports work headless; the Draco and MeshOptimizer "ERROR" lines printed at start-up are harmless (those optional libraries are absent, and they are not used).
 - **Plan B:** an allow-list change for download.blender.org (not needed now).
 - **Plan C:** author on the user's machine and commit the sources (still the route for real art; the sandbox route is for scripted greybox assets and validation).
+
+#### 5.3.7 Stage 6 production truck models
+
+`tools/blender/export_glb.py --truck all` builds every catalog truck with `tools/blender/truck_models.py`, straight from `game/Data/Vehicles/trucks.json`: dimensions, axle list, seat point, cab type (day, sleeper, high roof), dash (analogue or digital) and model year (round or rectangular lamps). Each model has:
+
+- a cab-over shell made of panels with real thickness, so the cab camera sees walls rather than culled back faces;
+- glazing, exterior trim (bumper with the yellow commercial plate, grille, lamps, mirrors, steps, mudguards, side and rear underrun guards with red and white retro-reflective tape);
+- the chassis (rails, crossmembers, fuel tank, battery box, air tanks, exhaust, axles and springs; catwalk and trailer lines on tractors);
+- a right-hand-drive interior (dashboard and binnacle, music system, column, pedals, driver seat and helper bench, gear lever, sleeper bunk, linings, the windscreen fringe).
+
+The roster is 4.7k–7.4k triangles per truck, with 3 materials (`M_paint_cab`, painted at run time; `M_truck_palette`, a 64 px palette with a matching ORM map in 8 px cells so the mips stay exact; and `M_glass_tint`, made transparent at run time) and 6 surfaces. `--preview p.png [--view cab]` renders a Cycles still for review without a display. `Tests/Unit/Assets/test_truck_models.gd` checks every model against its spec (length, front overhang, roof height, cab width, axle lines, tyre radius, track) and checks that the driver's view over the dashboard is clear.
+
+#### 5.3.8 Stage 6 yard buildings (Tier A)
+
+`tools/blender/export_glb.py --sample bld_yard_<role>` builds the building that stands behind each drive-in yard (`tools/blender/yard_buildings.py`, YardRules): **workshop** (an open two-bay motor garage with an inspection pit on the service bay, tyre stacks, oil drums, bench and tool board, office, painted fascia and a marigold toran), **dealer** (a glass-fronted showroom with a display cab and entrance canopy, brand-neutral fascia), **depot** (a transport company godown: corrugated cladding on a brick plinth, three rolling shutters with dock bumpers on the bay door, office windows, roof water tank) and **dock** (a freight shed with a raised 1.2 m loading dock: open door with seal, leveller lip, bumpers, hazard striping, dock light, goods on the platform). Freight sites and transport nagars share the dock shed. Each building is 22–24 m wide and 10.2 m deep, so its front wall sits on the bay's back line (`YardRules.BAY_BACK`) with the bay or dock door centred on it; 0.7k–2.6k triangles, one material (`M_yard_palette`: a 64 px palette plus ORM map, the truck palette scheme), one box collision hull. WorldTile hangs the site's name on the fascia (`YARD_SIGN_Y`). `--preview p.png` renders a Cycles still. Test: `test_yards.gd` (each role's building, fascia name, wall on the bay line).
 
 ## 6. Audio strategy
 

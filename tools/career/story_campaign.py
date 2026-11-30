@@ -40,6 +40,11 @@ REL_TRACKS = ["datta", "kulwant", "anwar", "sunanda", "patil", "kavita", "mehta"
 DEFAULT_TONE = {"datta": "warm", "kulwant": "warm", "anwar": "playful", "sunanda": "warm", "patil": "smooth", "kavita": "crisp",
                 "mehta": "formal", "lakshmi": "formal", "ramesh": "measured", "sandy": "eager", "gurpreet": "firm", "more": "dry",
                 "player": "neutral", "radio": "neutral"}
+def char_id(speaker: str) -> str:
+    """MasterText `_speaker` value: the character ID (localization-architecture section 6)."""
+    return f"char.{speaker}"
+
+
 NOTE = "Original fiction; real places as settings, fictional companies. Keep the register plain and warm (story-characters section 6)."
 
 
@@ -74,7 +79,7 @@ class Builder:
     def _add_line(self, speaker: str, text: str, opts: dict) -> dict:
         assert speaker in SPEAKERS, speaker
         key = self.row(self._line_key(), text, f"{self._ctx}; speaker {SPEAKERS[speaker][0]}", opts.get("tone", DEFAULT_TONE.get(speaker, "neutral")),
-                       200, f"{SPEAKERS[speaker][1]} {NOTE}", SPEAKERS[speaker][0])
+                       200, " ".join(x for x in (SPEAKERS[speaker][1], opts.get("note", ""), NOTE) if x), char_id(speaker))
         nid = f"n{len(self._nodes) + 1}"
         node = {"speaker": speaker, "line": key}
         if opts.get("effects"):
@@ -105,7 +110,8 @@ class Builder:
                     label, effects, sub = ch[0], ch[1], ch[2]
                     req = ch[3] if len(ch) > 3 else None
                     self._c += 1
-                    ck = self.row(f"{self._prefix}_C{self._c:02d}", label, f"{self._ctx}; dialogue choice", "neutral", 80, NOTE)
+                    ck = self.row(f"{self._prefix}_C{self._c:02d}", label, f"{self._ctx}; dialogue choice (the player's reply)", "neutral", 80,
+                                  f"{SPEAKERS['player'][1]} {NOTE}", char_id("player"))
                     c = {"text": ck}
                     if effects:
                         c["effects"] = effects
@@ -152,7 +158,7 @@ def build(row) -> dict:
     D = B.dlg
 
     for s, (name, note) in SPEAKERS.items():
-        row(f"DLG_SPEAKER_{s.upper()}", name, "Dialogue speaker name", "neutral", 24, note)
+        row(f"DLG_SPEAKER_{s.upper()}", name, "Dialogue speaker name", "neutral", 24, note, char_id(s))
 
     # ---------------------------------------------------------------- chapters
     chapters = []
@@ -172,7 +178,7 @@ def build(row) -> dict:
 
     def msg(mid: str, frm: str, text: str) -> str:
         messages[mid] = {"from": frm, "key": row(f"MSG_{mid.upper()}", text, f"Phone message from {SPEAKERS[frm][0]}",
-                                                 DEFAULT_TONE.get(frm, "neutral"), 220, f"{SPEAKERS[frm][1]} Fictional messenger app; short, chatty. {NOTE}", SPEAKERS[frm][0])}
+                                                 DEFAULT_TONE.get(frm, "neutral"), 220, f"{SPEAKERS[frm][1]} Fictional messenger app; short, chatty. {NOTE}", char_id(frm))}
         return mid
 
     # ---------------------------------------------------------------- story dealer listings
@@ -261,9 +267,9 @@ def build(row) -> dict:
         return o
 
     def quest(qid: str, chapter: int, kind: str, title: str, desc: str, objectives: list, after=(), requires=None, start_on=None,
-              place: str = "", start_dialogue: str = "", start_message: str = "", start_effects=None, reward=None):
+              place: str = "", start_dialogue: str = "", start_message: str = "", start_effects=None, reward=None, title_note: str = ""):
         q = {"id": qid, "chapter": chapter, "kind": kind,
-             "title_key": row(f"QST_{qid.upper()}_TITLE", title, "Quest title", "neutral", 40),
+             "title_key": row(f"QST_{qid.upper()}_TITLE", title, "Quest title", "neutral", 40, title_note),
              "desc_key": row(f"QST_{qid.upper()}_DESC", desc, "Quest summary (journal)", "neutral", 240, NOTE),
              "after": list(after), "start_dialogue": start_dialogue, "objectives": objectives, "reward": reward or {"xp": 300}}
         if requires:
@@ -796,14 +802,16 @@ def build(row) -> dict:
 
     # ===================================================================== SIDE STORIES
     def side(qid: str, title: str, desc: str, objectives: list, place: str = "", requires=None, after=(), start_dialogue: str = "",
-             start_message: str = "", start_effects=None, reward=None):
+             start_message: str = "", start_effects=None, reward=None, title_note: str = ""):
         quest(qid, 0, "side", title, desc, objectives, after=after, requires=requires, start_on=at(place) if place else None, place=place,
-              start_dialogue=start_dialogue, start_message=start_message, start_effects=start_effects, reward=reward or {"xp": 800})
+              start_dialogue=start_dialogue, start_message=start_message, start_effects=start_effects, reward=reward or {"xp": 800},
+              title_note=title_note)
 
     D("wari", 0, [
         ("sunanda", "The palkhi reaches Pandharpur this week. The dindi camps need drinking water and food packets, and every tanker is booked."),
         ("player", "I can carry what they need."),
-        ("sunanda", "Vitthal will remember. And so will I. Go gently through the crowds; the warkaris have walked for twenty days."),
+        ("sunanda", "Vitthal will remember. And so will I. Go gently through the crowds; the warkaris have walked for twenty days.",
+         {"note": "'Vitthal' here is the deity of Pandharpur (Vithoba), whom the warkaris walk to, not the Karanja farmer of the same name; keep it reverent."}),
     ])
     sc("wari_supplies", "tn_solapur", "wari_camp", ["water", "relief_kits", "grain_bags"], 0.8, 1.1)
     side("side_wari", "Wari", "The Ashadhi Wari is reaching Pandharpur. Carry water or food packets to the pilgrim camp.",
@@ -857,7 +865,8 @@ def build(row) -> dict:
     sc("ganesh_murti", "pen_murti", "tn_bhiwandi", "murti", 0.4, 1.3)
     side("side_ganesh", "Ganpati Bappa", "Carry a Ganesh murti from the Pen workshops to a mandal near Thane, gently and on time.",
          [obj("contract_completed", "Deliver the murti from Pen", story="ganesh_murti", oid=O("side_ganesh"))],
-         place="pen", requires={"level": 8}, start_dialogue="ganesh", reward={"xp": 1200, "rel": {"anwar": 5}})
+         place="pen", requires={"level": 8}, start_dialogue="ganesh", reward={"xp": 1200, "rel": {"anwar": 5}},
+         title_note="Devotional call to Lord Ganesha, from the festival chant 'Ganpati Bappa Morya'. Keep the phrase as is (transliterate); do not translate it literally.")
 
     D("onion", 0, [
         ("broker", "Onion prices have crashed. Farmers are getting two rupees a kilo. This man wants to send his crop to Vashi hoping for better."),

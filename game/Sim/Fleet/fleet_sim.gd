@@ -1055,23 +1055,26 @@ static func position(trip: FleetTrip) -> Dictionary:
 	if trip.leg < 0 or trip.leg >= trip.legs.size() or trip.wait_s > 0:
 		return {}
 	var l: Dictionary = trip.legs[trip.leg]
-	var r: RoadRoute = ContractRoutes.route(StringName(l["from"]), StringName(l["to"]), StringName(l.get("mode", "fastest")))
+	if trip.route_memo_leg != trip.leg:
+		trip.route_memo = ContractRoutes.route(StringName(l["from"]), StringName(l["to"]), StringName(l.get("mode", "fastest")))
+		trip.route_memo_leg = trip.leg
+	var r: RoadRoute = trip.route_memo
 	if r == null or not r.found or r.segments.is_empty():
 		return {}
 	var frac: float = clampf(trip.leg_s / maxf(float(l["drive_s"]), 1.0), 0.0, 1.0)
 	var target: float = r.real_km * frac
 	var net: RoadNetwork = RoadNetwork.shared()
-	var acc: float = 0.0
-	for i: int in r.segments.size():
-		var seg: RoadSegment = net.segments[r.segments[i]]
-		if acc + seg.real_km >= target or i == r.segments.size() - 1:
-			var f: float = clampf((target - acc) / maxf(seg.real_km, 0.001), 0.0, 1.0)
-			var fwd: bool = r.directions[i] > 0
-			return {"segment": seg.id, "s": seg.length * (f if fwd else 1.0 - f), "dir": r.directions[i],
-				"speed_ms": r.real_km * 1000.0 / maxf(float(l["drive_s"]), 1.0) / maxf(seg.econ_scale(), 1.0), "moving": true,
-				"route": r, "index": i}
-		acc += seg.real_km
-	return {}
+	# First segment whose end reaches the target (binary search on the
+	# route's running km), else the last one.
+	var cum: PackedFloat64Array = r.cumulative_km(net)
+	var i: int = mini(cum.bsearch(target, true), r.segments.size() - 1)
+	var acc: float = cum[i - 1] if i > 0 else 0.0
+	var seg: RoadSegment = net.segments[r.segments[i]]
+	var f: float = clampf((target - acc) / maxf(seg.real_km, 0.001), 0.0, 1.0)
+	var fwd: bool = r.directions[i] > 0
+	return {"segment": seg.id, "s": seg.length * (f if fwd else 1.0 - f), "dir": r.directions[i],
+		"speed_ms": r.real_km * 1000.0 / maxf(float(l["drive_s"]), 1.0) / maxf(seg.econ_scale(), 1.0), "moving": true,
+		"route": r, "index": i}
 
 
 ## Physical promotion (stage-0 §10): the company trucks driving within

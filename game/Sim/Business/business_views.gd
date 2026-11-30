@@ -208,16 +208,28 @@ static func fleet_rows(world: SimWorld) -> Array[Dictionary]:
 
 static func trip_rows(world: SimWorld) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
+	# The row's own trip gives the truck's status (truck_status would look the
+	# trip up again); wait-kind keys repeat, so build each once.
+	var wait_keys: Dictionary = {}
 	for id: StringName in world.business.trip_ids():
 		var trip: FleetTrip = world.business.trip(id)
 		var t: FleetTruck = world.fleet.truck(trip.truck)
 		var d: Driver = world.business.driver(trip.driver)
 		var c: Contract = world.business.contracts.get(trip.contract)
+		var status: StringName = &""
+		if t != null:
+			if trip.wait_s > 0:
+				if not wait_keys.has(trip.wait_kind):
+					wait_keys[trip.wait_kind] = StringName("BIZ_STATUS_" + String(trip.wait_kind).to_upper())
+				status = wait_keys[trip.wait_kind]
+			else:
+				status = &"BIZ_STATUS_DRIVING"
+		var no_legs: bool = trip.legs.is_empty()
 		out.append({"id": id, "plate": t.plate if t != null else "", "driver": d.name if d != null else "",
-			"from_key": place_key(StringName(trip.legs[0]["from"])) if not trip.legs.is_empty() else &"",
-			"to_key": place_key(StringName(trip.legs[trip.legs.size() - 1]["to"])) if not trip.legs.is_empty() else &"",
+			"from_key": &"" if no_legs else place_key(StringName(trip.legs[0]["from"])),
+			"to_key": &"" if no_legs else place_key(StringName(trip.legs[trip.legs.size() - 1]["to"])),
 			"cargo_key": ContractViews.cargo_key(c.cargo) if c != null else &"", "deadline_at": c.deadline_at if c != null else -1,
-			"status_key": truck_status(world, t) if t != null else &"", "km": roundi(trip.km), "incidents": trip.incidents.size(),
+			"status_key": status, "km": roundi(trip.km), "incidents": trip.incidents.size(),
 			"profit_est": trip.profit_est, "position": FleetSim.position(trip)})
 	return out
 

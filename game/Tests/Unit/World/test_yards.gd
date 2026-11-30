@@ -150,3 +150,51 @@ func test_truck_rests_on_the_apron() -> void:
 	await wait_physics_frames(180)
 	assert_almost_eq(truck.global_position.y, bay_h + 1.0, 1.2, "resting on the apron (y %.2f, apron %.2f)" % [truck.global_position.y, bay_h])
 	assert_lt(truck.linear_velocity.length(), 0.5, "at rest")
+
+
+## Stage 6 G: each yard has the building of its role (workshop, dealer,
+## depot godown, freight dock shed) with its name on the fascia, and the
+## building's wall stands on the bay's back line, so a truck reversed to the
+## dock face touches the building.
+func test_each_yard_has_its_own_building_on_the_bay_line() -> void:
+	WorldKit.shared().load_all()
+	var want: Dictionary = {&"workshop": &"yard_workshop", &"dealership": &"yard_dealer", &"depot_plot": &"yard_depot",
+		&"freight_site": &"yard_dock", &"transport_nagar": &"yard_dock"}
+	for kind: StringName in want:
+		assert_eq(WorldTile.POI_BLOCKOUT[kind], want[kind], "%s building" % kind)
+	for kind: StringName in [&"workshop", &"dealership", &"depot_plot", &"freight_site"]:
+		var y: Dictionary = _yard_of(kind)
+		var kit_id: StringName = want[kind]
+		var tb: TileBuilder = TileBuilder.new(_net(), MacroRelief.shared(), WorldData.shared(), TileBuilder.tile_of(y["origin"]))
+		var wt: WorldTile = WorldTile.new()
+		wt.setup(tb.build(), WorldKit.shared())
+		add_child_autofree(wt)
+		wt.build_all()
+		await wait_physics_frames(2)
+		# The building instance nearest the yard, and its fascia sign.
+		var centre: Vector2 = YardRules.from_yard(y, Vector2(0.0, YardRules.BUILDING_DEPTH)) - tb.origin
+		var bld: Node3D = null
+		for n: Node in wt.get_children():
+			if n is Node3D and n.scene_file_path == String(WorldKit.PATHS[kit_id]):
+				var p: Vector3 = (n as Node3D).position
+				if Vector2(p.x, p.z).distance_to(centre) < 1.0:
+					bld = n as Node3D
+		assert_not_null(bld, "%s stands behind its yard" % kit_id)
+		if bld == null:
+			continue
+		var sign: Label3D = bld.get_node_or_null(^"FasciaSign") as Label3D
+		assert_not_null(sign, "%s has a fascia sign" % kit_id)
+		if sign != null:
+			assert_eq(sign.text, tr(StringName(y["name_key"])), "named after the site")
+		# A ray along the bay towards the building meets its wall at BAY_BACK.
+		var space: PhysicsDirectSpaceState3D = wt.get_world_3d().direct_space_state
+		var a: Vector2 = YardRules.from_yard(y, Vector2(0.0, YardRules.BAY_BACK - 4.0)) - tb.origin
+		var b: Vector2 = YardRules.from_yard(y, Vector2(0.0, YardRules.BUILDING_DEPTH)) - tb.origin
+		var h: float = bld.position.y + 2.5
+		var hit: Dictionary = space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(a.x, h, a.y), Vector3(b.x, h, b.y)))
+		assert_false(hit.is_empty(), "%s wall hit" % kit_id)
+		if not hit.is_empty():
+			var at: Vector3 = hit["position"]
+			var depth: float = YardRules.to_yard(y, Vector2(at.x, at.z) + tb.origin).y
+			assert_almost_eq(depth, YardRules.BAY_BACK, 0.1, "%s wall on the bay's back line" % kit_id)
+		wt.queue_free()

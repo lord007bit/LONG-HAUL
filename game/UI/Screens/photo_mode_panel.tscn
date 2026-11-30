@@ -1,0 +1,188 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://UI/Screens/photo_mode_panel.gd" id="1"]
+[ext_resource type="PackedScene" path="res://UI/Components/Base/loc_label.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://UI/Components/Base/loc_button.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://UI/Components/General/dropdown.tscn" id="4"]
+
+[node name="PhotoModePanel" type="PanelContainer" node_paths=PackedStringArray("title", "fov_slider", "roll_slider", "hour_slider", "exposure_slider", "blur_slider", "filter_dropdown", "capture_button", "reset_button", "exit_button", "hint")]
+script = ExtResource("1")
+custom_minimum_size = Vector2(340, 0)
+layout_mode = 3
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -360.0
+offset_top = 20.0
+offset_right = -20.0
+anchor_bottom = 1.0
+offset_bottom = -20.0
+grow_horizontal = 0
+theme_type_variation = &"PanelHud"
+title = NodePath("Scroll/VBox/Title")
+fov_slider = NodePath("Scroll/VBox/Fov/Slider")
+roll_slider = NodePath("Scroll/VBox/Roll/Slider")
+hour_slider = NodePath("Scroll/VBox/Hour/Slider")
+exposure_slider = NodePath("Scroll/VBox/Exposure/Slider")
+blur_slider = NodePath("Scroll/VBox/Blur/Slider")
+filter_dropdown = NodePath("Scroll/VBox/Filter/Dropdown")
+capture_button = NodePath("Scroll/VBox/Buttons/Capture")
+reset_button = NodePath("Scroll/VBox/Buttons/Reset")
+exit_button = NodePath("Scroll/VBox/Buttons/Exit")
+hint = NodePath("Scroll/VBox/Hint")
+
+[node name="Scroll" type="ScrollContainer" parent="."]
+layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="VBox" type="VBoxContainer" parent="Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 6
+
+[node name="Title" parent="Scroll/VBox" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelTitle"
+autowrap_mode = 3
+key = &"PHOTO_TITLE"
+
+[node name="Fov" type="HBoxContainer" parent="Scroll/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Label" parent="Scroll/VBox/Fov" instance=ExtResource("2")]
+layout_mode = 2
+custom_minimum_size = Vector2(120, 0)
+autowrap_mode = 3
+key = &"PHOTO_FOV"
+
+[node name="Slider" type="HSlider" parent="Scroll/VBox/Fov"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+min_value = 20.0
+max_value = 100.0
+step = 1.0
+
+[node name="Roll" type="HBoxContainer" parent="Scroll/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Label" parent="Scroll/VBox/Roll" instance=ExtResource("2")]
+layout_mode = 2
+custom_minimum_size = Vector2(120, 0)
+autowrap_mode = 3
+key = &"PHOTO_ROLL"
+
+[node name="Slider" type="HSlider" parent="Scroll/VBox/Roll"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+min_value = -30.0
+max_value = 30.0
+step = 1.0
+
+[node name="Hour" type="HBoxContainer" parent="Scroll/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Label" parent="Scroll/VBox/Hour" instance=ExtResource("2")]
+layout_mode = 2
+custom_minimum_size = Vector2(120, 0)
+autowrap_mode = 3
+key = &"PHOTO_HOUR"
+
+[node name="Slider" type="HSlider" parent="Scroll/VBox/Hour"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+min_value = 0.0
+max_value = 24.0
+step = 0.25
+
+[node name="Exposure" type="HBoxContainer" parent="Scroll/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Label" parent="Scroll/VBox/Exposure" instance=ExtResource("2")]
+layout_mode = 2
+custom_minimum_size = Vector2(120, 0)
+autowrap_mode = 3
+key = &"PHOTO_EXPOSURE"
+
+[node name="Slider" type="HSlider" parent="Scroll/VBox/Exposure"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+min_value = 0.4
+max_value = 2.0
+step = 0.05
+
+[node name="Blur" type="HBoxContainer" parent="Scroll/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Label" parent="Scroll/VBox/Blur" instance=ExtResource("2")]
+layout_mode = 2
+custom_minimum_size = Vector2(120, 0)
+autowrap_mode = 3
+key = &"PHOTO_BLUR"
+
+[node name="Slider" type="HSlider" parent="Scroll/VBox/Blur"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+min_value = 0.0
+max_value = 1.0
+step = 0.05
+
+[node name="Filter" type="HBoxContainer" parent="Scroll/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Label" parent="Scroll/VBox/Filter" instance=ExtResource("2")]
+layout_mode = 2
+custom_minimum_size = Vector2(120, 0)
+autowrap_mode = 3
+key = &"PHOTO_FILTER"
+
+[node name="Dropdown" parent="Scroll/VBox/Filter" instance=ExtResource("4")]
+layout_mode = 2
+size_flags_horizontal = 3
+clip_text = true
+fit_to_longest_item = false
+
+[node name="Buttons" type="HFlowContainer" parent="Scroll/VBox"]
+layout_mode = 2
+theme_override_constants/h_separation = 6
+theme_override_constants/v_separation = 6
+
+[node name="Capture" parent="Scroll/VBox/Buttons" instance=ExtResource("3")]
+layout_mode = 2
+size_flags_horizontal = 3
+key = &"PHOTO_CAPTURE"
+
+[node name="Reset" parent="Scroll/VBox/Buttons" instance=ExtResource("3")]
+layout_mode = 2
+key = &"PHOTO_RESET"
+
+[node name="Exit" parent="Scroll/VBox/Buttons" instance=ExtResource("3")]
+layout_mode = 2
+key = &"PHOTO_EXIT"
+
+[node name="Hint" parent="Scroll/VBox" instance=ExtResource("2")]
+layout_mode = 2
+custom_minimum_size = Vector2(280, 0)
+theme_type_variation = &"LabelCaption"
+autowrap_mode = 3
+key = &"PHOTO_HINT"
+
+[connection signal="value_changed" from="Scroll/VBox/Fov/Slider" to="." method="_on_fov_changed"]
+[connection signal="value_changed" from="Scroll/VBox/Roll/Slider" to="." method="_on_roll_changed"]
+[connection signal="value_changed" from="Scroll/VBox/Hour/Slider" to="." method="_on_hour_changed"]
+[connection signal="value_changed" from="Scroll/VBox/Exposure/Slider" to="." method="_on_exposure_changed"]
+[connection signal="value_changed" from="Scroll/VBox/Blur/Slider" to="." method="_on_blur_changed"]
+[connection signal="value_changed" from="Scroll/VBox/Filter/Dropdown" to="." method="_on_filter_changed"]
+[connection signal="pressed" from="Scroll/VBox/Buttons/Capture" to="." method="_on_capture_pressed"]
+[connection signal="pressed" from="Scroll/VBox/Buttons/Reset" to="." method="_on_reset_pressed"]
+[connection signal="pressed" from="Scroll/VBox/Buttons/Exit" to="." method="_on_exit_pressed"]

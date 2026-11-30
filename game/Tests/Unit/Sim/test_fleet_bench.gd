@@ -83,3 +83,40 @@ func test_fast_truck_profit_matches_the_pl() -> void:
 	for r: Dictionary in BusinessViews.driver_rows(_w):
 		var pl: Dictionary = BusinessViews.pl_days(_w, 30, &"driver", StringName(r["id"]))
 		assert_eq(int(r["profit_30"]), int(pl["profit"]), "driver %s profit" % r["id"])
+
+
+## The trip table reads each truck's status from the row's own trip; it must
+## match the general truck_status for every trip.
+func test_trip_table_status_matches_truck_status() -> void:
+	var n: int = 0
+	for r: Dictionary in BusinessViews.trip_rows(_w):
+		var tr: FleetTrip = _w.business.trip(StringName(r["id"]))
+		assert_eq(r["status_key"], BusinessViews.truck_status(_w, _w.fleet.truck(tr.truck)))
+		n += 1
+	assert_eq(n, _w.business.trips.size())
+
+
+## FleetSim.position finds the segment by binary search on the route's
+## running km; it must agree with a plain walk along the route.
+func test_position_matches_a_walk_along_the_route() -> void:
+	var net: RoadNetwork = RoadNetwork.shared()
+	var moving: int = 0
+	for id: StringName in _w.business.trip_ids():
+		var trip: FleetTrip = _w.business.trip(id)
+		var pos: Dictionary = FleetSim.position(trip)
+		if pos.is_empty():
+			continue
+		moving += 1
+		var r: RoadRoute = pos["route"]
+		var l: Dictionary = trip.legs[trip.leg]
+		var target: float = r.real_km * clampf(trip.leg_s / maxf(float(l["drive_s"]), 1.0), 0.0, 1.0)
+		var acc: float = 0.0
+		var want: int = r.segments.size() - 1
+		for i: int in r.segments.size():
+			if acc + net.segments[r.segments[i]].real_km >= target:
+				want = i
+				break
+			acc += net.segments[r.segments[i]].real_km
+		assert_eq(int(pos["index"]), want, "segment index of %s" % id)
+		assert_eq(int(pos["segment"]), r.segments[want])
+	assert_gt(moving, 0, "some trips are on the road")

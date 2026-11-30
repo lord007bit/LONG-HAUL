@@ -117,6 +117,29 @@ func test_business_company_tabs_fit() -> void:
 			return b, "Business_" + String(id))
 
 
+## Stage 6: the journal on every tab with a running campaign (quests,
+## people, phone messages, news), and the ending card.
+func test_journal_tabs_and_ending_fit() -> void:
+	var w: SimWorld = SimHost.new_career(20261129)
+	SimHost.paused = true
+	w.execute(StoryCommands.StartStory.new())
+	for id: StringName in DialogueScreen.TABS:
+		await _check(func() -> Control:
+			var d: DialogueScreen = DialogueScreen.create()
+			d.apply_params({"tab": id})
+			return d, "Journal_" + String(id))
+	w.story.ending = "independent"
+	await _check(func() -> Control: return DialogueScreen.create(), "Journal_ending")
+
+
+## Stage 6 F: the photo mode panel (top right, over the paused world).
+func test_photo_mode_panel_fits() -> void:
+	await _check(func() -> Control:
+		var p: PhotoModePanel = PhotoModePanel.create()
+		p.show_settings({"fov": 70.0, "roll": 0.0, "hour": 12.0, "exposure": 1.0, "blur": 0.0, "filter": &"film"})
+		return p, "PhotoModePanel")
+
+
 func test_gallery_fits() -> void:
 	await _check(func() -> Control: return ComponentGallery.create(), "ComponentGallery")
 

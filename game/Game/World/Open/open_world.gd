@@ -528,6 +528,19 @@ func _clear_workshop_guide() -> void:
 	map_panel.map_view.highlight_poi(-1)
 
 
+## Photo mode (Stage 6 F): freezes the world and flies a free camera around
+## the truck; the HUD hides until it closes.
+func open_photo_mode() -> PhotoMode:
+	var hide: Array[Node] = [ui_layer]
+	var pm: PhotoMode = PhotoMode.new(truck, sky, camera, hide)
+	pm.ui_theme = ui_theme
+	add_child(pm)
+	pm.announce.connect(func(key: StringName, args: Dictionary) -> void: notify.emit(key, args))
+	pm.closed.connect(pm.queue_free)
+	pm.enter()
+	return pm
+
+
 func _toasts(list: Array) -> void:
 	for t: Variant in list:
 		var pair: Array = t
@@ -656,6 +669,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		reset_to_road()
 	elif event.is_action_pressed(&"toggle_perf_hud"):
 		perf.visible = not perf.visible
+	elif event.is_action_pressed(&"photo_mode"):
+		open_photo_mode()
+		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed(&"open_map"):
 		var gp: Vector3 = player_game_position()
 		var fwd: Vector3 = truck.global_transform.basis.z

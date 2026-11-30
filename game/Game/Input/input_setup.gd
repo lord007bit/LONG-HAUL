@@ -34,6 +34,8 @@ const ACTIONS: Dictionary = {
 	&"rest_stop": {"key": KEY_Z},
 	&"roadside_fix": {"key": KEY_F},
 	&"radio_next": {"key": KEY_V},
+	&"photo_mode": {"key": KEY_F2},
+	&"photo_capture": {"key": KEY_ENTER},
 }
 
 

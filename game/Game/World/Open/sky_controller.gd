@@ -29,6 +29,8 @@ var rain_intensity: float = 0.0
 var visibility_m: float = 8000.0
 var condition: StringName = &"clear"
 var wetness: float = 0.0
+## Season of the last apply() (photo mode re-lights the sky with it).
+var season: StringName = &"winter"
 
 
 func _ready() -> void:
@@ -97,7 +99,15 @@ func apply(world: SimWorld, region: StringName) -> void:
 	visibility_m = world.weather.visibility_m(region)
 	condition = world.weather.condition_id(region)
 	wetness = world.weather.wetness_at(region)
-	_update_visuals(world.clock.season())
+	season = world.clock.season()
+	_update_visuals(season)
+
+
+## Photo mode (Stage 6 F): lights the sky for another hour without touching
+## the Sim clock; the next apply() puts the real hour back.
+func preview_hour(hour: float) -> void:
+	hour_f = fposmod(hour, 24.0)
+	_update_visuals(season)
 
 
 ## Daylight factor 0 (night) .. 1 (full day) with smooth twilight.
@@ -111,7 +121,7 @@ static func is_night(hour: float) -> bool:
 	return daylight(hour) < 0.15
 
 
-func _update_visuals(season: StringName) -> void:
+func _update_visuals(p_season: StringName) -> void:
 	var day: float = daylight(hour_f)
 	# Sun elevation: 0 at sunrise/sunset, ~80 deg at solar noon, from the
 	# east (+X) to the west, slightly south (+Z) of the zenith.
@@ -130,7 +140,7 @@ func _update_visuals(season: StringName) -> void:
 	moon.rotation = Vector3(deg_to_rad(-55.0), deg_to_rad(-30.0), 0)
 	var top: Color = NIGHT_TOP.lerp(DAY_TOP, day).lerp(RAIN_TOP * maxf(day, 0.15), overcast)
 	var horizon: Color = NIGHT_HORIZON.lerp(DAY_HORIZON.lerp(DUSK_HORIZON, dusk), day).lerp(RAIN_HORIZON * maxf(day, 0.15), overcast)
-	if season == &"summer":
+	if p_season == &"summer":
 		horizon = horizon.lerp(Color("d9c39a") * maxf(day, 0.15), 0.3)  # dusty pre-monsoon haze
 	sky_mat.sky_top_color = top
 	sky_mat.sky_horizon_color = horizon

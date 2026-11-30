@@ -12,6 +12,8 @@ code base:
   * no empty English text (except META_ rows); no 'hi' column in MasterText
     before Stage L; WorldText 'hi' cells empty before Stage L
   * placeholders are {snake_case}; BBCode tags balanced; _max_length respected
+  * metadata: _context_note and _tone on every row; DLG_/MSG_ rows name a
+    character _speaker (char.<id>) that has a DLG_SPEAKER_ row
 Exit code 1 on any error. Usage: tools/loc/loc_lint.py [--strict] [--list-used]
 """
 from __future__ import annotations
@@ -76,6 +78,7 @@ DYNAMIC = {
     "BIZ_DRIVER_": ["IDLE", "ON_TRIP", "TRAINING", "SUSPENDED"],
     "BIZ_CERT_": ["REEFER", "ODC", "TANKER"],
     "BIZ_LOAN_KIND_": ["TRUCK", "WORKING_CAPITAL", "DEPOT"],
+    "PHOTO_FILTER_": ["NONE", "WARM", "MONO", "FILM", "VIVID"],  # PhotoModePanel (PhotoMode.FILTERS)
     "HUD_SURFACE_": ["ASPHALT_DRY", "CONCRETE_DRY", "ASPHALT_WORN", "ASPHALT_WET", "GRAVEL", "EARTH_DRY", "MUD", "OIL"],  # TyreModel.SURFACE_MU
 }
 
@@ -192,6 +195,29 @@ def check_text(name: str, key: str, text: str, max_len: str, errors: list[str]) 
             errors.append(f"{name}: {key}: {len(visible)} chars > _max_length {max_len}")
 
 
+SPEAKER_RE = re.compile(r"char\.[a-z][a-z0-9_]*")
+SPOKEN_PREFIXES = ("DLG_", "MSG_")
+
+
+def check_metadata(where: str, key: str, d: dict, errors: list[str]) -> None:
+    """localization-architecture section 6: every row has a context note and a
+    tone; every dialogue line, choice, speaker name and phone message names its
+    character as `char.<id>`, and that character has a DLG_SPEAKER_ name row."""
+    if not d["_context_note"].strip():
+        errors.append(f"{where}: {key}: missing _context_note")
+    if not d["_tone"].strip():
+        errors.append(f"{where}: {key}: missing _tone")
+    if key.startswith(SPOKEN_PREFIXES):
+        sp = d["_speaker"].strip()
+        if not SPEAKER_RE.fullmatch(sp):
+            errors.append(f"{where}: {key}: _speaker '{sp}' must be a character ID like char.kulwant")
+        elif ("DLG_SPEAKER_" + sp[len("char."):].upper()) not in SPEAKER_KEYS:
+            errors.append(f"{where}: {key}: speaker {sp} has no DLG_SPEAKER_ name row")
+
+
+SPEAKER_KEYS: set[str] = set()
+
+
 def main() -> int:
     strict = "--strict" in sys.argv
     errors: list[str] = []
@@ -202,6 +228,8 @@ def main() -> int:
             print(k)
         return 0
     defined: dict[str, str] = {}
+    if MASTER.exists():
+        SPEAKER_KEYS.update(d["keys"] for d in read_table(MASTER, MASTER_HEADER, []) if d["keys"].startswith("DLG_SPEAKER_"))
     for path, header in ((MASTER, MASTER_HEADER), (WORLD, WORLD_HEADER)):
         if not path.exists():
             errors.append(f"missing {path.relative_to(ROOT)}")
@@ -225,6 +253,8 @@ def main() -> int:
             if d["en"] != d["en"].strip():
                 errors.append(f"{where}: {k} has leading/trailing whitespace")
             check_text(where, k, d["en"], d.get("_max_length", ""), errors)
+            if path == MASTER:
+                check_metadata(where, k, d, errors)
             if path == WORLD and d["hi"] and not STAGE_L:
                 errors.append(f"{where}: {k}: 'hi' must stay empty until INITIATE LOCALIZATION STAGE")
     if MASTER.exists():

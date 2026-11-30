@@ -7,6 +7,7 @@
       production truck models from trucks.json (truck_models.py, Stage 6 D1)
       NAME: milestone (prop + import-hint probe), truck_greybox, road_straight,
             Stage 2 kit: bld_*, prop_*, veg_*, traffic_* (see STAGE2_SAMPLES)
+            Stage 6 yard buildings: bld_yard_* (yard_buildings.py; --preview p.png renders a still)
 
 Validates naming conventions (objects `<category>_<asset>_<part>` lower snake
 case, optional Godot hint suffix; meshes `<object>_mesh`; materials
@@ -586,9 +587,22 @@ STAGE2_SAMPLES = {
     "traffic_truck_tenwheel": (build_traffic_truck, 25000, 2),
 }
 
+
+# Stage 6 G: Tier-A yard buildings (yard_buildings.py; one palette material).
+def _yard_builder(name: str):
+    def build() -> None:
+        import yard_buildings  # type: ignore  # tools/blender is on sys.path (script dir)
+        yard_buildings.BUILDERS[name]()
+    return build
+
+
+STAGE6_YARDS = {name: (_yard_builder(name), 8000, 2)
+                for name in ("bld_yard_workshop", "bld_yard_dealer", "bld_yard_depot", "bld_yard_dock")}
+
 SAMPLES = {"milestone": (build_milestone, 5000, 2), "truck_greybox": (build_truck_greybox, 150000, 4),
            "road_straight": (build_road_straight, 1000, 2)}
 SAMPLES.update(STAGE2_SAMPLES)
+SAMPLES.update(STAGE6_YARDS)
 
 
 TRUCK_BUDGET = (150000, 4)       # truck_exterior (asset-repository-plan §5.2)
@@ -664,7 +678,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--sample", choices=sorted(SAMPLES))
     ap.add_argument("--truck", help="catalog id, or 'all' (writes game/Assets/Trucks/truck_<id>/truck_<id>.glb)")
-    ap.add_argument("--preview", default="", help="with --truck ID: also render a Cycles still to this PNG")
+    ap.add_argument("--preview", default="", help="with --truck ID or --sample: also render a Cycles still to this PNG")
     ap.add_argument("--view", default="three_quarter", choices=["three_quarter", "cab"])
     ap.add_argument("paths", nargs="*")
     ap.add_argument("--budget-tris", type=int, default=5000)
@@ -697,6 +711,9 @@ def main() -> int:
     apply_transforms()
     bpy.ops.export_scene.gltf(filepath=out, **PRESET)
     print(f"EXPORTED {out}")
+    if a.sample and a.preview:
+        render_preview(a.preview, "three_quarter", {"front_y": -12.0, "rear_y": 12.0})
+        print(f"PREVIEW {a.preview}")
     return 0
 
 

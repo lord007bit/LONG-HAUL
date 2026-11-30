@@ -54,6 +54,8 @@ static func load_data(path: String = DATA_PATH) -> Dictionary:
 
 func _init() -> void:
 	name = &"MusicDirector"
+	# The radio keeps playing while the game is paused (photo mode).
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	data = load_data()
 	player = _make_player(&"Music")
 	_fading = _make_player(&"Fading")

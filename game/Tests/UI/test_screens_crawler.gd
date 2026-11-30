@@ -110,6 +110,28 @@ func test_dialogue() -> void:
 	await _check_screen(func() -> Control: return DialogueScreen.create(), "Dialogue")
 
 
+## Stage 6 screens, also under the pseudo-locale: the journal (every tab of
+## a running campaign) and the photo mode panel.
+func test_stage6_screens_in_english_and_pseudo() -> void:
+	var w: SimWorld = SimHost.new_career(20261129)
+	SimHost.paused = true
+	w.execute(StoryCommands.StartStory.new())
+	for pseudo: bool in [false, true]:
+		if pseudo:
+			LocaleService.set_language("pseudo")
+			LocaleService.enable_pseudo_locale(0.4)
+		for id: StringName in DialogueScreen.TABS:
+			await _check_screen(func() -> Control:
+				var d: DialogueScreen = DialogueScreen.create()
+				d.apply_params({"tab": id})
+				return d, "Journal_%s%s" % [id, "[pseudo]" if pseudo else ""])
+		await _check_screen(func() -> Control:
+			var p: PhotoModePanel = PhotoModePanel.create()
+			p.changed.connect(func(_k: StringName, _v: Variant) -> void: pass)
+			return p, "PhotoModePanel%s" % ("[pseudo]" if pseudo else ""))
+	LocaleService.set_language("en")
+
+
 func test_gallery_under_pseudo_locale() -> void:
 	SettingsService.set_language("pseudo")
 	await _check_screen(func() -> Control: return ComponentGallery.create(), "ComponentGallery[pseudo]")

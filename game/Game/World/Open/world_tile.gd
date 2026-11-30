@@ -25,9 +25,18 @@ const WET_SURFACE: Dictionary = {
 const POI_BLOCKOUT: Dictionary = {
 	&"toll": &"toll_booth", &"weighbridge": &"toll_booth", &"fuel": &"fuel_canopy",
 	&"dhaba": &"dhaba", &"vishram_ghar": &"dhaba",
-	&"workshop": &"shop", &"dealership": &"shop", &"transport_nagar": &"shop",
-	&"depot_plot": &"shop", &"freight_site": &"shop",
+	# Stage 6 G: every drive-in yard (YardRules.ROLES) gets the building of
+	# its role, its front on the bay's back line.
+	&"workshop": &"yard_workshop", &"dealership": &"yard_dealer", &"transport_nagar": &"yard_dock",
+	&"depot_plot": &"yard_depot", &"freight_site": &"yard_dock",
 }
+## Name sign on each yard building's fascia: height (m) and the fascia front
+## (local +Z, metres from the building centre; yard_buildings.py FASCIA_*).
+const YARD_SIGN_Y: Dictionary = {&"yard_workshop": 5.3, &"yard_dealer": 6.25, &"yard_depot": 6.7, &"yard_dock": 6.35}
+const YARD_FASCIA_Z: float = 5.45
+## Kit placement distance behind the POI point, as a multiple of 18 m:
+## yard buildings stand at YardRules.BUILDING_DEPTH.
+const YARD_SETBACK: float = YardRules.BUILDING_DEPTH / 18.0
 
 var tile: Vector2i
 var data: Dictionary
@@ -365,8 +374,14 @@ func _build_pois() -> void:
 			_:
 				var kit_id: StringName = POI_BLOCKOUT.get(kind, &"")
 				if kit_id != &"":
-					var setback: float = 1.2 if kit_id == &"shop" else 1.0
-					_place(kit_id, Transform3D(basis_face, pos + back * setback), VIS_BUILDING)
+					var setback: float = YARD_SETBACK if YARD_SIGN_Y.has(kit_id) else 1.0
+					var bld: Node3D = _place(kit_id, Transform3D(basis_face, pos + back * setback), VIS_BUILDING)
+					var sign_key: StringName = p.get("name_key", &"")
+					if bld != null and YARD_SIGN_Y.has(kit_id) and sign_key != &"":
+						var fascia: Label3D = make_sign_label(tr(sign_key), Vector3(0, float(YARD_SIGN_Y[kit_id]), YARD_FASCIA_Z), 96, 1800.0)
+						fascia.name = "FasciaSign"
+						fascia.modulate = Color("1b1b1b") if kit_id == &"yard_workshop" else Color.WHITE
+						bld.add_child(fascia)
 		# Name board at the roadside.
 		var key: StringName = p.get("name_key", &"")
 		if key != &"" and kind != &"toll":
