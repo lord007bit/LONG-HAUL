@@ -1,6 +1,8 @@
 class_name TabNav
-extends HBoxContainer
-## Tab strip (String-ID captions). Left/right keys move between tabs.
+extends HFlowContainer
+## Tab strip (String-ID captions). Left/right keys move between tabs. The
+## strip wraps onto a second row when the captions do not fit (UI scale 2,
+## long translations), so it never forces horizontal overflow.
 ## Scene: tab_nav.tscn; tab buttons are runtime content (loc_toggle_button.tscn).
 
 signal tab_changed(index: int, tab_id: StringName)

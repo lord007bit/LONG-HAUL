@@ -210,7 +210,7 @@ func _spend_points() -> void:
 				break
 		if target == &"":
 			for id: StringName in CareerData.shared().node_ids():
-				if int(CareerData.shared().node(id).get("stage", 4)) <= RpgRules.LIVE_STAGE and RpgRules.allocate_problem(p, id).is_empty():
+				if int(CareerData.shared().node(id).get("stage", RpgRules.LIVE_STAGE)) <= RpgRules.LIVE_STAGE and RpgRules.allocate_problem(p, id).is_empty():
 					target = id
 					break
 		if target == &"" or not world.execute(RpgCommands.AllocateSkill.new(target)).ok:

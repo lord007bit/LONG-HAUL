@@ -178,6 +178,8 @@ class SellTruck extends SimCommand:
 			return bad
 		if world.fleet.trucks.size() <= 1:
 			return SimResult.failure(&"ERR_FLEET_LAST_TRUCK")
+		if world.business.trip_for_truck(truck_id) != null:
+			return SimResult.failure(&"ERR_BIZ_TRUCK_BUSY")
 		var cat: TruckCatalog = FleetCommands._cat()
 		var t: FleetTruck = world.fleet.truck(truck_id)
 		var proceeds: int = FleetPricing.trade_in_price(cat, t.market_value(cat, FleetPricing.year_at_day(world.clock.day())))

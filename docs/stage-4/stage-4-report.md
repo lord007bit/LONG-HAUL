@@ -168,6 +168,14 @@ Command: `tools/balance/balance_runner.gd -- --careers=N --hours=12`. The runner
 | §7.4–7.5 | Agree that roadside breakdown events and dock detection come with Stage 5/6? |
 | D-2, D-8, D-9, D-11, D-12, D-14 | Still open |
 
+### 9.1 Decisions recorded (user, 2026-11-29)
+
+| Item | Decision |
+|---|---|
+| Stage 4 approval | **Approved.** Merged in PR #6 (`d09c18f`); Stage 5 started on the user's go-ahead |
+| §3 / §6 / §7 shortfalls and tuning deviations | **Accepted.** Items that are next-stage work (Entrepreneur fleet/depot nodes and effects, roadside breakdown events) are done in Stage 5. The rest are **to be fixed where possible**: dock detection, planner "cheapest" mode, probe findings (Morbi job, ~50 % payouts, low wear). Tracked in the Stage 5 report |
+| §5 income | **"Do whatever is best and according to plan."** Stage 5 trims freight so that the balance bot's Ch1 median sits inside the 300k–800k band on both run sizes, instead of above it, keeping headroom because the bot plays better than a person |
+
 ## 10. CI status (D-3)
 
 Stage 4 is in **PR #6** to `main`. `15d17d2` (all Stage 4 code and this report): PR run **46291432000 passed** on a cold checkout with the official 4.7.2 binary (lints, assets, import, compile, GUT, smoke). Later docs-only commits are checked in the PR checks.

@@ -15,6 +15,7 @@ func _init() -> void:
 	register_migration(1, migrate_v1_to_v2)
 	register_migration(2, migrate_v2_to_v3)
 	register_migration(3, migrate_v3_to_v4)
+	register_migration(4, migrate_v4_to_v5)
 
 
 ## v1 -> v2 (Stage 2): adds regional weather and macro traffic state.
@@ -45,6 +46,12 @@ static func migrate_v3_to_v4(p: Dictionary) -> Dictionary:
 	var out: Dictionary = p.duplicate(true)
 	out["migrated_from"] = 3
 	return out
+
+
+## v4 -> v5 (Stage 5): no business section; SimWorld.deserialize builds an
+## unregistered stage-1 company (the new ledger accounts are added on load).
+static func migrate_v4_to_v5(p: Dictionary) -> Dictionary:
+	return p.duplicate(true)
 
 
 func register_migration(from_version: int, migration: Callable) -> void:

@@ -31,6 +31,7 @@ var fuel_l: float = -1.0
 ## Place where the truck last stopped (Stage 4: set by pickups, drops,
 ## deliveries and the autopilot; new trucks start at the Dharashiv yard).
 var location: StringName = &"dharashiv"
+static var _tank_cache: Dictionary = {}
 var _dep_carry: int = 0
 var _dep_pending: int = 0
 
@@ -45,9 +46,16 @@ func market_value(cat: TruckCatalog, year: int) -> int:
 
 
 ## Usable tank size (litres) including a fitted long-range tank.
+## Memoised per model + body + upgrades (building a spec is costly and
+## the fleet step asks for every truck each hour). Main thread only.
 func tank_l(cat: TruckCatalog) -> float:
+	var key: String = "%s|%s|%s" % [model, body_id, ",".join(PackedStringArray(upgrades))]
+	if _tank_cache.has(key):
+		return _tank_cache[key]
 	var s: TruckSpec = build_spec(cat)
-	return s.fuel_tank_l if s != null else 0.0
+	var v: float = s.fuel_tank_l if s != null else 0.0
+	_tank_cache[key] = v
+	return v
 
 
 ## The physical spec of this truck as owned (payload in kg on the deck).

@@ -28,12 +28,25 @@ const DEFAULT_ACCOUNTS: Array[Dictionary] = [
 	{"id": &"depreciation", "type": AccountType.EXPENSE, "name_key": &"FIN_ACCOUNT_DEPRECIATION"},
 	{"id": &"customisation", "type": AccountType.EXPENSE, "name_key": &"FIN_ACCOUNT_CUSTOMISATION"},
 	{"id": &"asset_disposal", "type": AccountType.EXPENSE, "name_key": &"FIN_ACCOUNT_ASSET_DISPOSAL"},
+	# Stage 5: the company (depots, storage, claims, tax, training, fees).
+	{"id": &"depot_property", "type": AccountType.ASSET, "name_key": &"FIN_ACCOUNT_DEPOT_PROPERTY"},
+	{"id": &"storage_income", "type": AccountType.INCOME, "name_key": &"FIN_ACCOUNT_STORAGE_INCOME"},
+	{"id": &"insurance_claims", "type": AccountType.INCOME, "name_key": &"FIN_ACCOUNT_INSURANCE_CLAIMS"},
+	{"id": &"depot_costs", "type": AccountType.EXPENSE, "name_key": &"FIN_ACCOUNT_DEPOT_COSTS"},
+	{"id": &"training", "type": AccountType.EXPENSE, "name_key": &"FIN_ACCOUNT_TRAINING"},
+	{"id": &"fees", "type": AccountType.EXPENSE, "name_key": &"FIN_ACCOUNT_FEES"},
+	{"id": &"business_tax", "type": AccountType.EXPENSE, "name_key": &"FIN_ACCOUNT_BUSINESS_TAX"},
 ]
 
 const DIMENSIONS: Array[StringName] = [&"truck", &"driver", &"customer", &"depot"]
 
 var _accounts: Dictionary = {}     # StringName id -> {type, name_key}
 var _balances: Dictionary = {}     # StringName id -> int (debit-positive raw balance)
+## Derived index for reports (never serialised; rebuilt by replay):
+## key "" (all) or "dim=value" -> {day:int -> {account -> signed P&L paise}}.
+## Income is stored positive, expenses positive; asset/liability moves are
+## kept under "cash" flow keys for the cash-flow report.
+var _daily: Dictionary = {}
 var _postings: Array[LedgerPosting] = []
 var _next_id: int = 1
 
@@ -93,6 +106,7 @@ func post(debit_account: StringName, credit_account: StringName, amount_paise: i
 	_postings.append(p)
 	_balances[debit_account] = int(_balances[debit_account]) + amount_paise
 	_balances[credit_account] = int(_balances[credit_account]) - amount_paise
+	_index(p)
 	return SimResult.success([SimEvent.new(&"ledger_posted", timestamp, {"posting_id": p.id, "amount": amount_paise})])
 
 
@@ -179,6 +193,82 @@ func profit_and_loss(from_ts: int, to_ts: int, filter: Dictionary = {}) -> Dicti
 	return {"income": income, "expense": expense, "profit": income - expense, "by_account": by_account}
 
 
+func _index(p: LedgerPosting) -> void:
+	var day: int = p.timestamp / SimClock.SECONDS_PER_DAY
+	var keys: Array[String] = [""]
+	for k: StringName in p.dims.keys():
+		keys.append("%s=%s" % [k, p.dims[k]])
+	for side: int in 2:
+		var acc: StringName = p.debit_account if side == 0 else p.credit_account
+		var t: AccountType = _accounts[acc]["type"]
+		var v: int
+		if t == AccountType.EXPENSE or t == AccountType.ASSET:
+			v = p.amount_paise if side == 0 else -p.amount_paise
+		else:
+			v = -p.amount_paise if side == 0 else p.amount_paise
+		for key: String in keys:
+			var by_day: Dictionary = _daily.get(key, {})
+			if by_day.is_empty():
+				_daily[key] = by_day
+			var accs: Dictionary = by_day.get(day, {})
+			if accs.is_empty():
+				by_day[day] = accs
+			accs[acc] = int(accs.get(acc, 0)) + v
+
+
+## Per-account totals over game days [from_day, to_day] from the index, in
+## each account's normal sign (income +, expense +, asset +, liability +).
+## `dim`/`value` filter by one ledger dimension ("" = whole company).
+func day_totals(from_day: int, to_day: int, dim: StringName = &"", value: StringName = &"") -> Dictionary:
+	var key: String = "" if dim == &"" else "%s=%s" % [dim, value]
+	var by_day: Dictionary = _daily.get(key, {})
+	var out: Dictionary = {}
+	if by_day.is_empty():
+		return out
+	if to_day - from_day + 1 > by_day.size():
+		for d: Variant in by_day.keys():
+			if int(d) >= from_day and int(d) <= to_day:
+				_sum_into(out, by_day[d])
+	else:
+		for d: int in range(from_day, to_day + 1):
+			if by_day.has(d):
+				_sum_into(out, by_day[d])
+	return out
+
+
+static func _sum_into(out: Dictionary, accs: Dictionary) -> void:
+	for a: Variant in accs.keys():
+		out[a] = int(out.get(a, 0)) + int(accs[a])
+
+
+## Dimension values seen in the index for `dim` (sorted).
+func dim_values(dim: StringName) -> Array[StringName]:
+	var out: Array[StringName] = []
+	var prefix: String = "%s=" % dim
+	for k: Variant in _daily.keys():
+		if String(k).begins_with(prefix):
+			out.append(StringName(String(k).substr(prefix.length())))
+	SimSort.by_text(out)
+	return out
+
+
+## P&L from the index (days inclusive): {income, expense, profit, by_account}.
+func day_pl(from_day: int, to_day: int, dim: StringName = &"", value: StringName = &"") -> Dictionary:
+	var tot: Dictionary = day_totals(from_day, to_day, dim, value)
+	var income: int = 0
+	var expense: int = 0
+	var by: Dictionary = {}
+	for a: Variant in tot.keys():
+		var t: AccountType = _accounts[a]["type"]
+		if t == AccountType.INCOME:
+			income += int(tot[a])
+			by[a] = int(tot[a])
+		elif t == AccountType.EXPENSE:
+			expense += int(tot[a])
+			by[a] = int(tot[a])
+	return {"income": income, "expense": expense, "profit": income - expense, "by_account": by}
+
+
 func serialize() -> Dictionary:
 	var accounts: Array = []
 	var ids: Array = _accounts.keys()
@@ -204,5 +294,6 @@ static func deserialize(data: Dictionary) -> Ledger:
 		l._postings.append(p)
 		l._balances[p.debit_account] = int(l._balances.get(p.debit_account, 0)) + p.amount_paise
 		l._balances[p.credit_account] = int(l._balances.get(p.credit_account, 0)) - p.amount_paise
+		l._index(p)
 	l._next_id = int(data.get("next_id", l._postings.size() + 1))
 	return l

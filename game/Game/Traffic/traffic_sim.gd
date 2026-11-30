@@ -442,6 +442,8 @@ func _shares_on(s: RoadSegment) -> PackedFloat32Array:
 ## Moves an agent onto its next segment when it runs off the current one.
 ## Returns true when the agent should leave the simulation (trip end).
 func _advance_segment(a: TrafficAgent) -> bool:
+	if a.fleet_truck != &"":
+		return _advance_fleet(a)
 	var s: RoadSegment = network.segments[a.seg]
 	if a.next_seg == a.seg and s.length - a.p < 9.0:
 		# Dead end: turn round on the spot (kinematic U-turn).
@@ -518,7 +520,7 @@ func game_pos(a: TrafficAgent) -> Vector2:
 func _despawn() -> void:
 	var keep: Array[TrafficAgent] = []
 	for a: TrafficAgent in agents:
-		if game_pos(a).distance_to(focus) <= DESPAWN_RADIUS:
+		if a.fleet_truck != &"" or game_pos(a).distance_to(focus) <= DESPAWN_RADIUS:
 			keep.append(a)
 	agents = keep
 
@@ -542,7 +544,7 @@ func _turnover() -> void:
 		var worst_excess: float = 0.02
 		var victim: TrafficAgent = null
 		for a: TrafficAgent in agents:
-			if a.context != ctx:
+			if a.context != ctx or a.fleet_truck != &"":
 				continue
 			var shares: PackedFloat32Array = _shares_on(network.segments[a.seg])
 			var excess: float = float(have[a.cls]) / float(n) - shares[a.cls]
@@ -693,3 +695,85 @@ func _add_agent(cls: int, sid: int, dir: int, p: float) -> TrafficAgent:
 	agents.append(a)
 	stats_spawned[cls] += 1
 	return a
+
+
+# ------------------------------------------------------ physical promotion
+
+## Company trucks currently promoted into traffic, by truck id.
+func fleet_agents() -> Dictionary:
+	var out: Dictionary = {}
+	for a: TrafficAgent in agents:
+		if a.fleet_truck != &"":
+			out[a.fleet_truck] = a
+	return out
+
+
+## Physical promotion (stage-0 §10): makes the promoted company trucks match
+## `candidates` (FleetSim.promotion_candidates). New ones join as truck
+## agents at their simulated spot (if the lane there is free), ones no
+## longer listed leave; agents already on the road keep driving and are not
+## snapped back to the abstract position. Returns the number added.
+func sync_fleet(candidates: Array) -> int:
+	var have: Dictionary = fleet_agents()
+	var wanted: Dictionary = {}
+	for c: Variant in candidates:
+		wanted[StringName((c as Dictionary)["truck"])] = c
+	var keep: Array[TrafficAgent] = []
+	for a: TrafficAgent in agents:
+		if a.fleet_truck == &"" or wanted.has(a.fleet_truck):
+			keep.append(a)
+	agents = keep
+	var added: int = 0
+	for id: StringName in wanted:
+		if have.has(id):
+			continue
+		var c2: Dictionary = wanted[id]
+		var sid: int = int(c2["segment"])
+		if sid < 0 or sid >= network.segments.size():
+			continue
+		var seg: RoadSegment = network.segments[sid]
+		var dir: int = int(c2["dir"])
+		var p: float = float(c2["s"]) if dir > 0 else seg.length - float(c2["s"])
+		if agents.size() >= MAX_AGENTS or not _spot_free(sid, dir, p, 18.0):
+			continue
+		var a2: TrafficAgent = _add_agent(TrafficMacro.Kind.TRUCK, sid, dir, p)
+		a2.fleet_truck = id
+		a2.path = (c2.get("path", []) as Array).duplicate()
+		a2.color = Color(String(c2.get("paint", "c4623a")))
+		_route_next(a2)
+		added += 1
+	return added
+
+
+func _route_next(a: TrafficAgent) -> void:
+	if a.path.is_empty():
+		a.next_seg = a.seg
+		a.next_dir = a.dir
+		return
+	var n: Array = a.path[0]
+	a.next_seg = int(n[0])
+	a.next_dir = int(n[1])
+
+
+## A promoted truck advances along its route; at the end of the leg (the
+## destination) it leaves traffic, the trip carries on in FleetSim.
+func _advance_fleet(a: TrafficAgent) -> bool:
+	var s: RoadSegment = network.segments[a.seg]
+	if a.p < s.length:
+		return false
+	if a.path.is_empty():
+		stats_trip_ends += 1
+		return true
+	var extra: float = a.p - s.length
+	a.path.pop_front()
+	a.seg = a.next_seg
+	a.dir = a.next_dir
+	a.p = extra
+	var ns: RoadSegment = network.segments[a.seg]
+	a.lane = clampi(a.lane, 0, ns.lanes_per_dir - 1)
+	a.overtaking = false
+	a.x_target = lane_x(ns, a.lane)
+	a.x = a.x if a.x > 0.0 else a.x_target
+	a.context = ns.traffic_context
+	_route_next(a)
+	return false

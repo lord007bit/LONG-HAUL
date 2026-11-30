@@ -165,6 +165,7 @@ func dispose(world: SimWorld, t: FleetTruck, proceeds: int, repossessed: bool) -
 			post(world, &"loans", &"cash", l.outstanding_paise, t.id, &"FIN_MEMO_LOAN_PAYOFF", t.id)
 	if l != null:
 		loans.erase(l.id)
+	FleetSim.abort_for_truck(world, t.id)
 	trucks.erase(t.id)
 	if active_truck == t.id:
 		active_truck = trucks.keys()[0] if not trucks.is_empty() else &""
@@ -211,7 +212,8 @@ func daily(world: SimWorld, cat: TruckCatalog, day: int) -> Array[SimEvent]:
 
 func _post_accrued_interest(world: SimWorld, l: TruckLoan) -> void:
 	if l.accrued_interest_paise > 0:
-		post(world, &"interest", &"loans", l.accrued_interest_paise, l.truck_id, &"FIN_MEMO_LOAN_INTEREST", l.truck_id)
+		world.ledger.post(&"interest", &"loans", l.accrued_interest_paise, l.id if l.truck_id == &"" else l.truck_id, world.clock.game_seconds,
+			&"FIN_MEMO_LOAN_INTEREST", l.dims())
 		l.outstanding_paise += l.accrued_interest_paise
 		l.interest_paid_paise += l.accrued_interest_paise
 		l.accrued_interest_paise = 0
@@ -226,7 +228,8 @@ func _bill(world: SimWorld, cat: TruckCatalog, l: TruckLoan) -> Array[SimEvent]:
 	if bill <= 0:
 		return events
 	if world.ledger.balance(&"cash") >= bill:
-		post(world, &"loans", &"cash", bill, l.truck_id, &"FIN_MEMO_EMI_PAYMENT", l.truck_id)
+		world.ledger.post(&"loans", &"cash", bill, l.id if l.truck_id == &"" else l.truck_id, world.clock.game_seconds,
+			&"FIN_MEMO_EMI_PAYMENT", l.dims())
 		l.outstanding_paise -= bill
 		l.paid_paise += bill
 		l.arrears_paise = 0
@@ -245,7 +248,14 @@ func _bill(world: SimWorld, cat: TruckCatalog, l: TruckLoan) -> Array[SimEvent]:
 	post(world, &"fines", &"loans", penalty, l.truck_id, &"FIN_MEMO_EMI_PENALTY", l.truck_id)
 	l.outstanding_paise += penalty
 	var limit: int = int(cat.finance()["repossess_after_missed"])
-	events.append(SimEvent.new(&"emi_missed", now, {"truck": String(l.truck_id), "count": l.missed, "limit": limit, "amount": bill}))
+	events.append(SimEvent.new(&"emi_missed", now, {"truck": String(l.truck_id), "count": l.missed, "limit": limit, "amount": bill,
+		"kind": String(l.kind)}))
+	if l.kind != &"truck":
+		# Business loans: the bank seizes a mortgaged depot; a working-capital
+		# loan keeps accruing penalties (no asset is pledged).
+		if l.missed >= limit and l.kind == &"depot":
+			events.append_array(DepotRules.seize(world, l))
+		return events
 	if l.missed >= limit:
 		var t2: FleetTruck = truck(l.truck_id)
 		if t2 != null:

@@ -100,8 +100,8 @@
    "exp": 1.5,
    "soft_cap": 50
   },
-  "delivery_base": 20,
-  "delivery_per_km": 2.2,
+  "delivery_base": 15,
+  "delivery_per_km": 1.6,
   "quality_min": 0.5,
   "quality_max": 1.5,
   "bonus_first_customer": 150,

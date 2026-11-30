@@ -31,6 +31,7 @@ const ACTIONS: Dictionary = {
 	&"open_skills": {"key": KEY_K},
 	&"open_profile": {"key": KEY_O},
 	&"rest_stop": {"key": KEY_Z},
+	&"roadside_fix": {"key": KEY_F},
 }
 
 

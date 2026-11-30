@@ -17,6 +17,7 @@ const START_PLACE: StringName = &"dharashiv"
 ## Spawn distance along the first corridor leaving the start town.
 const SPAWN_ALONG: float = 140.0
 const ENV_REFRESH: float = 0.5
+const PROMOTE_EVERY: int = 4
 const ARRIVE_RADIUS: float = 250.0
 
 var phase: Phase = Phase.LOADING_DATA
@@ -50,6 +51,7 @@ var worst_stream_usec: int = 0
 var frame_parts: Dictionary = {}
 var _data_task: int = -1
 var _env_timer: float = 0.0
+var _promote_count: int = 0
 ## DriveAids context (weather, cargo, eco band), refreshed with the environment.
 var _aid_ctx: Dictionary = {}
 ## Career bridge (cargo, diesel, tolls, weighbridges, contract steps).
@@ -175,6 +177,7 @@ func _start_playing() -> void:
 	if _driven_truck != &"":
 		career = CareerDrive.new(_driven_truck)
 		career.apply_to_body(SimHost.world, truck)
+		truck.vehicle_event.connect(_on_vehicle_event)
 	TruckAudio.attach(truck)
 	_add_headlights()
 	camera = ChaseCamera.new()
@@ -262,6 +265,11 @@ func _refresh_environment() -> void:
 		for r: StringName in WorldData.REGIONS:
 			rains[r] = w.weather.rain_intensity(r)
 		traffic.sim.set_conditions(w.clock.hour_of_day(), rains, w.clock.is_cane_season())
+		# Physical promotion: company trucks driving nearby join the traffic
+		# (every PROMOTE_EVERY refreshes; the query walks every active trip).
+		_promote_count += 1
+		if _promote_count % PROMOTE_EVERY == 0:
+			traffic.sim.sync_fleet(FleetSim.promotion_candidates(w, g2))
 		var night: bool = SkyController.is_night(sky.hour_f) or sky.visibility_m < 600.0
 		for l: SpotLight3D in _headlights:
 			l.visible = night
@@ -382,6 +390,16 @@ func _check_town(g2: Vector2) -> void:
 	SimHost.execute(FleetCommands.ArriveAt.new(_driven_truck, here))
 	if career != null:
 		_toasts(career.arrive(SimHost.world, here, truck, region))
+
+
+## Roadside events: a failure on the road is reported to the Sim at once
+## and the HUD says what to do (CareerDrive.on_failure).
+func _on_vehicle_event(id: StringName) -> void:
+	if career == null or not String(id).begins_with("failure_") or not SimHost.has_world():
+		return
+	record_truck_use()
+	var key: String = OS.get_keycode_string(InputSetup.key_for(&"roadside_fix"))
+	_toasts(career.on_failure(StringName(String(id).trim_prefix("failure_")), key))
 
 
 func _toasts(list: Array) -> void:
@@ -534,6 +552,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		record_truck_use()
 		_driven_truck = &""
 		screen_requested.emit(target)
+	elif event.is_action_pressed(&"roadside_fix") and career != null and SimHost.has_world():
+		record_truck_use()
+		_toasts(career.roadside_fix(SimHost.world, truck, truck.speed_ms()))
 	elif event.is_action_pressed(&"rest_stop") and career != null and SimHost.has_world():
 		var gp2: Vector3 = player_game_position()
 		record_truck_use()

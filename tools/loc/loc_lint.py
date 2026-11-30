@@ -35,6 +35,7 @@ KEY_RE = re.compile(r"^[A-Z][A-Z0-9]*(_[A-Z0-9]+)+$")
 DATA_KEY_RE = re.compile(r'"((?:MAP|WORLD|SIGN)_[A-Z0-9]+(?:_[A-Z0-9]+)*)"')
 VEH_KEY_RE = re.compile(r'"((?:VEH|CARGO|COS|SHOP|UPG)_[A-Z0-9]+(?:_[A-Z0-9]+)*)"')
 CAREER_KEY_RE = re.compile(r'"((?:RPG|ACH|CON|QST|DLG|CARGO|IND|ECO|STY)_[A-Z0-9]+(?:_[A-Z0-9]+)*)"')
+BIZ_KEY_RE = re.compile(r'"(BIZ_[A-Z0-9_]+)"')
 LITERAL_RE = re.compile(r'&"([A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+)"')
 PLACEHOLDER_RE = re.compile(r"\{([^{}]*)\}")
 TAG_RE = re.compile(r"\[(/?)([a-z_]+)(=[^\]]*)?\]")
@@ -64,8 +65,15 @@ DYNAMIC = {
                             for nd in d["nodes"].values()}),  # dialogue screen (story.json speakers)
     "CON_VCLASS_": [v["id"].upper() for v in _career("economy.json")["vehicle_classes"]],  # ContractViews.detail
     "RES_BONUS_": ["NIGHT", "RAIN", "GHAT", "ZERO_DAMAGE", "EARLY", "REPEAT", "FIRST_CUSTOMER"],  # ContractViews.result (RpgRules.delivery_xp parts)
-    "CON_ROUTE_": ["FASTEST", "SHORTEST"],  # ContractViews.detail (DriveAids.planner_modes)
+    "CON_ROUTE_": ["FASTEST", "SHORTEST", "CHEAPEST"],  # ContractViews.detail (DriveAids.planner_modes)
     "PRF_FATIGUE_": ["OK", "WARN", "SEVERE", "MICROSLEEP"],  # ProfileScreen (RpgRules.fatigue_level)
+    # Stage 5 business views (BusinessViews / FleetSim)
+    "BIZ_ALERT_": ["FLEET_ACCIDENT", "RAISE_REQUESTED", "DEPOT_SEIZED", "DRIVER_QUIT", "DRIVER_FIRED"],
+    "BIZ_CRIT_": ["REGISTERED", "TRUCKS", "DRIVERS", "BUSINESS_REP", "DEPOTS", "DEPOT_REGIONS"],
+    "BIZ_STATUS_": ["OFFICE", "LOADING", "UNLOADING", "REST", "BREAK", "PUNCTURE", "BREAKDOWN", "CHECKPOINT", "ACCIDENT", "DROP"],
+    "BIZ_DRIVER_": ["IDLE", "ON_TRIP", "TRAINING", "SUSPENDED"],
+    "BIZ_CERT_": ["REEFER", "ODC", "TANKER"],
+    "BIZ_LOAN_KIND_": ["TRUCK", "WORKING_CAPITAL", "DEPOT"],
     "HUD_SURFACE_": ["ASPHALT_DRY", "CONCRETE_DRY", "ASPHALT_WORN", "ASPHALT_WET", "GRAVEL", "EARTH_DRY", "MUD", "OIL"],  # TyreModel.SURFACE_MU
 }
 
@@ -112,6 +120,11 @@ def used_keys() -> dict[str, list[str]]:
     for p in sorted((GAME / "Data" / "Career").glob("*.json")):
         for n, line in enumerate(p.read_text(encoding="utf-8").splitlines(), 1):
             for m in CAREER_KEY_RE.finditer(line):
+                used.setdefault(m.group(1), []).append(f"{p.relative_to(ROOT)}:{n}")
+    # Business data (stages, traits, policies, courses, depots, modules, finance).
+    for p in sorted((GAME / "Data" / "Business").glob("*.json")):
+        for n, line in enumerate(p.read_text(encoding="utf-8").splitlines(), 1):
+            for m in BIZ_KEY_RE.finditer(line):
                 used.setdefault(m.group(1), []).append(f"{p.relative_to(ROOT)}:{n}")
     for prefix, suffixes in DYNAMIC.items():
         for s in suffixes:

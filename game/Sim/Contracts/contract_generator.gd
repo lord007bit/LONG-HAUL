@@ -46,7 +46,9 @@ static func source_industries(world: SimWorld, place: StringName) -> Array[Strin
 
 ## Generates one offer from `origin` (null if it has nothing to ship).
 ## `fit` sizes the load for the player's active truck (the board guarantee).
-static func generate(world: SimWorld, origin: StringName, rng: SimRng, fit: bool = false) -> Contract:
+## `company`: a company contract from a depot's dispatch office (tagged
+## "company"; sized for any fleet class, not the player's truck).
+static func generate(world: SimWorld, origin: StringName, rng: SimRng, fit: bool = false, company: bool = false) -> Contract:
 	var ind: Dictionary = cd().industry(origin)
 	var eco: EconomyState = world.economy
 	var cat: TruckCatalog = TruckCatalog.shared()
@@ -102,6 +104,8 @@ static func generate(world: SimWorld, origin: StringName, rng: SimRng, fit: bool
 	c2.ghat = ContractRoutes.crosses_ghat(r)
 	_weight_and_class(world, c2, cdata, eco.output_t(origin, cargo), rng, fit)
 	_tags(world, c2, ind, cdata, r, rng)
+	if company:
+		c2.tags.append(&"company")
 	_price_and_deadline(world, c2, rng)
 	var now: int = world.clock.game_seconds
 	var ex: Array = cd().contracts["expiry_hours"]
@@ -261,7 +265,11 @@ static func _price_and_deadline(world: SimWorld, c: Contract, rng: SimRng) -> vo
 	var wq: Array = k["gate_wait_h"]
 	var fill: float = world.economy.output_fill(c.origin, c.cargo)
 	c.wait_h = snappedf(lerpf(float(wq[0]), float(wq[1]), clampf(1.0 - fill, 0.0, 1.0) * 0.5 + rng.next_float() * 0.5), 0.25)
-	c.deadline_h = snappedf(maxf(c.route_hours * sl + load_h + c.wait_h + float(c.drops.size()), float(k["min_deadline_h"])), 0.25)
+	var rest: Dictionary = k.get("rest", {})
+	var rest_h: float = 0.0
+	if not rest.is_empty():
+		rest_h = floorf(c.route_hours * float(rest["drive_factor"]) / float(rest["every_drive_h"])) * float(rest["allowance_h"])
+	c.deadline_h = snappedf(maxf(c.route_hours * sl + load_h + c.wait_h + float(c.drops.size()) + rest_h, float(k["min_deadline_h"])), 0.25)
 
 
 ## Loading (= unloading) time in hours by handling method.

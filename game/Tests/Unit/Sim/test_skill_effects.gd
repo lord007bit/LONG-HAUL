@@ -260,7 +260,46 @@ func _probes() -> Dictionary:
 		"aid_route_envelope": func(w: SimWorld) -> Variant: return _aid(w, "aid_route_envelope", T_DRIVE, {"odc_dims": Vector3(3.6, 4.2, 18.0)}),
 		"aid_smoothness": func(w: SimWorld) -> Variant: return _aid(w, "aid_smoothness", T_DRIVE, {"cargo_class": &"fragile"}),
 		"option_exhaust_blend": func(w: SimWorld) -> Variant: return DriveAids.exhaust_blend(w.profile),
+		# Business (Stage 5): HR, depots, fleet routing, key accounts.
+		"candidates_add": func(w: SimWorld) -> Variant: return BusinessRules.candidates_per_place(w),
+		"aid_reveal_traits": func(w: SimWorld) -> Variant:
+			w.execute(BusinessCommands.RegisterCompany.new())
+			BusinessRules.refresh_candidates(w, &"dharashiv")
+			var shown: Array = []
+			for row: Dictionary in BusinessViews.candidate_rows(w, &"dharashiv"):
+				shown.append(row.get("traits", []))
+			return shown,
+		"training_cost_mul": func(w: SimWorld) -> Variant: return BusinessRules.course_cost(w, &"defensive"),
+		"management_capacity_add": func(w: SimWorld) -> Variant: return BusinessRules.management_capacity(w),
+		"depot_cost_mul": func(w: SimWorld) -> Variant:
+			_depot(w, &"solapur_midc", [])
+			return DepotRules.daily_cost(w, &"solapur_midc"),
+		"depot_capacity_mul": func(w: SimWorld) -> Variant:
+			_depot(w, &"solapur_midc", [&"parking", &"parking"])
+			return DepotRules.module_value(w, &"solapur_midc", &"parking"),
+		"depot_workshop_tier_add": func(w: SimWorld) -> Variant:
+			_depot(w, &"solapur_midc", [&"workshop"])
+			return DepotRules.module_value(w, &"solapur_midc", &"workshop"),
+		"unlock_depot_regions": func(w: SimWorld) -> Variant: return DepotRules.region_allowed(w, &"hazira"),
+		"unlock_key_accounts": func(w: SimWorld) -> Variant:
+			w.execute(BusinessCommands.RegisterCompany.new())
+			var c: Contract = _contract(w)
+			w.profile.customers[c.customer()] = 100.0
+			return FleetSim.fleet_reward(w, c),
+		"fleet_empty_km_mul": func(w: SimWorld) -> Variant:
+			return float(FleetSim.make_leg(w, w.fleet.active(), &"dharashiv", &"solapur", FleetTrip.LEG_EMPTY, 0.0)["fuel_l"]),
+		"fleet_route_eff_mul": func(w: SimWorld) -> Variant:
+			return float(FleetSim.make_leg(w, w.fleet.active(), &"dharashiv", &"solapur", FleetTrip.LEG_LOADED, 5000.0)["fuel_l"]),
 	}
+
+
+## A depot owned by the company with `modules` built (one level each entry).
+func _depot(w: SimWorld, id: StringName, modules: Array) -> void:
+	w.profile.level = 40
+	w.execute(BusinessCommands.RegisterCompany.new())
+	assert_true(w.execute(BusinessCommands.AcquireDepot.new(id, true)).ok, "depot %s acquired" % id)
+	for m: StringName in modules:
+		assert_true(w.execute(BusinessCommands.BuildDepotModule.new(id, m)).ok, "module %s built" % m)
 
 
 ## Extra effects granted to BOTH careers so the probed one is visible
@@ -302,23 +341,30 @@ func test_every_probed_effect_changes_what_the_player_sees() -> void:
 		assert_ne(var_to_str(a0), var_to_str(a1), "%s: observable effect (without %s, with %s)" % [e, var_to_str(a0), var_to_str(a1)])
 
 
-func test_later_stage_nodes_are_locked() -> void:
+func test_stage_gating_follows_live_stage() -> void:
+	# Nodes above LIVE_STAGE are locked; Stage 5 nodes (Entrepreneur) are now
+	# open to anyone who meets their normal requirements.
 	var p: RpgProfile = _world(&"khalasi").profile
 	p.skill_points = 50
+	var stage5: int = 0
 	for id: StringName in cd().node_ids():
-		if int(cd().node(id).get("stage", RpgRules.LIVE_STAGE)) > RpgRules.LIVE_STAGE:
-			var why: Dictionary = RpgRules.allocate_problem(p, id)
-			assert_eq(String(why.get("key", "")), "ERR_RPG_SKILL_LOCKED", "%s locked until its stage" % id)
+		var st: int = int(cd().node(id).get("stage", RpgRules.LIVE_STAGE))
+		if st > RpgRules.LIVE_STAGE:
+			var why: String = String(RpgRules.allocate_problem(p, id).get("key", ""))
+			assert_eq(why, "ERR_RPG_SKILL_LOCKED", "%s locked until its stage" % id)
+		elif st == 5:
+			stage5 += 1
+			assert_ne(String(RpgRules.node_status(p, id)["reason_key"]), "RPG_SKILL_LOCK_LATER_STAGE", "%s is live in Stage 5" % id)
+	assert_eq(stage5, 6, "six Stage 5 Entrepreneur nodes")
 
 
-func test_later_stage_effects_are_flagged_in_tooltips() -> void:
+func test_no_effect_is_flagged_later_stage_once_live() -> void:
+	# Stage 5 made every Entrepreneur effect live: no tooltip may still say
+	# "later stage" for a node at or below LIVE_STAGE.
 	var w: SimWorld = _world(&"khalasi")
-	var d: Dictionary = RpgViews.node_detail(w, &"logistics_optimization")
-	var flagged: bool = false
-	for line: Dictionary in d["effects"]:
-		if String(line["key"]) == "RPG_EFFECT_FLEET_EMPTY_KM_MUL":
-			flagged = int(line["later_stage"]) == 5
-	assert_true(flagged, "fleet empty-km effect is marked as Stage 5")
+	for id: StringName in [&"logistics_optimization", &"fleet_management", &"depot_management"]:
+		for line: Dictionary in RpgViews.node_detail(w, id)["effects"]:
+			assert_eq(int(line["later_stage"]), 0, "%s %s is live" % [id, line["key"]])
 
 
 func _only_later_stage_nodes(eid: String) -> bool:
