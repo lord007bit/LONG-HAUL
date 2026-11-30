@@ -140,6 +140,15 @@ func test_depot_views() -> void:
 	assert_eq(mine, 1)
 	var det: Dictionary = BusinessViews.depot_detail(w, &"solapur_midc")
 	assert_eq((det["modules"] as Array).size(), BusinessData.shared().module_ids().size())
+	# The table's fast paths (ledger day index, one driver walk) match the
+	# full P&L and DepotRules.based_here.
+	_days(w, 3)
+	for r: Dictionary in BusinessViews.depot_rows(w):
+		var pl: Dictionary = BusinessViews.pl_days(w, 30, &"depot", StringName(r["id"])) if bool(r["mine"]) else {"profit": 0}
+		assert_eq(int(r["profit_30"]), int(pl["profit"]), "depot %s profit" % r["id"])
+		assert_eq(int(r["based"]), DepotRules.based_here(w, StringName(r["id"])), "depot %s based drivers" % r["id"])
+		if bool(r["mine"]):
+			assert_lt(int(r["profit_30"]), 0, "running costs posted")
 
 
 func _company_offers(w: SimWorld, place: StringName) -> Array[Contract]:

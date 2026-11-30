@@ -1,0 +1,79 @@
+{
+ "version": 1,
+ "truck": "ecostar_1918",
+ "gain_db": 0.0,
+ "source": "rendered (tools/audio/render_engine_banks.py)",
+ "notes": "Rendered, not recorded: replace with field recordings per docs/production/recorded-engine-sound-guide.md",
+ "loops": [
+  {
+   "file": "on_0650.ogg",
+   "rpm": 650.0,
+   "layer": "on"
+  },
+  {
+   "file": "on_0824.ogg",
+   "rpm": 824.1,
+   "layer": "on"
+  },
+  {
+   "file": "off_0824.ogg",
+   "rpm": 824.1,
+   "layer": "off"
+  },
+  {
+   "file": "on_1045.ogg",
+   "rpm": 1044.9,
+   "layer": "on"
+  },
+  {
+   "file": "off_1045.ogg",
+   "rpm": 1044.9,
+   "layer": "off"
+  },
+  {
+   "file": "on_1325.ogg",
+   "rpm": 1324.8,
+   "layer": "on"
+  },
+  {
+   "file": "off_1325.ogg",
+   "rpm": 1324.8,
+   "layer": "off"
+  },
+  {
+   "file": "on_1680.ogg",
+   "rpm": 1679.6,
+   "layer": "on"
+  },
+  {
+   "file": "off_1680.ogg",
+   "rpm": 1679.6,
+   "layer": "off"
+  },
+  {
+   "file": "on_2130.ogg",
+   "rpm": 2129.6,
+   "layer": "on"
+  },
+  {
+   "file": "off_2130.ogg",
+   "rpm": 2129.6,
+   "layer": "off"
+  },
+  {
+   "file": "on_2700.ogg",
+   "rpm": 2700.0,
+   "layer": "on"
+  },
+  {
+   "file": "off_2700.ogg",
+   "rpm": 2700.0,
+   "layer": "off"
+  },
+  {
+   "file": "on_0650.ogg",
+   "rpm": 650.0,
+   "layer": "off"
+  }
+ ]
+}

@@ -33,6 +33,7 @@ const ACTIONS: Dictionary = {
 	&"open_journal": {"key": KEY_N},
 	&"rest_stop": {"key": KEY_Z},
 	&"roadside_fix": {"key": KEY_F},
+	&"radio_next": {"key": KEY_V},
 }
 
 

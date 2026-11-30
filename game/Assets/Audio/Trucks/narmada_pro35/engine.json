@@ -1,0 +1,79 @@
+{
+ "version": 1,
+ "truck": "narmada_pro35",
+ "gain_db": 0.0,
+ "source": "rendered (tools/audio/render_engine_banks.py)",
+ "notes": "Rendered, not recorded: replace with field recordings per docs/production/recorded-engine-sound-guide.md",
+ "loops": [
+  {
+   "file": "on_0750.ogg",
+   "rpm": 750.0,
+   "layer": "on"
+  },
+  {
+   "file": "on_0955.ogg",
+   "rpm": 955.2,
+   "layer": "on"
+  },
+  {
+   "file": "off_0955.ogg",
+   "rpm": 955.2,
+   "layer": "off"
+  },
+  {
+   "file": "on_1216.ogg",
+   "rpm": 1216.4,
+   "layer": "on"
+  },
+  {
+   "file": "off_1216.ogg",
+   "rpm": 1216.4,
+   "layer": "off"
+  },
+  {
+   "file": "on_1549.ogg",
+   "rpm": 1549.2,
+   "layer": "on"
+  },
+  {
+   "file": "off_1549.ogg",
+   "rpm": 1549.2,
+   "layer": "off"
+  },
+  {
+   "file": "on_1973.ogg",
+   "rpm": 1973.0,
+   "layer": "on"
+  },
+  {
+   "file": "off_1973.ogg",
+   "rpm": 1973.0,
+   "layer": "off"
+  },
+  {
+   "file": "on_2513.ogg",
+   "rpm": 2512.7,
+   "layer": "on"
+  },
+  {
+   "file": "off_2513.ogg",
+   "rpm": 2512.7,
+   "layer": "off"
+  },
+  {
+   "file": "on_3200.ogg",
+   "rpm": 3200.0,
+   "layer": "on"
+  },
+  {
+   "file": "off_3200.ogg",
+   "rpm": 3200.0,
+   "layer": "off"
+  },
+  {
+   "file": "on_0750.ogg",
+   "rpm": 750.0,
+   "layer": "off"
+  }
+ ]
+}

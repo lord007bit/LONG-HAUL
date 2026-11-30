@@ -12,9 +12,14 @@ var current_screen: Control
 var world_area: Node3D
 var history: Array[StringName] = []
 var current_id: StringName = &""
+## Title score on menus, in-cab radio while driving (Stage 6 E2).
+var music: MusicDirector
 
 
 func _ready() -> void:
+	music = MusicDirector.new()
+	music.announce.connect(func(key: StringName, args: Dictionary) -> void: _on_notify(key, args, StatusBadge.Status.INFO))
+	add_child(music)
 	show_screen(&"main_menu")
 
 
@@ -54,6 +59,12 @@ func show_screen(id: StringName, params: Dictionary = {}, push_history: bool = t
 			show_screen(prev, {}, false)
 			return
 		&"quit":
+			# Stop the music a few audio mixes before quitting so the
+			# AudioServer releases the playback (it never does at shutdown).
+			if music != null and music.is_playing() and music.audible:
+				music.stop()
+				get_tree().create_timer(0.15).timeout.connect(get_tree().quit.bind(0))
+				return
 			get_tree().quit()
 			return
 		&"new_career":
@@ -93,6 +104,8 @@ func show_screen(id: StringName, params: Dictionary = {}, push_history: bool = t
 		current_screen.queue_free()
 	current_screen = s
 	current_id = id
+	if music != null:
+		music.play_score()
 	if s is ScreenBase:
 		(s as ScreenBase).apply_params(params)
 		(s as ScreenBase).navigate.connect(show_screen)
@@ -116,6 +129,11 @@ func _enter_world(area: Node3D) -> void:
 		(area as OpenWorld).notify.connect(func(key: StringName, args: Dictionary) -> void: _on_notify(key, args, StatusBadge.Status.INFO))
 		(area as OpenWorld).screen_requested.connect(func(id: StringName, params: Dictionary) -> void: show_screen(id, params))
 	add_child(world_area)
+	if music != null:
+		if area is OpenWorld:
+			music.start_radio()
+		else:
+			music.stop()
 	if area is VerificationArea:
 		(area as VerificationArea).hud.theme = screen_host.theme
 		(area as VerificationArea).perf.theme = screen_host.theme

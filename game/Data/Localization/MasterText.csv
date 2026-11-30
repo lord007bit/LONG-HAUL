@@ -2346,3 +2346,6 @@ HUD_DOCK_GO_UNLOAD,Unload at {site}: drive into its yard. Reverse into the marke
 HUD_DOCK_REVERSE,{site}: reverse into the yellow bay and stop.,Driving HUD toast on entering the dock yard where cargo is waiting to be loaded or unloaded,,neutral,80,
 HUD_DOCK_DOCKED,Docked square at the bay.,Driving HUD toast: the truck was reversed squarely into the dock bay when it unloaded (docking bonus),,warm,50,
 HUD_YARD_DEPOT_OWN,Your depot: {depot}. Press {key} to manage it.,"Driving HUD toast on entering the yard of the company's own (leased or bought) depot; depot = depot name, key = garage key",,warm,80,
+HUD_RADIO_TUNED,Radio: {station},Toast when the player tunes the in-cab radio ({station} = station name with frequency),,neutral,48,
+HUD_RADIO_OFF,Radio off,Toast when the player switches the in-cab radio off,,neutral,24,
+SET_ACTION_RADIO_NEXT,Radio: next station / off,"Settings > Controls: action that cycles the in-cab radio stations, then off",,neutral,32,

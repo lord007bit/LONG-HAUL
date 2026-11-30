@@ -36,12 +36,54 @@ func test_manifest_path_convention_and_override() -> void:
 	assert_eq(RecordedEngineBank.manifest_path(&"x", {"sound": {"recorded": "res://Snd/x/bank.json"}}), "res://Snd/x/bank.json")
 
 
-func test_trucks_without_recordings_keep_the_synth() -> void:
-	for id: StringName in TruckCatalog.shared().ids():
-		assert_null(RecordedEngineBank.load_for(id, TruckCatalog.shared().truck_data(id)), "%s: no bank shipped yet" % id)
+## Stage 6 E1: every roster truck ships a (rendered) bank through the slot,
+## covering idle to redline in both layers, looped, and TruckAudio plays it
+## with the synth's engine tone muted (guide §5 checks).
+func test_every_roster_truck_loads_its_bank() -> void:
+	var cat: TruckCatalog = TruckCatalog.shared()
+	for id: StringName in cat.ids():
+		var data: Dictionary = cat.truck_data(id)
+		var b: RecordedEngineBank = RecordedEngineBank.load_for(id, data)
+		assert_not_null(b, "%s has a bank" % id)
+		if b == null:
+			continue
+		var idle: float = float(data["engine"]["idle"])
+		var red: float = float(data["engine"]["redline"])
+		var on: Array[float] = []
+		var off: Array[float] = []
+		for l: Dictionary in b.loops:
+			(on if l["layer"] == &"on" else off).append(float(l["rpm"]))
+			var st: AudioStreamOggVorbis = l["stream"] as AudioStreamOggVorbis
+			assert_not_null(st, "%s %s is Ogg Vorbis" % [id, l["file"]])
+			if st != null:
+				assert_true(st.loop, "%s %s imports with loop on (guide 4.3)" % [id, l["file"]])
+		on.sort()
+		off.sort()
+		assert_almost_eq(on[0], idle, idle * 0.05, "%s: an on loop at idle" % id)
+		assert_almost_eq(on[on.size() - 1], red, red * 0.05, "%s: an on loop at redline" % id)
+		assert_almost_eq(off[0], idle, idle * 0.05, "%s: idle is the bottom of the overrun layer" % id)
+		assert_almost_eq(off[off.size() - 1], red, red * 0.05, "%s: overrun up to redline" % id)
+		for i: int in range(1, on.size()):
+			assert_lte(on[i] / on[i - 1], 1.3, "%s: on loops at most 1.3x apart (guide 3.3)" % id)
 	var body: TruckBody = TruckBody.new(TruckSpec.sahyadri_lp1109(0.0))
 	add_child_autofree(body)
 	var a: TruckAudio = TruckAudio.attach(body)
+	assert_not_null(a.bank, "the starter truck plays its bank")
+	assert_eq(a.synth.engine_gain, 0.0, "synth engine tone muted; turbo, hiss, rumble and horn stay")
+	assert_eq(a.loop_players.size(), a.bank.loops.size())
+
+
+## A truck without a bank (or with a broken one) keeps the procedural engine.
+func test_a_truck_without_a_bank_keeps_the_synth() -> void:
+	assert_null(RecordedEngineBank.load_for(&"no_bank_truck", {}), "no manifest, no bank")
+	var spec: TruckSpec = TruckSpec.sahyadri_lp1109(0.0)
+	var body: TruckBody = TruckBody.new(spec)
+	add_child_autofree(body)
+	var a: TruckAudio = TruckAudio.new()
+	a.truck = body
+	a.synth = EngineSynth.for_truck(TruckCatalog.shared().truck_data(spec.id), TruckAudio.MIX_RATE)
+	a.bank = RecordedEngineBank.load_for(&"no_bank_truck", {})
+	body.add_child(a)
 	assert_null(a.bank, "no bank")
 	assert_eq(a.synth.engine_gain, 1.0, "procedural engine plays")
 

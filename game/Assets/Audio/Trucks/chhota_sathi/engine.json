@@ -1,0 +1,89 @@
+{
+ "version": 1,
+ "truck": "chhota_sathi",
+ "gain_db": 0.0,
+ "source": "rendered (tools/audio/render_engine_banks.py)",
+ "notes": "Rendered, not recorded: replace with field recordings per docs/production/recorded-engine-sound-guide.md",
+ "loops": [
+  {
+   "file": "on_0800.ogg",
+   "rpm": 800.0,
+   "layer": "on"
+  },
+  {
+   "file": "on_1007.ogg",
+   "rpm": 1006.8,
+   "layer": "on"
+  },
+  {
+   "file": "off_1007.ogg",
+   "rpm": 1006.8,
+   "layer": "off"
+  },
+  {
+   "file": "on_1267.ogg",
+   "rpm": 1267.1,
+   "layer": "on"
+  },
+  {
+   "file": "off_1267.ogg",
+   "rpm": 1267.1,
+   "layer": "off"
+  },
+  {
+   "file": "on_1595.ogg",
+   "rpm": 1594.6,
+   "layer": "on"
+  },
+  {
+   "file": "off_1595.ogg",
+   "rpm": 1594.6,
+   "layer": "off"
+  },
+  {
+   "file": "on_2007.ogg",
+   "rpm": 2006.8,
+   "layer": "on"
+  },
+  {
+   "file": "off_2007.ogg",
+   "rpm": 2006.8,
+   "layer": "off"
+  },
+  {
+   "file": "on_2526.ogg",
+   "rpm": 2525.5,
+   "layer": "on"
+  },
+  {
+   "file": "off_2526.ogg",
+   "rpm": 2525.5,
+   "layer": "off"
+  },
+  {
+   "file": "on_3178.ogg",
+   "rpm": 3178.4,
+   "layer": "on"
+  },
+  {
+   "file": "off_3178.ogg",
+   "rpm": 3178.4,
+   "layer": "off"
+  },
+  {
+   "file": "on_4000.ogg",
+   "rpm": 4000.0,
+   "layer": "on"
+  },
+  {
+   "file": "off_4000.ogg",
+   "rpm": 4000.0,
+   "layer": "off"
+  },
+  {
+   "file": "on_0800.ogg",
+   "rpm": 800.0,
+   "layer": "off"
+  }
+ ]
+}

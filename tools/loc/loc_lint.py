@@ -128,6 +128,11 @@ def used_keys() -> dict[str, list[str]]:
         for n, line in enumerate(p.read_text(encoding="utf-8").splitlines(), 1):
             for m in BIZ_KEY_RE.finditer(line):
                 used.setdefault(m.group(1), []).append(f"{p.relative_to(ROOT)}:{n}")
+    # Audio data (radio stations, music tracks) stores world-text keys.
+    for p in sorted((GAME / "Data" / "Audio").glob("*.json")):
+        for n, line in enumerate(p.read_text(encoding="utf-8").splitlines(), 1):
+            for m in DATA_KEY_RE.finditer(line):
+                used.setdefault(m.group(1), []).append(f"{p.relative_to(ROOT)}:{n}")
     for prefix, suffixes in DYNAMIC.items():
         for s in suffixes:
             used.setdefault(prefix + s, []).append(f"<dynamic {prefix}*>")

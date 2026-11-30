@@ -32,6 +32,9 @@ var fuel_l: float = -1.0
 ## deliveries and the autopilot; new trucks start at the Dharashiv yard).
 var location: StringName = &"dharashiv"
 static var _tank_cache: Dictionary = {}
+## Last tank answer for this truck: [model, body, upgrades copy, litres]. The
+## fleet table asks every row each refresh; this skips building the key.
+var _tank_last: Array = []
 var _dep_carry: int = 0
 var _dep_pending: int = 0
 
@@ -49,12 +52,14 @@ func market_value(cat: TruckCatalog, year: int) -> int:
 ## Memoised per model + body + upgrades (building a spec is costly and
 ## the fleet step asks for every truck each hour). Main thread only.
 func tank_l(cat: TruckCatalog) -> float:
+	if _tank_last.size() == 4 and _tank_last[0] == model and _tank_last[1] == body_id and _tank_last[2] == upgrades:
+		return float(_tank_last[3])
 	var key: String = "%s|%s|%s" % [model, body_id, ",".join(PackedStringArray(upgrades))]
-	if _tank_cache.has(key):
-		return _tank_cache[key]
-	var s: TruckSpec = build_spec(cat)
-	var v: float = s.fuel_tank_l if s != null else 0.0
-	_tank_cache[key] = v
+	if not _tank_cache.has(key):
+		var s: TruckSpec = build_spec(cat)
+		_tank_cache[key] = s.fuel_tank_l if s != null else 0.0
+	var v: float = _tank_cache[key]
+	_tank_last = [model, body_id, upgrades.duplicate(), v]
 	return v
 
 
