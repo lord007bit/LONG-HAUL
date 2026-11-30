@@ -229,6 +229,14 @@
    "difficulty": 1.0
   },
   {
+   "id": "company",
+   "name_key": "CON_TAG_COMPANY",
+   "tier": 1,
+   "gate": "",
+   "difficulty": 1.0,
+   "pay_mul": 1.06
+  },
+  {
    "id": "pharma",
    "name_key": "CON_TAG_PHARMA",
    "tier": 3,
@@ -273,6 +281,11 @@
  "round_inr": 50,
  "toll_reimbursed_chance": 0.3,
  "min_deadline_h": 4,
+ "rest": {
+  "drive_factor": 1.2,
+  "every_drive_h": 8.0,
+  "allowance_h": 8.0
+ },
  "max_drops_base": 1,
  "max_active_base": 1,
  "extensions_base": 0,

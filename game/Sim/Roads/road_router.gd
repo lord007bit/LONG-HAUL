@@ -6,9 +6,17 @@ extends RefCounted
 ## U-turns except at dead ends. Costs: economic distance (real km) or truck
 ## driving time at class speed limits. Deterministic (ties break on ids).
 
-enum Metric { DISTANCE, TIME }
+enum Metric { DISTANCE, TIME, COST }
+
+## Cheapest-route metric (Stage 5 "cheapest" planner mode): running cost in
+## paise of a nominal loaded 2-axle truck = diesel per km + the FASTag tolls
+## of the plazas on the segment + the driver's time. Tolls per segment come
+## from `toll_by_segment` (seg id -> paise), filled by ContractRoutes.
+const COST_DIESEL_PAISE_PER_KM: float = 2400.0
+const COST_TIME_PAISE_PER_H: float = 25000.0
 
 var net: RoadNetwork
+var toll_by_segment: Dictionary = {}
 
 
 func _init(network: RoadNetwork) -> void:
@@ -34,7 +42,7 @@ func find(from_node: int, to_node: int, metric: Metric = Metric.TIME) -> RoadRou
 	var heap: _Heap = _Heap.new()
 	for sid: int in net.nodes[from_node].segments:
 		var st: int = _state_leaving(sid, from_node)
-		var c: float = _cost(net.segments[sid], metric)
+		var c: float = _metric_cost(net.segments[sid], metric)
 		if c < dist[st]:
 			dist[st] = c
 			prev[st] = -1
@@ -59,7 +67,7 @@ func find(from_node: int, to_node: int, metric: Metric = Metric.TIME) -> RoadRou
 			if node.no_turn and net.segments[nsid].proto != net.segments[seg_id].proto:
 				continue
 			var nst: int = _state_leaving(nsid, at)
-			var nd: float = d + _cost(net.segments[nsid], metric)
+			var nd: float = d + _metric_cost(net.segments[nsid], metric)
 			if nd < dist[nst] - 1e-9:
 				dist[nst] = nd
 				prev[nst] = st2
@@ -111,6 +119,12 @@ static func _hours(s: RoadSegment) -> float:
 
 static func _cost(s: RoadSegment, metric: Metric) -> float:
 	return s.real_km if metric == Metric.DISTANCE else _hours(s)
+
+
+func _metric_cost(s: RoadSegment, metric: Metric) -> float:
+	if metric != Metric.COST:
+		return _cost(s, metric)
+	return s.real_km * COST_DIESEL_PAISE_PER_KM + float(toll_by_segment.get(s.id, 0)) + _hours(s) * COST_TIME_PAISE_PER_H
 
 
 func _pois_along(route: RoadRoute) -> Array[RoadPoi]:

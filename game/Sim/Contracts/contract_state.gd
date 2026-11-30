@@ -14,6 +14,12 @@ var history: Array[Contract] = []
 
 const MIN_FIT: int = 2
 const FIT_TRIES: int = 24
+## When none of this town's own shippers can load anything the active truck
+## may take (e.g. Morbi ships only fragile tiles, a tier-2 load), the board
+## lists one load picked up at the nearest shipper town within this range.
+const NEARBY_PICKUP_KM: int = 300
+const NEARBY_TRIES: int = 12
+static var _nearby_sources: Dictionary = {}
 
 
 func offers(place: StringName) -> Array[Contract]:
@@ -78,10 +84,11 @@ func refresh_board(world: SimWorld, place: StringName) -> int:
 	var made: int = 0
 	var target: int = ContractGenerator.board_size(world.profile)
 	var sources: Array[StringName] = ContractGenerator.source_industries(world, place)
-	if not sources.is_empty() and (int(b["day"]) != world.clock.day() or kept.size() < target / 2):
+	var company: int = DepotRules.company_contract_slots(world, place)
+	if (not sources.is_empty() or company > 0) and (int(b["day"]) != world.clock.day() or _public_count(kept) < target / 2):
 		var rng: SimRng = world.rng.stream(&"contracts")
 		var tries: int = 0
-		while kept.size() < target and tries < target * 4:
+		while not sources.is_empty() and _public_count(kept) < target and tries < target * 4:
 			tries += 1
 			# Local industries are twice as likely as phone-board ones.
 			var local: int = CareerData.shared().industries_at(place).size()
@@ -93,8 +100,11 @@ func refresh_board(world: SimWorld, place: StringName) -> int:
 			c2.id = world.ids.allocate(&"contract")
 			kept.append(c2)
 			made += 1
-		made += _recurring_slots(world, kept, sources, rng)
-		made += _guarantee_fit(world, kept, sources, rng)
+		if not sources.is_empty():
+			made += _recurring_slots(world, kept, sources, rng)
+			made += _guarantee_fit(world, kept, sources, rng)
+		if company > 0:
+			made += _company_contracts(world, kept, place, company, rng)
 		b["day"] = world.clock.day()
 	b["offers"] = kept
 	boards[place] = b
@@ -149,7 +159,74 @@ func _guarantee_fit(world: SimWorld, kept: Array, sources: Array[StringName], rn
 		kept.append(c2)
 		fit += 1
 		made += 1
+	if fit == 0 and not sources.is_empty():
+		var place: StringName = StringName(CareerData.shared().industry(sources[0])["place"])
+		for src: StringName in nearby_sources(place):
+			var c3: Contract = null
+			for _i: int in NEARBY_TRIES:
+				c3 = ContractGenerator.generate(world, src, rng, true)
+				if c3 != null and ContractRules.eligibility(world, c3, t).is_empty():
+					break
+				c3 = null
+			if c3 != null:
+				c3.id = world.ids.allocate(&"contract")
+				kept.append(c3)
+				made += 1
+				break
 	return made
+
+
+static func _public_count(offers: Array) -> int:
+	var n: int = 0
+	for c: Variant in offers:
+		if not (c as Contract).has_tag(&"company"):
+			n += 1
+	return n
+
+
+## Tops the depot's company contracts up to `slots`: loads from shippers
+## its dispatch office reaches, tagged "company" (pay premium). Bounded.
+func _company_contracts(world: SimWorld, kept: Array, place: StringName, slots: int, rng: SimRng) -> int:
+	var have: int = kept.size() - _public_count(kept)
+	var srcs: Array[StringName] = DepotRules.company_sources(world, place)
+	if srcs.is_empty():
+		return 0
+	var made: int = 0
+	var tries: int = 0
+	while have < slots and tries < slots * 3:
+		tries += 1
+		var c2: Contract = ContractGenerator.generate(world, srcs[rng.pick_index(srcs.size())], rng, false, true)
+		if c2 == null:
+			continue
+		c2.id = world.ids.allocate(&"contract")
+		kept.append(c2)
+		have += 1
+		made += 1
+	return made
+
+
+## Shipper industries in other towns within `max_km` (default
+## NEARBY_PICKUP_KM) of `place`, nearest town first (ties by id). Pure
+## road-graph data, cached.
+static func nearby_sources(place: StringName, max_km: int = NEARBY_PICKUP_KM) -> Array[StringName]:
+	var key: String = "%s|%d" % [place, max_km]
+	if _nearby_sources.has(key):
+		return _nearby_sources[key]
+	var cd: CareerData = CareerData.shared()
+	var found: Array = []
+	for id: StringName in cd.industry_ids():
+		var p: StringName = StringName(cd.industry(id).get("place", ""))
+		if p == place or p == &"" or (cd.industry(id).get("outputs", []) as Array).is_empty():
+			continue
+		var km: int = ContractRoutes.econ_km(place, p)
+		if km > 0 and km <= max_km:
+			found.append([km, String(id)])
+	found.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0] if a[0] != b[0] else a[1] < b[1])
+	var out: Array[StringName] = []
+	for f: Array in found:
+		out.append(StringName(f[1]))
+	_nearby_sources[key] = out
+	return out
 
 
 ## Hourly: drop expired offers and fail contracts past the rejection window.

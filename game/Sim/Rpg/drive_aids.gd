@@ -133,10 +133,13 @@ static func eco_band(idle_rpm: float, redline_rpm: float) -> Vector2:
 	return Vector2(idle_rpm + span * 0.32, idle_rpm + span * 0.58)
 
 
-## Route-planner modes offered (Route Planning adds the shortest route to
-## the default fastest one; contract detail lists each).
+## Route-planner modes offered (Route Planning 1 adds the shortest route to
+## the default fastest one, rank 2 the cheapest; contract detail lists each).
 static func planner_modes(p: RpgProfile) -> Array[StringName]:
-	if RpgRules.has_flag(p, "aid_planner_modes"):
+	var v: float = RpgRules.effect(p, "aid_planner_modes")
+	if v >= 2.0:
+		return [&"fastest", &"shortest", &"cheapest"]
+	if v > 0.0:
 		return [&"fastest", &"shortest"]
 	return [&"fastest"]
 

@@ -11,6 +11,10 @@ extends RefCounted
 
 var id: StringName = &""
 var truck_id: StringName = &""
+## Stage 5: business loans share this schedule. "truck" (default), or
+## "working_capital" / "depot" (depot_id = the mortgaged depot).
+var kind: StringName = &"truck"
+var depot_id: StringName = &""
 var principal_paise: int = 0
 var outstanding_paise: int = 0
 var apr_bp: int = 0
@@ -54,6 +58,22 @@ func days_per_bill() -> int:
 
 
 func serialize() -> Dictionary:
+	var out: Dictionary = _base()
+	if kind != &"truck":
+		out["kind"] = String(kind)
+		out["depot"] = String(depot_id)
+	return out
+
+
+func dims() -> Dictionary:
+	if truck_id != &"":
+		return {"truck": truck_id}
+	if depot_id != &"":
+		return {"depot": depot_id}
+	return {}
+
+
+func _base() -> Dictionary:
 	return {"id": String(id), "truck": String(truck_id), "principal": principal_paise, "outstanding": outstanding_paise,
 		"apr_bp": apr_bp, "tenure": tenure_months, "emi": emi_paise, "start_day": start_day, "missed": missed,
 		"arrears": arrears_paise, "paid": paid_paise, "interest_paid": interest_paid_paise,
@@ -79,4 +99,6 @@ static func deserialize(d: Dictionary) -> TruckLoan:
 	l.accrued_instalment_paise = int(d.get("acc_inst", 0))
 	l._interest_carry = int(d.get("int_carry", 0))
 	l._instalment_carry = int(d.get("inst_carry", 0))
+	l.kind = StringName(d.get("kind", "truck"))
+	l.depot_id = StringName(d.get("depot", ""))
 	return l

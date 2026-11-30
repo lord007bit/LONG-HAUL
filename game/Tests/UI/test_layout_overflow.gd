@@ -103,6 +103,20 @@ func test_dialogue_fits() -> void:
 	await _check(func() -> Control: return DialogueScreen.create(), "Dialogue")
 
 
+func test_business_fits() -> void:
+	await _check(func() -> Control: return BusinessScreen.create(), "Business")
+
+
+func test_business_company_tabs_fit() -> void:
+	# A registered company with trucks, trips and drivers on every tab.
+	SimHost.replace_world(FleetFixture.busy_company(8))
+	for id: StringName in [&"fleet", &"drivers", &"dispatch", &"depots", &"finance"]:
+		await _check(func() -> Control:
+			var b: BusinessScreen = BusinessScreen.create()
+			b.tab = id
+			return b, "Business_" + String(id))
+
+
 func test_gallery_fits() -> void:
 	await _check(func() -> Control: return ComponentGallery.create(), "ComponentGallery")
 

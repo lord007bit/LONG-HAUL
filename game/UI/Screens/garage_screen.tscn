@@ -53,9 +53,10 @@ theme_override_constants/separation = 12
 size_flags_horizontal = 3
 size_flags_vertical = 3
 
-[node name="Head" type="HBoxContainer" parent="BodyScroll/Root"]
+[node name="Head" type="HFlowContainer" parent="BodyScroll/Root"]
 layout_mode = 2
-theme_override_constants/separation = 8
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
 
 [node name="Title" parent="BodyScroll/Root/Head" instance=ExtResource("2")]
 layout_mode = 2
@@ -76,6 +77,11 @@ key = &"GAR_ACTION_DEALER"
 layout_mode = 2
 theme_type_variation = &"ButtonSecondary"
 key = &"GAR_ACTION_WORKSHOP"
+
+[node name="Company" parent="BodyScroll/Root/Head" instance=ExtResource("3")]
+layout_mode = 2
+theme_type_variation = &"ButtonSecondary"
+key = &"GAR_ACTION_COMPANY"
 
 [node name="Drive" parent="BodyScroll/Root/Head" instance=ExtResource("3")]
 layout_mode = 2
@@ -282,6 +288,7 @@ theme_type_variation = &"LabelCaption"
 
 [connection signal="pressed" from="BodyScroll/Root/Head/Dealer" to="." method="_on_dealer_pressed"]
 [connection signal="pressed" from="BodyScroll/Root/Head/Workshop" to="." method="_on_workshop_pressed"]
+[connection signal="pressed" from="BodyScroll/Root/Head/Company" to="." method="_on_company_pressed"]
 [connection signal="pressed" from="BodyScroll/Root/Head/Drive" to="." method="_on_drive_pressed"]
 [connection signal="pressed" from="BodyScroll/Root/Head/Back" to="." method="_on_back_pressed"]
 [connection signal="row_selected" from="BodyScroll/Root/UpgradeCard/VBox/UpgradeBody/UpgradeTable" to="." method="_on_upgrade_selected"]

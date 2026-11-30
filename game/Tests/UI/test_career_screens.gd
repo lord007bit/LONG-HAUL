@@ -182,7 +182,9 @@ func test_skill_tree_detail_and_learn() -> void:
 	assert_eq((s.canvas.nodes[avail] as SkillNode).rank, 1, "canvas node shows the rank")
 
 
-func test_skill_detail_marks_later_stage_effects() -> void:
+## Stage 5 made every Entrepreneur effect live (RpgRules.LATER_STAGE_EFFECTS
+## is empty), so the detail panel must no longer flag fleet_empty_km_mul.
+func test_skill_detail_has_no_later_stage_effects_any_more() -> void:
 	var s: SkillTreeScreen = SkillTreeScreen.create()
 	_host(s)
 	await wait_process_frames(2)
@@ -193,7 +195,9 @@ func test_skill_detail_marks_later_stage_effects() -> void:
 		var b: StatusBadge = c as StatusBadge
 		if b != null and b.text_key == &"RPG_EFFECT_LATER_STAGE":
 			found = true
-	assert_true(found, "fleet_empty_km_mul is marked as a later-stage effect")
+	assert_true(RpgRules.LATER_STAGE_EFFECTS.is_empty(), "all effects live in Stage 5")
+	assert_false(found, "fleet_empty_km_mul is live: no later-stage badge")
+	assert_gt(s.effect_list.get_child_count(), 0, "its effect lines are still listed")
 	assert_true(s.learn_button.disabled, "tier-gated node cannot be learned at level 1")
 
 

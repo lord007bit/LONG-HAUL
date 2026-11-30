@@ -1431,20 +1431,20 @@
   "max": 1.2
  },
  "rate_paise_per_tkm": {
-  "bulk": 320,
-  "secured_rigid": 390,
-  "fragile": 460,
-  "liquid": 400,
-  "reefer": 560,
-  "odc": 900
+  "bulk": 218,
+  "secured_rigid": 265,
+  "fragile": 313,
+  "liquid": 272,
+  "reefer": 381,
+  "odc": 612
  },
  "cargo_rate_paise_per_tkm": {
-  "soybean": 420,
-  "tur": 420,
-  "onions": 400,
-  "grain_bags": 380,
-  "cotton_bales": 410,
-  "sugarcane": 300
+  "soybean": 286,
+  "tur": 286,
+  "onions": 272,
+  "grain_bags": 258,
+  "cotton_bales": 279,
+  "sugarcane": 204
  },
  "haul_discount": {
   "from_km": 300,
@@ -1455,7 +1455,7 @@
   {
    "id": "lcv_s",
    "max_gvw_kg": 3500,
-   "floor_paise_per_km": 3000,
+   "floor_paise_per_km": 2040,
    "kmpl": [
     16.0,
     20.0
@@ -1464,7 +1464,7 @@
   {
    "id": "lcv",
    "max_gvw_kg": 7500,
-   "floor_paise_per_km": 3800,
+   "floor_paise_per_km": 2584,
    "kmpl": [
     9.0,
     11.5
@@ -1473,7 +1473,7 @@
   {
    "id": "icv",
    "max_gvw_kg": 16000,
-   "floor_paise_per_km": 4800,
+   "floor_paise_per_km": 3264,
    "kmpl": [
     5.0,
     6.5
@@ -1482,7 +1482,7 @@
   {
    "id": "mcv",
    "max_gvw_kg": 25000,
-   "floor_paise_per_km": 6200,
+   "floor_paise_per_km": 4216,
    "kmpl": [
     4.4,
     5.6
@@ -1491,7 +1491,7 @@
   {
    "id": "hcv",
    "max_gvw_kg": 31000,
-   "floor_paise_per_km": 7500,
+   "floor_paise_per_km": 5100,
    "kmpl": [
     3.6,
     4.6
@@ -1500,7 +1500,7 @@
   {
    "id": "mav",
    "max_gvw_kg": 99000,
-   "floor_paise_per_km": 9500,
+   "floor_paise_per_km": 6460,
    "kmpl": [
     3.0,
     4.0
@@ -1509,7 +1509,7 @@
   {
    "id": "tractor",
    "max_gvw_kg": 0,
-   "floor_paise_per_km": 10500,
+   "floor_paise_per_km": 7140,
    "kmpl": [
     2.6,
     3.6

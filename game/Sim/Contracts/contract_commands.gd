@@ -87,6 +87,8 @@ class AcceptContract extends SimCommand:
 		var t: FleetTruck = world.fleet.truck(tid)
 		if t == null:
 			return SimResult.failure(&"ERR_FLEET_UNKNOWN_TRUCK", {"truck": String(tid)})
+		if world.business.trip_for_truck(tid) != null:
+			return SimResult.failure(&"ERR_BIZ_TRUCK_BUSY")
 		if world.contracts.active.size() >= ContractRules.max_active(world.profile):
 			return SimResult.failure(&"ERR_CON_TOO_MANY", {"count": ContractRules.max_active(world.profile)})
 		for other: Contract in world.contracts.active_list():

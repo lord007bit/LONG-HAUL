@@ -10,7 +10,9 @@ extends RefCounted
 ## v4 (Stage 4): RPG profile, economy stockpiles, contracts, story and the
 ## per-truck fuel level. v3 saves load as a fresh Khalasi profile with
 ## half-full stockpiles, the story started and every tank full.
-const SAVE_VERSION: int = 4
+## v5 (Stage 5): the company (drivers, fleet trips, depots, tax periods) and
+## the business accounts. v4 saves load as an unregistered stage-1 company.
+const SAVE_VERSION: int = 5
 ## Guard against runaway event cascades in post-processing.
 const MAX_FOLLOW_UPS: int = 200
 ## Upper bound of game days processed by one tick() call (long sleeps).
@@ -30,6 +32,8 @@ var profile: RpgProfile = RpgProfile.new()
 var economy: EconomyState = EconomyState.new()
 var contracts: ContractState = ContractState.new()
 var story: StoryState = StoryState.new()
+## Stage 5: the company (drivers, AI fleet trips, depots).
+var business: BusinessState = BusinessState.new()
 var ids: Ids = Ids.new()
 var career_name_key: StringName = &""
 var event_log: Array[SimEvent] = []
@@ -55,6 +59,7 @@ func _init(seed_value: int = 0, start_seconds: int = 0) -> void:
 func execute(cmd: SimCommand) -> SimResult:
 	var result: SimResult = cmd.apply(self)
 	if result.ok:
+		business.quantize()
 		result.events.append_array(_follow_ups(result.events))
 		for e: SimEvent in result.events:
 			_log(e)
@@ -74,12 +79,14 @@ func tick(seconds: int) -> Array[SimEvent]:
 		traffic.step_hour(rng.stream(&"traffic_macro"))
 	if hours_after != hours_before:
 		produced.append_array(contracts.hourly(self))
+		produced.append_array(FleetSim.hourly(self))
 	if clock.day() != day_before:
 		var first: int = maxi(day_before + 1, clock.day() - MAX_DAYS_PER_TICK + 1)
 		for d: int in range(first, clock.day() + 1):
 			produced.append_array(fleet.daily(self, TruckCatalog.shared(), d))
 			economy.daily(self, d)
 			RpgRules.daily(self)
+			produced.append_array(BusinessRules.daily(self, d))
 		produced.append(SimEvent.new(&"day_changed", clock.game_seconds, {"day": clock.day()}))
 	produced.append_array(_follow_ups(produced))
 	for e: SimEvent in produced:
@@ -129,6 +136,7 @@ func serialize() -> Dictionary:
 		"economy": economy.serialize(),
 		"contracts": contracts.serialize(),
 		"story": story.serialize(),
+		"business": business.serialize(),
 	})
 
 
@@ -148,9 +156,12 @@ static func deserialize(data: Dictionary) -> SimWorld:
 		w.economy = EconomyState.deserialize(data["economy"])
 	w.contracts = ContractState.deserialize(data.get("contracts", {}))
 	w.story = StoryState.deserialize(data.get("story", {}))
+	w.business = BusinessState.deserialize(data.get("business", {}))
 	var from_version: int = int(data.get("version", 1))
 	if not data.has("economy"):
 		from_version = mini(from_version, int(data.get("migrated_from", 3)))
+	if not data.has("business"):
+		from_version = mini(from_version, 4)
 	migrate(w, from_version)
 	return w
 
@@ -172,9 +183,15 @@ static func migrate(w: SimWorld, from_version: int) -> void:
 		w.economy.last_day = w.clock.day()
 		if not w.fleet.trucks.is_empty():
 			w.story.start(w)
+	# v4 -> v5: an unregistered stage-1 company; the tax period starts today.
+	if from_version < 5:
+		w.business = BusinessState.new()
+		w.business.tax_period_start = w.clock.day() * SimClock.SECONDS_PER_DAY
 
 
 ## Canonical hash of all authoritative state (sorted keys, so dictionary
 ## insertion order cannot change it).
+## Hash of the canonical save form (integral floats as ints, as a save
+## reload produces), so a reloaded world hashes like the live one.
 func state_hash() -> String:
-	return JSON.stringify(serialize(), "", true).sha256_text()
+	return JSON.stringify(SaveCodec.canonical(serialize()), "", true).sha256_text()

@@ -7,11 +7,11 @@ extends RefCounted
 ## The stage whose systems are live. Skill nodes whose effect is consumed by a
 ## later stage ("stage": 5 in skills.json) are shown but cannot be learned yet,
 ## so no skill point is ever spent on a node without an observable effect.
-const LIVE_STAGE: int = 4
+const LIVE_STAGE: int = 5
 ## Effects of live (Stage 4) nodes that act on systems built in a later
 ## stage (fleet drivers, depots). Shown in tooltips as "from Stage N"; the
 ## node's other effects work now. Nodes whose stage > LIVE_STAGE are locked.
-const LATER_STAGE_EFFECTS: Dictionary = {"fleet_empty_km_mul": 5, "depot_workshop_tier_add": 5}
+const LATER_STAGE_EFFECTS: Dictionary = {}
 
 enum NodeState { LOCKED, AVAILABLE, OWNED, MAXED }
 

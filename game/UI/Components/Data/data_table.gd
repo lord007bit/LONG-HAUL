@@ -219,6 +219,15 @@ func _refresh_visible(force: bool = false) -> void:
 		row_ctrl.modulate = Color(1.15, 1.15, 1.15) if src == selected_source_index else Color.WHITE
 
 
+## Highlights the row at `source_index` without emitting row_selected (a
+## screen restoring its selection after set_rows).
+func mark_selected(source_index: int) -> void:
+	if source_index < 0 or source_index >= _rows.size():
+		return
+	selected_source_index = source_index
+	_refresh_visible(true)
+
+
 func select_view_index(vi: int) -> void:
 	if vi < 0 or vi >= _view.size():
 		return

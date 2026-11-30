@@ -14,8 +14,8 @@ const COMPONENTS: Array[StringName] = [&"engine", &"cooling", &"clutch", &"gearb
 
 ## Base wear per 1000 km under nominal use (fraction of condition).
 const BASE_WEAR_PER_1000KM: Dictionary = {
-	&"engine": 0.0040, &"cooling": 0.0035, &"clutch": 0.0030, &"gearbox": 0.0025, &"brakes": 0.0120,
-	&"tyres": 0.0110, &"suspension": 0.0045, &"chassis": 0.0012, &"electrical": 0.0030, &"body": 0.0010,
+	&"engine": 0.0064, &"cooling": 0.0056, &"clutch": 0.0050, &"gearbox": 0.0040, &"brakes": 0.0190,
+	&"tyres": 0.0175, &"suspension": 0.0072, &"chassis": 0.0019, &"electrical": 0.0048, &"body": 0.0016,
 }
 ## Base failure probability per km at condition 1, no overdue, no stress.
 const BASE_HAZARD_PER_KM: Dictionary = {
@@ -59,6 +59,8 @@ var wear_mul: Dictionary = {}                # upgrade multipliers per component
 var coolant_c: float = COOLANT_NOMINAL_C
 var cooling_mul: float = 1.0
 var odometer_km: float = 0.0
+const Q_COND: float = 1e-9
+const Q_KM: float = 1e-6
 
 
 func _init(initial: float = 1.0) -> void:
@@ -108,6 +110,7 @@ func apply(input: WearInput, rng: SimRng, service_km: Dictionary = {}) -> Array[
 	for c: StringName in COMPONENTS:
 		condition[c] = clampf(get_c(c) - float(wear[c]) * float(wear_mul.get(c, 1.0)), 0.0, 1.0)
 		km_since_service[c] = float(km_since_service[c]) + input.km
+	quantize()
 	var out: Array[StringName] = []
 	if rng == null or input.km <= 0.0:
 		return out
@@ -196,10 +199,20 @@ func spring_rate_factor() -> float:
 ## Restores a component (repair or replace). `quality` caps the result.
 func restore(c: StringName, amount: float, quality: float, at_km: float, kind: String) -> void:
 	var before: float = get_c(c)
-	condition[c] = clampf(maxf(before, lerpf(before, 1.0, amount) * quality), 0.0, 1.0)
+	condition[c] = snappedf(clampf(maxf(before, lerpf(before, 1.0, amount) * quality), 0.0, 1.0), Q_COND)
 	km_since_service[c] = 0.0
 	failures.erase(c)
 	history.append({"km": at_km, "event": kind, "component": String(c), "before": before, "after": get_c(c)})
+
+
+## Snaps wear state to fixed grids so that values survive the JSON save
+## round trip exactly (the parser can be one ulp off; a snapped value
+## re-snaps to itself), keeping a reloaded career bit-identical.
+func quantize() -> void:
+	for c: StringName in COMPONENTS:
+		condition[c] = snappedf(get_c(c), Q_COND)
+		km_since_service[c] = snappedf(float(km_since_service[c]), Q_KM)
+	odometer_km = snappedf(odometer_km, Q_KM)
 
 
 func serialize() -> Dictionary:
@@ -233,4 +246,5 @@ static func deserialize(d: Dictionary) -> VehicleCondition:
 	v.coolant_c = float(d.get("coolant_c", COOLANT_NOMINAL_C))
 	v.odometer_km = float(d.get("odometer_km", 0.0))
 	v.cooling_mul = float(d.get("cooling_mul", 1.0))
+	v.quantize()
 	return v

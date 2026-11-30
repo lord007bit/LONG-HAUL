@@ -14,6 +14,10 @@ Deterministic: the same script always writes byte-identical files.
 """
 from __future__ import annotations
 
+# Stage 5 income-band correction (Stage 4 balance median 822,506 paise/day
+# was above the 300k-800k Ch1 band centre; target ~650-750k).
+FREIGHT_SCALE = 0.68
+
 import json
 import sys
 from pathlib import Path
@@ -86,7 +90,7 @@ progression = {
     "default_background": "khalasi",
     "xp": {
         "curve": {"base": 1700, "k": 255, "exp": 1.5, "soft_cap": 50},
-        "delivery_base": 20, "delivery_per_km": 2.2,
+        "delivery_base": 15, "delivery_per_km": 1.6,
         "quality_min": 0.5, "quality_max": 1.5,
         "bonus_first_customer": 150,
         "bonus_night": 0.10, "bonus_rain": 0.15, "bonus_ghat": 0.10, "bonus_zero_damage": 0.10, "bonus_early": 0.05,
@@ -195,7 +199,7 @@ NODES = [
      {"unlock_project_cargo": [1]}, 4),
 
     ("logistics", "route_planning", "Route Planning", "Planner modes; exact toll and fuel estimates.", 2, 1, {},
-     {"aid_planner_modes": [1, 1], "aid_exact_estimates": [0, 1]}, 4),
+     {"aid_planner_modes": [1, 2], "aid_exact_estimates": [0, 1]}, 4),
     ("logistics", "cargo_scheduling", "Cargo Scheduling", "Two contracts at once; return-load suggestions.", 2, 1, {},
      {"max_active_add": [1, 1], "aid_return_loads": [0, 1]}, 4),
     ("logistics", "contract_negotiation", "Contract Negotiation", "Counter-offer on rate.", 3, 1, {},
@@ -259,7 +263,7 @@ EFFECT_TEXT = {
     "aid_slosh": "Slosh and load-shift indicator", "unlock_tanker": "Tanker contracts",
     "aid_diff_lock": "Diff-lock advisor", "unlock_mine": "Quarry and mine contracts",
     "aid_route_envelope": "Route envelope planner (avoids hairpin ghats)", "cert_odc": "ODC certification",
-    "unlock_project_cargo": "Project cargo contracts", "aid_planner_modes": "Planner modes: cheapest, no tolls, no ghats",
+    "unlock_project_cargo": "Project cargo contracts", "aid_planner_modes": "Route planner modes (rank 1 shortest, rank 2 cheapest)",
     "aid_exact_estimates": "Exact toll and fuel estimates", "max_active_add": "Concurrent contracts {value}",
     "aid_return_loads": "Return-load suggestions", "negotiation_window_add": "Counter-offer window {value}",
     "max_drops_add": "Extra drops per contract {value}", "unlock_free_order": "Drops in any order",
@@ -421,17 +425,21 @@ economy = {
     "agri_cargo": AGRI,
     "diesel_paise_per_l": {"konkan": 9783, "desh": 9783, "marathwada": 9783, "vidarbha": 9783, "gujarat": 9250, "southern": 9560},
     "fuel_index": {"start": 1.0, "sigma_per_day": 0.004, "reversion": 0.05, "min": 0.85, "max": 1.2},
-    "rate_paise_per_tkm": {"bulk": 320, "secured_rigid": 390, "fragile": 460, "liquid": 400, "reefer": 560, "odc": 900},
-    "cargo_rate_paise_per_tkm": {"soybean": 420, "tur": 420, "onions": 400, "grain_bags": 380, "cotton_bales": 410, "sugarcane": 300},
+    # Stage 5: rates (and the per-km floors below) scaled by FREIGHT_SCALE so
+    # the Ch1 balance median sits inside the income band (Stage 4 report §9.1).
+    "rate_paise_per_tkm": {k: round(v * FREIGHT_SCALE) for k, v in
+                           {"bulk": 320, "secured_rigid": 390, "fragile": 460, "liquid": 400, "reefer": 560, "odc": 900}.items()},
+    "cargo_rate_paise_per_tkm": {k: round(v * FREIGHT_SCALE) for k, v in
+                                 {"soybean": 420, "tur": 420, "onions": 400, "grain_bags": 380, "cotton_bales": 410, "sugarcane": 300}.items()},
     "haul_discount": {"from_km": 300, "to_km": 1000, "max": 0.15},
     "vehicle_classes": [
-        {"id": "lcv_s", "max_gvw_kg": 3500, "floor_paise_per_km": 3000, "kmpl": [16.0, 20.0]},
-        {"id": "lcv", "max_gvw_kg": 7500, "floor_paise_per_km": 3800, "kmpl": [9.0, 11.5]},
-        {"id": "icv", "max_gvw_kg": 16000, "floor_paise_per_km": 4800, "kmpl": [5.0, 6.5]},
-        {"id": "mcv", "max_gvw_kg": 25000, "floor_paise_per_km": 6200, "kmpl": [4.4, 5.6]},
-        {"id": "hcv", "max_gvw_kg": 31000, "floor_paise_per_km": 7500, "kmpl": [3.6, 4.6]},
-        {"id": "mav", "max_gvw_kg": 99000, "floor_paise_per_km": 9500, "kmpl": [3.0, 4.0]},
-        {"id": "tractor", "max_gvw_kg": 0, "floor_paise_per_km": 10500, "kmpl": [2.6, 3.6]},
+        {"id": "lcv_s", "max_gvw_kg": 3500, "floor_paise_per_km": round(3000 * FREIGHT_SCALE), "kmpl": [16.0, 20.0]},
+        {"id": "lcv", "max_gvw_kg": 7500, "floor_paise_per_km": round(3800 * FREIGHT_SCALE), "kmpl": [9.0, 11.5]},
+        {"id": "icv", "max_gvw_kg": 16000, "floor_paise_per_km": round(4800 * FREIGHT_SCALE), "kmpl": [5.0, 6.5]},
+        {"id": "mcv", "max_gvw_kg": 25000, "floor_paise_per_km": round(6200 * FREIGHT_SCALE), "kmpl": [4.4, 5.6]},
+        {"id": "hcv", "max_gvw_kg": 31000, "floor_paise_per_km": round(7500 * FREIGHT_SCALE), "kmpl": [3.6, 4.6]},
+        {"id": "mav", "max_gvw_kg": 99000, "floor_paise_per_km": round(9500 * FREIGHT_SCALE), "kmpl": [3.0, 4.0]},
+        {"id": "tractor", "max_gvw_kg": 0, "floor_paise_per_km": round(10500 * FREIGHT_SCALE), "kmpl": [2.6, 3.6]},
     ],
     "stock_starved_fraction": 0.2, "starved_premium": 1.15,
     "competition": [0.85, 1.1],
@@ -470,6 +478,8 @@ TAGS = [
     ("overload", "Overloaded (broker)", 1, "", {"chance": 0.06, "weight": [1.15, 1.3], "pay_mul": 1.2, "difficulty": 1.0}),
     ("ghat_heavy", "Heavy ghat run", 2, "cert_ghat", {"min_kg": 16000, "difficulty": 1.3, "pay_mul": 1.1}),
     ("story", "Story", 1, "", {"difficulty": 1.0}),
+    # Stage 5: loads your depot's dispatch office brings in (business-economy §8).
+    ("company", "Company contract", 1, "", {"difficulty": 1.0, "pay_mul": 1.06}),
     ("pharma", "Pharma cold chain", 3, "unlock_pharma", {"chance": 0.3, "difficulty": 1.4, "pay_mul": 1.4}),
 ]
 tags = []
@@ -488,6 +498,10 @@ contracts = {
     "gate_wait_h": [2.0, 12.0],
     "urgency": [1.0, 1.6], "risk": [1.0, 1.4], "relationship": [0.9, 1.15],
     "round_inr": 50, "toll_reimbursed_chance": 0.3, "min_deadline_h": 4,
+    # Deadlines allow the driver's rest (Stage 5, carry-over 3): one rest per
+    # `every_drive_h` of expected driving (router hours x drive_factor, as the
+    # router assumes free flow at the limit).
+    "rest": {"drive_factor": 1.2, "every_drive_h": 8.0, "allowance_h": 8.0},
     "max_drops_base": 1, "max_active_base": 1, "extensions_base": 0, "extension_hours_frac": 0.25,
     "scoring": {"early_bonus_max": 0.05, "late_penalty_per_h": 0.10, "late_penalty_cap": 0.5, "reject_after_late_h": 8.0,
                 "damage_threshold": 0.10, "insurance_cover": 0.8, "insurance_premium": 0.003,

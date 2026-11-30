@@ -449,6 +449,12 @@ func _accumulate_wear(state: PhysicsDirectBodyState3D, dt: float, fwd_speed: flo
 		_refresh_condition_effects()
 
 
+## Re-applies the condition's effects after an outside change (roadside fix).
+func refresh_condition() -> void:
+	if powertrain != null and rig != null:
+		_refresh_condition_effects()
+
+
 func _refresh_condition_effects() -> void:
 	powertrain.clutch_capacity_factor = condition.clutch_capacity_factor()
 	rig.grip_factor = condition.tyre_grip_factor()

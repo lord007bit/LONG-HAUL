@@ -40,6 +40,11 @@ var overtaking: bool = false
 var lane_change_cooldown: float = 0.0
 var driver_factor: float = 1.0
 var context: StringName = &"nh_rural"
+## Physical promotion: the company truck this agent stands for (&"" for
+## ordinary traffic). Fleet agents follow `path` ([segment, dir] pairs) and
+## are only added/removed by TrafficSim.sync_fleet, never by mix rules.
+var fleet_truck: StringName = &""
+var path: Array = []
 
 
 ## Real-world vehicle envelope of the class (KitDims), so following gaps,

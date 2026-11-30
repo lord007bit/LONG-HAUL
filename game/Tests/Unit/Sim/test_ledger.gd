@@ -10,7 +10,7 @@ func before_each() -> void:
 
 
 func test_default_accounts() -> void:
-	assert_eq(world.ledger.account_ids().size(), 18, "Stage 4 added insurance")
+	assert_eq(world.ledger.account_ids().size(), 25, "Stage 5 added the business accounts")
 	assert_eq(world.ledger.account_type(&"insurance"), Ledger.AccountType.EXPENSE)
 	assert_eq(world.ledger.account_type(&"fuel"), Ledger.AccountType.EXPENSE)
 	assert_eq(world.ledger.account_name_key(&"cash"), &"FIN_ACCOUNT_CASH")

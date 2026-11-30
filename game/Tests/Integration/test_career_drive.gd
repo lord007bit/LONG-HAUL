@@ -146,3 +146,46 @@ func test_use_report_and_rest() -> void:
 	assert_eq(StringName(t[0][0]), &"HUD_RESTED", "rested")
 	assert_lt(w.profile.fatigue, 60.0, "fatigue recovered")
 	assert_gt(w.clock.game_seconds, t0, "a cab sleep passes time")
+
+
+# --- roadside events (Stage 5, carry-over 5) ------------------------------------
+
+func _fail(comp: StringName) -> void:
+	var ft: FleetTruck = SimHost.world.fleet.active()
+	var mode: StringName = VehicleCondition.failure_mode(comp)
+	ft.condition.failures[comp] = mode
+	body.condition.failures[comp] = mode
+
+
+func test_puncture_prompts_and_spare_wheel_clears_it() -> void:
+	var w: SimWorld = SimHost.world
+	var ft: FleetTruck = w.fleet.active()
+	var prompt: Array = drive.on_failure(&"puncture", "F")
+	assert_eq(StringName(prompt[0][0]), &"HUD_ROADSIDE_PUNCTURE")
+	assert_eq(String(prompt[0][1]["key"]), "F", "names the key to press")
+	assert_eq(StringName(drive.roadside_fix(w, body, 0.0)[0][0]), &"HUD_ROADSIDE_NOTHING", "nothing failed yet")
+	_fail(&"tyres")
+	assert_eq(StringName(drive.roadside_fix(w, body, 10.0)[0][0]), &"HUD_ROADSIDE_STOP_FIRST", "stop first")
+	assert_true(ft.condition.failures.has(&"tyres"))
+	var t0: int = w.clock.game_seconds
+	var t: Array = drive.roadside_fix(w, body, 0.0)
+	assert_eq(StringName(t[0][0]), &"HUD_ROADSIDE_FIXED")
+	assert_false(ft.condition.failures.has(&"tyres"), "spare fitted in the Sim")
+	assert_false(body.condition.failures.has(&"tyres"), "and on the driven body")
+	assert_true(w.clock.game_seconds - t0 >= 15 * 60, "changing a wheel takes time")
+
+
+func test_breakdown_needs_roadside_rescue_or_a_workshop() -> void:
+	var w: SimWorld = SimHost.world
+	var ft: FleetTruck = w.fleet.active()
+	_fail(&"brakes")
+	var prompt: Array = drive.on_failure(VehicleCondition.failure_mode(&"brakes"), "F")
+	assert_eq(StringName(prompt[0][0]), &"HUD_ROADSIDE_BREAKDOWN")
+	assert_eq(prompt[0][1]["part"], FleetViews.component_key(TruckCatalog.shared(), &"brakes"), "names the failed part")
+	assert_eq(StringName(drive.roadside_fix(w, body, 0.0)[0][0]), &"HUD_ROADSIDE_LIMP", "no skill: limp to a workshop")
+	assert_true(ft.condition.failures.has(&"brakes"))
+	w.profile.skills[&"roadside_rescue"] = 1
+	assert_eq(StringName(drive.roadside_fix(w, body, 0.0)[0][0]), &"HUD_ROADSIDE_FIXED")
+	assert_false(ft.condition.failures.has(&"brakes"), "temporary fix clears the failure")
+	assert_lte(ft.condition.get_c(&"brakes"), 0.35, "the part stays worn")
+	assert_lte(body.condition.get_c(&"brakes"), 0.35, "body condition synced")

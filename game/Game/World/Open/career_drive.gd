@@ -150,6 +150,54 @@ func rest(w: SimWorld, network: RoadNetwork, g2: Vector2, speed_mps: float, regi
 	return [[&"HUD_RESTED", {"rest": StringName("RPG_REST_" + String(kind).to_upper()), "value": roundi(float(p.get("after", 0.0)))}]]
 
 
+## Roadside events (Stage 5, carry-over 5): a failure drawn on the road
+## (the body's VehicleCondition) prompts the fix the player can do on the
+## spot. `mode` is VehicleCondition.failure_mode; `key` names the binding.
+func on_failure(mode: StringName, key: String) -> Array:
+	if mode == &"puncture":
+		return [[&"HUD_ROADSIDE_PUNCTURE", {"key": key}]]
+	var comp: StringName = &""
+	for c: StringName in VehicleCondition.COMPONENTS:
+		if VehicleCondition.failure_mode(c) == mode:
+			comp = c
+	return [[&"HUD_ROADSIDE_BREAKDOWN", {"part": FleetViews.component_key(TruckCatalog.shared(), comp), "key": key}]]
+
+
+## The player's roadside fix (stopped): fits the spare after a puncture,
+## else a Roadside Rescue temporary fix of the first failed part; without
+## the skill the truck must limp to a workshop. The body's condition must
+## already be reported (RecordTruckUse); the fixed condition goes back to
+## the body. Time passes (the command's minutes).
+func roadside_fix(w: SimWorld, body: TruckBody, speed_mps: float) -> Array:
+	var ft: FleetTruck = w.fleet.truck(truck_id)
+	if ft == null:
+		return []
+	if ft.condition.failures.is_empty():
+		return [[&"HUD_ROADSIDE_NOTHING", {}]]
+	if speed_mps > STOP_MPS:
+		return [[&"HUD_ROADSIDE_STOP_FIRST", {}]]
+	var r: SimResult
+	var comp: StringName = &"tyres"
+	if ft.condition.failures.has(&"tyres"):
+		r = SimHost.execute_timed(FleetCommands.ChangeSpareWheel.new(truck_id))
+	else:
+		for c: StringName in VehicleCondition.COMPONENTS:
+			if ft.condition.failures.has(c):
+				comp = c
+				break
+		if not RpgRules.has_flag(w.profile, "unlock_roadside_fix"):
+			return [[&"HUD_ROADSIDE_LIMP", {"part": FleetViews.component_key(TruckCatalog.shared(), comp)}]]
+		r = SimHost.execute_timed(FleetCommands.RoadsideFix.new(truck_id, comp))
+	if r == null or not r.ok:
+		return []
+	if body != null:
+		body.condition.failures = ft.condition.failures.duplicate()
+		body.condition.condition = ft.condition.condition.duplicate()
+		body.refresh_condition()
+	var minutes: int = int(r.events[0].payload.get("minutes", 0)) if not r.events.is_empty() else 0
+	return [[&"HUD_ROADSIDE_FIXED", {"part": FleetViews.component_key(TruckCatalog.shared(), comp), "minutes": minutes}]]
+
+
 ## Contract steps at `place` for this truck (pickup, drop, delivery).
 func arrive(w: SimWorld, place: StringName, body: TruckBody, region: StringName) -> Array:
 	var toasts: Array = []

@@ -203,6 +203,10 @@ func _on_workshop_pressed() -> void:
 	go(&"workshop")
 
 
+func _on_company_pressed() -> void:
+	go(&"business")
+
+
 func _on_drive_pressed() -> void:
 	go(&"drive")
 

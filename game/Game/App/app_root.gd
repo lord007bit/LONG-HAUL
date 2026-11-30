@@ -28,6 +28,8 @@ func make_screen(id: StringName) -> Control:
 			return ComponentGallery.create()
 		&"ledger":
 			return LedgerScreen.create()
+		&"business":
+			return BusinessScreen.create()
 		&"garage":
 			return GarageScreen.create()
 		&"dealer":
