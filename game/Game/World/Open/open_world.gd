@@ -87,6 +87,17 @@ func _ready() -> void:
 	_add_ui(perf)
 	# Road network build + relief load take ~1-2 s: off the main thread.
 	_data_task = WorkerThreadPool.add_task(OpenWorld._load_data, false, "world data")
+	SimHost.sim_event.connect(_on_story_event)
+
+
+## Story events while driving become HUD toasts; a waiting conversation or a
+## new message adds the journal key hint (calls are taken when parked).
+func _on_story_event(e: SimEvent) -> void:
+	var list: Array[Array] = StoryViews.toasts(e)
+	for t: Array in list:
+		notify.emit(StringName(t[0]), t[1] as Dictionary)
+	if e.type == &"dialogue_opened" or e.type == &"message_received":
+		notify.emit(&"HUD_JOURNAL_HINT", {"key": OS.get_keycode_string(InputSetup.key_for(&"open_journal"))})
 
 
 func _add_ui(c: Control) -> void:
@@ -103,6 +114,8 @@ static func _load_data() -> void:
 
 func _exit_tree() -> void:
 	record_truck_use()
+	if SimHost.sim_event.is_connected(_on_story_event):
+		SimHost.sim_event.disconnect(_on_story_event)
 	if _data_task >= 0:
 		WorkerThreadPool.wait_for_task_completion(_data_task)
 		_data_task = -1
@@ -579,7 +592,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		_driven_truck = &""
 		screen_requested.emit(&"garage", {})
 	elif _driven_truck != &"" and (event.is_action_pressed(&"open_jobs") or event.is_action_pressed(&"open_skills")
-			or event.is_action_pressed(&"open_profile")):
+			or event.is_action_pressed(&"open_profile") or event.is_action_pressed(&"open_journal")):
 		# Career screens: the truck parks where it stands (its town is the
 		# board shown) and the drive resumes from the yard with "Drive".
 		var target: StringName = &"job_board"
@@ -587,6 +600,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			target = &"skills"
 		elif event.is_action_pressed(&"open_profile"):
 			target = &"profile"
+		elif event.is_action_pressed(&"open_journal"):
+			target = &"dialogue"
 		record_truck_use()
 		_driven_truck = &""
 		# After a breakdown without Roadside Rescue the skill tree opens on it.

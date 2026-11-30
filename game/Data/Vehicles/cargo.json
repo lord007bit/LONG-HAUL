@@ -330,6 +330,44 @@
    "value_inr_per_t": 90000
   },
   {
+   "id": "mangoes",
+   "name_key": "CARGO_MANGOES",
+   "class": "fragile",
+   "density": 420,
+   "block_h": 1.4,
+   "securing_g": 0.4,
+   "fragility_g": 0.4,
+   "value_inr_per_t": 140000
+  },
+  {
+   "id": "murti",
+   "name_key": "CARGO_MURTI",
+   "class": "fragile",
+   "density": 260,
+   "block_h": 1.8,
+   "securing_g": 0.45,
+   "fragility_g": 0.3,
+   "value_inr_per_t": 120000
+  },
+  {
+   "id": "oxygen_cylinders",
+   "name_key": "CARGO_OXYGEN_CYLINDERS",
+   "class": "secured_rigid",
+   "density": 900,
+   "block_h": 1.5,
+   "securing_g": 0.6,
+   "value_inr_per_t": 70000
+  },
+  {
+   "id": "relief_kits",
+   "name_key": "CARGO_RELIEF_KITS",
+   "class": "secured_rigid",
+   "density": 380,
+   "block_h": 1.6,
+   "securing_g": 0.4,
+   "value_inr_per_t": 40000
+  },
+  {
    "id": "transformer",
    "name_key": "CARGO_TRANSFORMER",
    "class": "odc",

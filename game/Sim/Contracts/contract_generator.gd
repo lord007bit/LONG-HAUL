@@ -289,6 +289,8 @@ static func _price_and_deadline(world: SimWorld, c: Contract, rng: SimRng) -> vo
 			premium *= RpgRules.effect(p, "agri_season_pay_mul")
 	if c.has_tag(&"ghat_heavy") or c.ghat:
 		premium *= RpgRules.effect(p, "ghat_pay_mul")
+	# World events: festival rush, flood relief, strike premiums.
+	premium *= world.events.pay_mul(ContractRoutes.region_of(c.origin_place))
 	c.reward = ContractPricing.price(c.econ_km, c.weight_kg, c.cargo, c.cargo_class, c.vclass,
 		{"urgency": urg, "risk": risk, "relationship": relm, "competition": compm, "demand": demand, "premium": premium})
 	var load_h: float = loading_hours(c.cargo, c.cargo_class) * 2.0

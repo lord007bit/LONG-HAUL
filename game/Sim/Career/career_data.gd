@@ -124,8 +124,14 @@ func tag(id: StringName) -> Dictionary:
 	return _tags.get(id, {})
 
 
+## An industry by id; story sites (story.json "story_sites": a dhaba, a relief
+## camp, a mango packhouse) resolve too, as endpoints of scripted loads only.
+## They are not in industry_ids(), so they never produce or buy freight.
 func industry(id: StringName) -> Dictionary:
-	return _industries.get(id, {})
+	var d: Dictionary = _industries.get(id, {})
+	if d.is_empty():
+		d = (story.get("story_sites", {}) as Dictionary).get(String(id), {})
+	return d
 
 
 func industry_ids() -> Array[StringName]:

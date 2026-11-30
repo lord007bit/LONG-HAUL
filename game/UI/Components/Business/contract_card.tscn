@@ -6,7 +6,7 @@
 [ext_resource type="PackedScene" path="res://UI/Components/Data/status_badge.tscn" id="4"]
 [ext_resource type="PackedScene" path="res://UI/Components/Base/loc_button.tscn" id="5"]
 
-[node name="ContractCard" type="PanelContainer" node_paths=PackedStringArray("cargo_label", "reward_label", "route_label", "weight_row", "distance_row", "deadline_row", "reason_badge", "accept_button", "details_button")]
+[node name="ContractCard" type="PanelContainer" node_paths=PackedStringArray("cargo_label", "reward_label", "route_label", "weight_row", "distance_row", "deadline_row", "reason_badge", "quest_badge", "accept_button", "details_button")]
 script = ExtResource("1")
 theme_type_variation = &"PanelCard"
 cargo_label = NodePath("VBox/Head/Cargo")
@@ -16,6 +16,7 @@ weight_row = NodePath("VBox/Weight")
 distance_row = NodePath("VBox/Distance")
 deadline_row = NodePath("VBox/Deadline")
 reason_badge = NodePath("VBox/Reason")
+quest_badge = NodePath("VBox/Quest")
 accept_button = NodePath("VBox/Buttons/Accept")
 details_button = NodePath("VBox/Buttons/Details")
 
@@ -51,6 +52,10 @@ label_key = &"CON_DISTANCE"
 [node name="Deadline" parent="VBox" instance=ExtResource("3")]
 layout_mode = 2
 label_key = &"CON_DEADLINE"
+
+[node name="Quest" parent="VBox" instance=ExtResource("4")]
+visible = false
+layout_mode = 2
 
 [node name="Reason" parent="VBox" instance=ExtResource("4")]
 layout_mode = 2

@@ -2,7 +2,7 @@
 """Add or update English rows in game/Data/Localization/MasterText.csv.
 
 Used by data generators (tools/career/gen_career_data.py) and for screen text
-row files. A row is (key, en, context, tone, max_length[, translator_note]).
+row files. A row is (key, en, context, tone, max_length[, translator_note[, speaker]]).
 Existing keys keep their position; new keys are appended in the given order.
 The CSV round-trips byte-identically (csv module, "\\n" line endings), so the
 diff only shows real changes.
@@ -33,13 +33,14 @@ def upsert(rows: list[tuple], path: Path = CSV_PATH) -> tuple[int, int]:
     for r in rows:
         key, en, ctx, tone, max_len = r[0], r[1], r[2], r[3], r[4]
         note = r[5] if len(r) > 5 else ""
+        speaker = r[6] if len(r) > 6 else None
         if key in seen:
             raise SystemExit(f"duplicate key in input: {key}")
         seen.add(key)
-        new = [key, en, ctx, "", tone, str(max_len), note]
+        new = [key, en, ctx, speaker or "", tone, str(max_len), note]
         if key in index:
             old = table[index[key]]
-            merged = [key, en, ctx, old[3], tone, str(max_len), note or old[6]]
+            merged = [key, en, ctx, old[3] if speaker is None else speaker, tone, str(max_len), note or old[6]]
             if merged != old:
                 table[index[key]] = merged
                 updated += 1

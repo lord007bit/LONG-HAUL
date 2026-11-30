@@ -34,7 +34,7 @@ WORLD_HEADER = ["keys", "en", "hi", "_context_note", "_max_length", "_translator
 KEY_RE = re.compile(r"^[A-Z][A-Z0-9]*(_[A-Z0-9]+)+$")
 DATA_KEY_RE = re.compile(r'"((?:MAP|WORLD|SIGN)_[A-Z0-9]+(?:_[A-Z0-9]+)*)"')
 VEH_KEY_RE = re.compile(r'"((?:VEH|CARGO|COS|SHOP|UPG)_[A-Z0-9]+(?:_[A-Z0-9]+)*)"')
-CAREER_KEY_RE = re.compile(r'"((?:RPG|ACH|CON|QST|DLG|CARGO|IND|ECO|STY)_[A-Z0-9]+(?:_[A-Z0-9]+)*)"')
+CAREER_KEY_RE = re.compile(r'"((?:RPG|ACH|CON|QST|DLG|CARGO|IND|ECO|STY|STORY|MSG|EVT|END|MAP)_[A-Z0-9]+(?:_[A-Z0-9]+)*)"')
 BIZ_KEY_RE = re.compile(r'"(BIZ_[A-Z0-9_]+)"')
 LITERAL_RE = re.compile(r'&"([A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+)"')
 PLACEHOLDER_RE = re.compile(r"\{([^{}]*)\}")
@@ -62,7 +62,9 @@ DYNAMIC = {
                            for e in n.get("effects", {})}
                           | {e.upper() for b in _career("progression.json")["backgrounds"] for e in b.get("perk", {})}),  # RpgViews.node_detail / background perks
     "DLG_SPEAKER_": sorted({nd["speaker"].upper() for d in _career("story.json")["dialogues"].values()
-                            for nd in d["nodes"].values()}),  # dialogue screen (story.json speakers)
+                            for nd in d["nodes"].values() if "speaker" in nd}
+                           | {m["from"].upper() for m in _career("story.json").get("messages", {}).values()}
+                           | {t.upper() for t in _career("story.json").get("rel_tracks", [])}),  # StoryViews (speakers, phone, relationships)
     "CON_VCLASS_": [v["id"].upper() for v in _career("economy.json")["vehicle_classes"]],  # ContractViews.detail
     "RES_BONUS_": ["NIGHT", "RAIN", "GHAT", "ZERO_DAMAGE", "EARLY", "REPEAT", "FIRST_CUSTOMER"],  # ContractViews.result (RpgRules.delivery_xp parts)
     "CON_ROUTE_": ["FASTEST", "SHORTEST", "CHEAPEST"],  # ContractViews.detail (DriveAids.planner_modes)

@@ -84,6 +84,15 @@ static func _draw(weights: Array, hour: int, rng: SimRng) -> int:
 	return Condition.CLEAR
 
 
+## Holds region `r` at condition `c` for the next hour (world events: floods
+## and cloudbursts keep raining while they last).
+func force(r: int, c: int) -> void:
+	condition[r] = c
+	hours_left[r] = maxi(hours_left[r], 1)
+	if RAIN[c] > 0.0:
+		wetness[r] = maxi(wetness[r], 600)
+
+
 func condition_at(region: StringName) -> int:
 	return condition[maxi(WorldData.REGIONS.find(region), 0)]
 

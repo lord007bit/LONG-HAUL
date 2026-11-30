@@ -108,6 +108,13 @@ cargo = [
  {"id": "chemical_drums", "name_key": "CARGO_CHEMICAL_DRUMS", "class": "secured_rigid", "density": 1000, "block_h": 1.0, "securing_g": 0.55, "value_inr_per_t": 85000},
  {"id": "parcels", "name_key": "CARGO_PARCELS", "class": "fragile", "density": 180, "block_h": 1.8, "securing_g": 0.4, "fragility_g": 0.45, "value_inr_per_t": 300000},
  {"id": "grapes", "name_key": "CARGO_GRAPES", "class": "reefer", "density": 400, "block_h": 1.8, "securing_g": 0.4, "temp_min_c": 0, "temp_max_c": 4, "value_inr_per_t": 90000},
+ # Stage 6: campaign cargo (story-characters sections 3 and 5). Alphonso
+ # mangoes travel in straw-packed crates on open trucks; Ganesh murtis from
+ # the Pen workshops are wrapped and padded; oxygen cylinders are racked.
+ {"id": "mangoes", "name_key": "CARGO_MANGOES", "class": "fragile", "density": 420, "block_h": 1.4, "securing_g": 0.4, "fragility_g": 0.4, "value_inr_per_t": 140000},
+ {"id": "murti", "name_key": "CARGO_MURTI", "class": "fragile", "density": 260, "block_h": 1.8, "securing_g": 0.45, "fragility_g": 0.3, "value_inr_per_t": 120000},
+ {"id": "oxygen_cylinders", "name_key": "CARGO_OXYGEN_CYLINDERS", "class": "secured_rigid", "density": 900, "block_h": 1.5, "securing_g": 0.6, "value_inr_per_t": 70000},
+ {"id": "relief_kits", "name_key": "CARGO_RELIEF_KITS", "class": "secured_rigid", "density": 380, "block_h": 1.6, "securing_g": 0.4, "value_inr_per_t": 40000},
  {"id": "transformer", "name_key": "CARGO_TRANSFORMER", "class": "odc", "mass_kg": 48000, "dims": [3.0, 3.6, 7.5], "securing_g": 0.60, "value_inr_per_t": 400000},
  {"id": "wind_blade", "name_key": "CARGO_WIND_BLADE", "class": "odc", "mass_kg": 12000, "dims": [3.2, 3.0, 48.0], "securing_g": 0.60, "value_inr_per_t": 900000},
  {"id": "boiler_drum", "name_key": "CARGO_BOILER_DRUM", "class": "odc", "mass_kg": 30000, "dims": [3.4, 3.4, 11.0], "securing_g": 0.60, "value_inr_per_t": 300000},

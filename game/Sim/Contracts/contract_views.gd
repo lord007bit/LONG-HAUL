@@ -22,13 +22,15 @@ static func card(world: SimWorld, c: Contract) -> Dictionary:
 	return {"id": c.id, "cargo_key": cargo_key(c.cargo), "from_key": place_key(c.origin_place), "to_key": place_key(c.dest_place),
 		"weight_kg": c.weight_kg, "distance_km": c.econ_km, "deadline_hours": roundi(c.deadline_h), "reward": c.reward,
 		"eligible": why.is_empty(), "reason_key": StringName(why.get("key", "")), "reason_args": why.get("args", {}),
-		"tags": tag_keys(c), "tier": c.tier}
+		"tags": tag_keys(c), "tier": c.tier, "quest": world.story.advances_quest(c)}
 
 
 static func tag_keys(c: Contract) -> Array[StringName]:
 	var out: Array[StringName] = []
 	for t: StringName in c.tags:
-		out.append(StringName(cd().tag(t).get("name_key", "")))
+		var k: String = String(cd().tag(t).get("name_key", ""))
+		if k != "":
+			out.append(StringName(k))
 	return out
 
 

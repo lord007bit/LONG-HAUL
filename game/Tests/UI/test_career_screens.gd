@@ -220,7 +220,7 @@ func test_dialogue_advances_and_lists_quests() -> void:
 	var s: DialogueScreen = DialogueScreen.create()
 	_host(s)
 	await wait_process_frames(2)
-	assert_gt(s.quest_list.get_child_count(), 0, "chapter 1 quests listed")
+	assert_gt(s.list.get_child_count(), 0, "chapter 1 quests listed")
 	var guard: int = 0
 	while bool(StoryViews.dialogue_vm(w)["open"]) and guard < 20:
 		assert_true(s.dialogue_card.visible, "dialogue card shown while a dialogue is open")
@@ -233,3 +233,31 @@ func test_dialogue_advances_and_lists_quests() -> void:
 	assert_lt(guard, 20, "dialogue reaches its end")
 	assert_false(s.dialogue_card.visible, "card hidden when nothing is open")
 	assert_true(s.idle_label.visible, "idle note")
+
+
+func test_journal_tabs_show_people_phone_and_news() -> void:
+	var w: SimWorld = SimHost.world
+	w.story._effect(w, {"rel": {"datta": 5}})
+	w.story._effect(w, {"message": "ch3_client"})
+	w.story._effect(w, {"world_event": "diwali_rush"})
+	var s: DialogueScreen = DialogueScreen.create()
+	s.apply_params({"tab": &"people"})
+	_host(s)
+	await wait_process_frames(2)
+	assert_true(s.chapter_card.visible, "chapter card")
+	assert_gt(s.list.get_child_count(), 0, "people listed")
+	assert_true(s.unread_badge.visible, "unread messages badge")
+	s.tabs.select(3)
+	s._on_tab_changed(3, &"phone")
+	await wait_process_frames(2)
+	assert_eq(w.story.unread_messages(), 0, "opening the phone reads messages")
+	assert_false(s.unread_badge.visible)
+	assert_gt(s.list.get_child_count(), 0, "messages listed")
+	s._on_tab_changed(4, &"news")
+	await wait_process_frames(2)
+	assert_gt(s.list.get_child_count(), 0, "world event listed")
+	w.story._effect(w, {"ending": "merge"})
+	s.refresh()
+	assert_true(s.ending_card.visible, "ending card after the final choice")
+	assert_false(s.chapter_card.visible)
+	assert_gt(s.ending_body.get_child_count(), 0, "epilogue")

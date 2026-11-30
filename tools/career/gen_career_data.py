@@ -26,12 +26,13 @@ ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "game" / "Data" / "Career"
 sys.path.insert(0, str(ROOT / "tools" / "loc"))
 from upsert_rows import upsert  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 ROWS: list[tuple] = []
 
 
-def row(key: str, en: str, ctx: str, tone: str = "neutral", max_len: int = 40, note: str = "") -> str:
-    ROWS.append((key, en, ctx, tone, max_len, note))
+def row(key: str, en: str, ctx: str, tone: str = "neutral", max_len: int = 40, note: str = "", speaker: str | None = None) -> str:
+    ROWS.append((key, en, ctx, tone, max_len, note, speaker))
     return key
 
 
@@ -529,72 +530,12 @@ contracts = {
 dump("contracts.json", contracts)
 
 # ----------------------------------------------------------------------------
-# Story: quest-engine core with the Chapter 1 opening (story-characters 3-4)
+# Story: the campaign "Purana Sathi" (story-characters sections 3-5; Stage 6)
 # ----------------------------------------------------------------------------
 
-def line(did: str, n: int, speaker: str, en: str, tone: str = "warm") -> str:
-    return row(f"DLG_CH01_{did}_{n:03d}", en, f"Chapter 1 dialogue, speaker {speaker}", tone, 160,
-               "Marathwada setting; keep it warm and plain.")
+from story_campaign import build as build_story  # noqa: E402
 
-
-SPEAKERS = {"datta": "Datta (father)", "anwar": "Anwar Shaikh", "patil": "Patil Seth", "broker": "Mandi broker", "player": "You"}
-for s, en in SPEAKERS.items():
-    row(f"DLG_SPEAKER_{s.upper()}", en, "Dialogue speaker name", max_len=24)
-
-dialogues = {
-    "ch1_keys": {"start": "a", "nodes": {
-        "a": {"speaker": "datta", "line": line("KEYS", 1, "datta", "Thirty years this truck fed us. Now it is yours. Treat her gently on the ghats."), "next": "b"},
-        "b": {"speaker": "datta", "line": line("KEYS", 2, "datta", "The EMI comes at the end of the month. Kulkarni Seth at the MIDC has a small load for Tuljapur mandi. Start with that."), "next": "c",
-              "effects": [{"story_contract": "pehla_load"}]},
-        "c": {"speaker": "player", "line": line("KEYS", 3, "player", "I will, Baba. Pehla load, then the next."), "end": True}}},
-    "ch1_mandi": {"start": "a", "nodes": {
-        "a": {"speaker": "broker", "line": line("MANDI", 1, "broker", "New face? Everybody starts somewhere. Take a mandi load and do it on time."), "next": "b"},
-        "b": {"speaker": "broker", "line": line("MANDI", 2, "broker", "Do two clean runs and the traders will start asking for you by name."), "end": True}}},
-    "ch1_garage": {"start": "a", "nodes": {
-        "a": {"speaker": "anwar", "line": line("GARAGE", 1, "anwar", "Datta-bhau's LP1109! Bring her to any workshop and fix what the report shows."), "next": "b"},
-        "b": {"speaker": "anwar", "line": line("GARAGE", 2, "anwar", "A cheap mistri may find faults that are not there. Learn to tell the difference."), "end": True}}},
-    "ch1_patil": {"start": "a", "nodes": {
-        "a": {"speaker": "patil", "line": line("PATIL", 1, "patil", "I have a regular load for you. A little over the limit, but everyone does it. The money is good."), "next": "b"},
-        "b": {"speaker": "player", "line": line("PATIL", 2, "player", "What do I tell Patil Seth?"), "choices": [
-            {"text": row("DLG_CH01_PATIL_CHOICE_ACCEPT", "Accept the overloaded load", "Dialogue choice", "neutral", 60),
-             "effects": [{"flag": "patil_accepted", "value": 1}, {"integrity": -10}, {"story_contract": "patil_overload"}], "next": "c"},
-            {"text": row("DLG_CH01_PATIL_CHOICE_REFUSE", "Refuse: I run legal loads", "Dialogue choice", "neutral", 60),
-             "effects": [{"flag": "patil_refused", "value": 1}, {"integrity": 10}], "next": "d"}]},
-        "c": {"speaker": "patil", "line": line("PATIL", 3, "patil", "Good. Watch for the weighbridge at Solapur."), "end": True},
-        "d": {"speaker": "patil", "line": line("PATIL", 4, "patil", "Honest and slow. Your father was the same. We will see."), "end": True}}},
-    "ch1_emi": {"start": "a", "nodes": {
-        "a": {"speaker": "datta", "line": line("EMI", 1, "datta", "The first EMI is paid. You can register as an owner-operator now. I am proud of you."), "end": True}}},
-}
-
-QUESTS = [
-    ("ch1_pehla_load", "Pehla Load", [], "ch1_keys",
-     [{"event": "contract_completed", "count": 1, "key": row("QST_CH1_PEHLA_LOAD_OBJ", "Deliver your first load", "Quest objective", max_len=60)}],
-     {"xp": 250}),
-    ("ch1_mandi_rules", "Mandi Rules", ["ch1_pehla_load"], "ch1_mandi",
-     [{"event": "contract_completed", "where": {"origin_tag": "mandi"}, "count": 1,
-       "key": row("QST_CH1_MANDI_RULES_OBJ", "Deliver a load from an APMC mandi", "Quest objective", max_len=60)}],
-     {"xp": 700}),
-    ("ch1_anwars_garage", "Anwar's Garage", ["ch1_pehla_load"], "ch1_garage",
-     [{"event": "truck_repaired", "count": 1, "key": row("QST_CH1_GARAGE_OBJ", "Repair a component at a workshop", "Quest objective", max_len=60)}],
-     {"xp": 600}),
-    ("ch1_patil_offer", "Patil Seth's Offer", ["ch1_mandi_rules"], "ch1_patil",
-     [{"event": "dialogue_finished", "where": {"dialogue": "ch1_patil"}, "count": 1,
-       "key": row("QST_CH1_PATIL_OBJ", "Give Patil Seth your answer", "Quest objective", max_len=60)}],
-     {"xp": 500}),
-    ("ch1_the_emi", "The EMI", ["ch1_pehla_load"], "",
-     [{"event": "emi_paid", "count": 1, "key": row("QST_CH1_EMI_OBJ", "Pay the month's EMI", "Quest objective", max_len=60)}],
-     {"xp": 1000, "flags": {"ch1_complete": 1, "owner_operator": 1}, "end_dialogue": "ch1_emi"}),
-]
-quests = []
-for qid, title, after, dlg, objectives, reward in QUESTS:
-    quests.append({"id": qid, "chapter": 1, "title_key": row(f"QST_{qid.upper()}_TITLE", title, "Quest title", max_len=32),
-                   "after": after, "start_dialogue": dlg, "objectives": objectives, "reward": reward})
-
-dump("story.json", {
-    "_comment": "Quest-engine core (story-characters section 4): quests are state machines advanced by typed Sim events; dialogue graphs are String IDs in MasterText.csv. Stage 4 ships the Chapter 1 opening; the full campaign is Stage 6.",
-    "version": 1, "quests": quests, "dialogues": dialogues,
-    "story_contracts": {"pehla_load": {"origin": "dharashiv_midc", "dest": "tuljapur_mandi", "cargo": "fmcg_pallets", "weight_frac": 0.6, "tags": ["story"], "pay_mul": 1.1},
-                        "patil_overload": {"origin": "tn_solapur", "dest": "tn_pune", "cargo": "cement", "weight_frac": 1.2, "tags": ["story", "overload"], "pay_mul": 1.35}}})
+dump("story.json", build_story(row))
 
 a, u = upsert(ROWS)
 print(f"career data written to {OUT.relative_to(ROOT)}; MasterText.csv: {a} added, {u} updated; {len(ROWS)} rows owned")

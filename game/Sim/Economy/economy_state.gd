@@ -10,6 +10,9 @@ extends RefCounted
 ## Stockpiles in tonnes: industry -> {"out": {cargo: t}, "in": {cargo: t}}.
 var stock: Dictionary = {}
 var fuel_index: float = 1.0
+## Per-region diesel multipliers from world events (fuel shocks); derived
+## from WorldEventState.active, not saved.
+var event_diesel: Dictionary = {}  # StringName region -> float
 var last_day: int = -1
 
 
@@ -103,7 +106,7 @@ func add_input(industry: StringName, cargo: StringName, t: float) -> void:
 ## Diesel price in a region today (paise per litre).
 func diesel_paise(region: StringName) -> int:
 	var base: Dictionary = cd().economy["diesel_paise_per_l"]
-	return int(roundf(float(base.get(String(region), RoadRoute.DIESEL_PAISE_PER_LITRE)) * fuel_index))
+	return int(roundf(float(base.get(String(region), RoadRoute.DIESEL_PAISE_PER_LITRE)) * fuel_index * float(event_diesel.get(region, 1.0))))
 
 
 ## One game day: production with seasonality, consumption, diesel index.

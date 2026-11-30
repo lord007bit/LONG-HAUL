@@ -64,6 +64,16 @@ func archive(c: Contract) -> void:
 		history.pop_front()
 
 
+## Any contract by id: on a board, in progress, settled recently (null if gone).
+func find(id: StringName) -> Contract:
+	var c: Contract = find_offer(id)
+	if c == null:
+		c = get_active(id)
+	if c == null:
+		c = find_archived(id)
+	return c
+
+
 ## A settled contract from the recent history (null if gone).
 func find_archived(id: StringName) -> Contract:
 	for c: Contract in history:
@@ -83,6 +93,10 @@ func refresh_board(world: SimWorld, place: StringName) -> int:
 			kept.append(c)
 	var made: int = 0
 	var target: int = ContractGenerator.board_size(world.profile)
+	# World events thin the boards (strikes) or crowd them (festival rush).
+	var bm: float = world.events.board_mul(ContractRoutes.region_of(place))
+	if bm != 1.0:
+		target = maxi(roundi(float(target) * bm), 1)
 	var sources: Array[StringName] = ContractGenerator.source_industries(world, place)
 	var company: int = DepotRules.company_contract_slots(world, place)
 	# A town with no shipper in phone range (e.g. Mehkar) still guarantees

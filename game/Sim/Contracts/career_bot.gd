@@ -192,8 +192,11 @@ func _story() -> void:
 	var guard: int = 0
 	while not world.story.dialogue.is_empty() and guard < 40:
 		guard += 1
-		var n: Dictionary = world.story.current_node()
-		var choice: int = 0 if not (n.get("choices", []) as Array).is_empty() else -1
+		var choice: int = -1
+		for ch: Variant in StoryViews.dialogue_vm(world).get("choices", []):
+			if bool((ch as Dictionary)["enabled"]):
+				choice = int((ch as Dictionary)["index"])
+				break
 		if not world.execute(StoryCommands.AdvanceDialogue.new(choice)).ok:
 			break
 
