@@ -1,6 +1,6 @@
 # Stage 5 Report: Business & Logistics
 
-**Date:** 2026-11-29. **Engine:** Godot 4.7.2-stable. **Branch:** `arena/930926a0-long-haul`. Stage 4 was merged in PR #6 (`d09c18f`); Stage 5 is in its own PR (§11).
+**Date:** 2026-11-29. **Engine:** Godot 4.7.2-stable. **Branch:** `arena/930926a0-long-haul`. Stage 4 was merged in PR #6 (`d09c18f`); Stage 5 is in PR #7 (§11).
 **Status:** complete in the sandbox, **awaiting your approval**. Stage 6 has **not** been started.
 
 Labels follow the Stage 0 convention:
@@ -195,7 +195,7 @@ Both runs: **PASS**. The 64-career income is now inside the band (Stage 4: 822,5
 
 ## 11. CI status (D-3)
 
-Stage 5 is in its PR to `main`. CI results are recorded in the PR checks.
+Stage 5 is in **PR #7** to `main`. `d7eb86e` (all Stage 5 code and this report): PR run **46345273822 passed** on a cold checkout with the official 4.7.2 binary (lints, assets, import, compile, GUT, smoke). Later docs-only commits are checked in the PR checks.
 
 ## 12. Not verified in the sandbox (needs your hardware)
 
