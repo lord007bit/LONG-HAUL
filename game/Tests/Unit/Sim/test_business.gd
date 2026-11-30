@@ -195,7 +195,7 @@ func test_insurance_premiums_and_deductible() -> void:
 func test_quarterly_tax_on_profit_only() -> void:
 	var w: SimWorld = FleetFixture.company()
 	var period_days: int = BusinessRules.tax_period_s() / SimClock.SECONDS_PER_DAY
-	w.ledger.post(&"cash", &"freight_income", 10_000_000, &"test", w.clock.game_seconds, &"FIN_MEMO_DELIVERY_PAYMENT")
+	w.ledger.post(&"cash", &"freight_income", 10_000_000, &"test", w.clock.game_seconds, &"FIN_MEMO_FREIGHT_PAYMENT")
 	_days(w, period_days + 1)
 	var last: Dictionary = w.business.last_tax
 	assert_false(last.is_empty(), "a tax period was settled")
@@ -222,7 +222,7 @@ func test_working_capital_loan_limit_take_and_repay() -> void:
 	var w: SimWorld = FleetFixture.company()
 	assert_eq(BusinessViews.loan_limit(w, &"working_capital"), 0, "no revenue history, no working capital")
 	for i: int in 5:
-		w.ledger.post(&"cash", &"freight_income", 20_000_000, &"test", w.clock.game_seconds, &"FIN_MEMO_DELIVERY_PAYMENT")
+		w.ledger.post(&"cash", &"freight_income", 20_000_000, &"test", w.clock.game_seconds, &"FIN_MEMO_FREIGHT_PAYMENT")
 	var limit: int = BusinessViews.loan_limit(w, &"working_capital")
 	assert_gt(limit, 0)
 	var spec: Dictionary = BusinessData.shared().finance()["loans"]["working_capital"]

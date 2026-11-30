@@ -127,7 +127,8 @@ func _show_selected() -> void:
 	var cat: TruckCatalog = TruckCatalog.shared()
 	var model: StringName = StringName(selected["model"])
 	name_label.set_key(StringName(selected["name_key"]))
-	role_label.set_key(&"DLR_ROLE_YEAR", {"role": StringName(selected["role_key"]), "year": int(selected["year"])})
+	role_label.set_key(&"DLR_ROLE_YEAR_HELD" if bool(selected.get("story", false)) else &"DLR_ROLE_YEAR",
+		{"role": StringName(selected["role_key"]), "year": int(selected["year"])})
 	var spec: TruckSpec = cat.spec(model, 0.0, StringName(selected.get("body", "")) if String(selected.get("body", "")) != "" else &"none")
 	spec.has_abs = int(selected["year"]) >= spec.abs_from_year
 	preview.show_spec(spec, Color("c4623a"))

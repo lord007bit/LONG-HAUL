@@ -165,6 +165,7 @@ const INSURANCE_COLUMNS: Array[Dictionary] = [
 @export var loan_table: DataTable
 @export var take_loan_button: LocButton
 @export var repay_button: LocButton
+@export var arrears_button: LocButton
 @export var repay_info_label: LocLabel
 @export var insurance_table: DataTable
 @export var insurance_button: LocButton
@@ -513,6 +514,9 @@ func _on_close_depot_pressed() -> void:
 ## interest it waives.
 func _show_payoff(w: SimWorld) -> void:
 	var l: TruckLoan = w.fleet.loans.get(_sel.get(&"loan", &""))
+	arrears_button.visible = l != null and l.arrears_paise > 0
+	if l != null and l.arrears_paise > 0:
+		arrears_button.set_key(&"GAR_PAY_ARREARS", {"amount": {"money": l.arrears_paise}})
 	if l == null:
 		repay_info_label.set_key(&"BIZ_LOAN_SELECT_TO_REPAY")
 		return
@@ -539,6 +543,12 @@ func _on_repay_pressed() -> void:
 	var id: StringName = _picked(&"loan")
 	if id != &"":
 		SimHost.execute(BusinessCommands.RepayLoan.new(id))
+
+
+func _on_arrears_pressed() -> void:
+	var id: StringName = _picked(&"loan")
+	if id != &"":
+		SimHost.execute(FleetCommands.PayArrears.new(id))
 
 
 func _on_insurance_pressed() -> void:

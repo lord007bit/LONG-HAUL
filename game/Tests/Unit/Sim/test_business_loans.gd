@@ -7,7 +7,7 @@ extends GutTest
 func _company_with_revenue(revenue_paise: int = 100_000_000) -> SimWorld:
 	var w: SimWorld = FleetFixture.company()
 	for i: int in 5:
-		w.ledger.post(&"cash", &"freight_income", revenue_paise, &"test", w.clock.game_seconds, &"FIN_MEMO_DELIVERY_PAYMENT")
+		w.ledger.post(&"cash", &"freight_income", revenue_paise, &"test", w.clock.game_seconds, &"FIN_MEMO_FREIGHT_PAYMENT")
 	return w
 
 

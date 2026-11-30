@@ -268,9 +268,12 @@
    "start_dialogue": "ch2_papers",
    "objectives": [
     {
-     "event": "company_registered",
+     "event": "state",
      "count": 1,
-     "key": "QST_CH2_PAPERS_OBJ"
+     "key": "QST_CH2_PAPERS_OBJ",
+     "requires": {
+      "registered": true
+     }
     }
    ],
    "reward": {
@@ -690,7 +693,13 @@
    },
    "requires": {
     "level": 12
-   }
+   },
+   "start_message": "ch4_sister_truck",
+   "start_effects": [
+    {
+     "dealer_listing": "anwar_lp1109"
+    }
+   ]
   },
   {
    "id": "ch4_sathi_body",
@@ -4147,6 +4156,10 @@
    "from": "lakshmi",
    "key": "MSG_CH3_LAKSHMI"
   },
+  "ch4_sister_truck": {
+   "from": "anwar",
+   "key": "MSG_CH4_SISTER_TRUCK"
+  },
   "ch4_gurpreet": {
    "from": "kulwant",
    "key": "MSG_CH4_GURPREET"
@@ -5034,6 +5047,16 @@
    ],
    "outputs": [],
    "inputs": []
+  }
+ },
+ "story_listings": {
+  "anwar_lp1109": {
+   "dealer": "dharashiv",
+   "model": "lp1109",
+   "age_years": 13,
+   "odometer_km": 610000,
+   "condition": 0.6,
+   "price_inr": 420000
   }
  },
  "story_drivers": {

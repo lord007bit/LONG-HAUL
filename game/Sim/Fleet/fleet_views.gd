@@ -220,15 +220,23 @@ static func dealer_new_rows(cat: TruckCatalog, year: int, world: SimWorld = null
 	return out
 
 
+## Used stock; a truck the story set aside for the player ("story": true)
+## comes first.
 static func dealer_used_rows(world: SimWorld, cat: TruckCatalog, dealer: StringName) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
+	var held: Array[Dictionary] = []
 	for item: Dictionary in world.fleet.dealer_listings(dealer):
 		var m: StringName = StringName(item["model"])
 		var d: Dictionary = cat.truck_data(m)
-		out.append({"model": m, "listing": int(item["listing"]), "name_key": StringName(d["name_key"]), "role_key": StringName(d.get("role_key", "")),
+		var row: Dictionary = {"model": m, "listing": int(item["listing"]), "name_key": StringName(d["name_key"]), "role_key": StringName(d.get("role_key", "")),
 			"year": int(item["year"]), "km": roundi(float(item["odometer_km"])), "condition": roundi(float(item["condition"]) * 100.0),
-			"price": int(item["price"]), "body": String(item.get("body", ""))})
-	return out
+			"price": int(item["price"]), "body": String(item.get("body", "")), "story": item.has("story")}
+		if item.has("story"):
+			held.append(row)
+		else:
+			out.append(row)
+	held.append_array(out)
+	return held
 
 
 ## Finance quote: {down, principal, emi, fee, total_interest, apr_bp, min_down}.

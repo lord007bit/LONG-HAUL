@@ -391,9 +391,9 @@ func advance(world: SimWorld, choice: int) -> SimResult:
 		if choice < 0 or choice >= choices.size():
 			return SimResult.failure(&"ERR_STORY_BAD_CHOICE")
 		ch = choices[choice]
-		var why: Dictionary = StoryRules.unmet(world, ch.get("requires", {}))
+		var why: Dictionary = choice_unmet(world, ch)
 		if not why.is_empty():
-			return SimResult.failure(&"ERR_STORY_CHOICE_LOCKED", {"reason": {"key": String(why["key"])}})
+			return SimResult.failure(&"ERR_STORY_CHOICE_LOCKED", {"reason": {"key": String(why["key"]), "args": why.get("args", {})}})
 	var did: String = String(dialogue["id"])
 	for eff: Variant in n.get("effects", []):
 		events.append_array(_effect(world, eff as Dictionary))
@@ -413,6 +413,30 @@ func advance(world: SimWorld, choice: int) -> SimResult:
 		dialogue["node"] = _resolve(world, did, next)
 		_meet(current_node())
 	return SimResult.success(events)
+
+
+## Why a dialogue choice cannot be taken ({} when it can): its conditions,
+## then its price. A choice that costs money (negative cash_inr effects) needs
+## that cash in hand, so a story decision never pushes the player into debt
+## (which would miss EMIs and lose trucks); the free alternative stays open.
+static func choice_unmet(world: SimWorld, ch: Dictionary) -> Dictionary:
+	var why: Dictionary = StoryRules.unmet(world, ch.get("requires", {}))
+	if not why.is_empty():
+		return why
+	var cost: int = choice_cost_paise(ch)
+	if cost > 0 and world.ledger.balance(&"cash") < cost:
+		return {"key": &"STORY_REQ_CASH", "args": {"amount": {"money": cost}}}
+	return {}
+
+
+## Cash a choice's effects take, in paise (0 when it costs nothing).
+static func choice_cost_paise(ch: Dictionary) -> int:
+	var cost: int = 0
+	for eff: Variant in ch.get("effects", []):
+		var v: int = int((eff as Dictionary).get("cash_inr", 0))
+		if v < 0:
+			cost -= v * 100
+	return cost
 
 
 func _message(world: SimWorld, id: String) -> Array[SimEvent]:
@@ -456,6 +480,12 @@ func _effect(world: SimWorld, eff: Dictionary) -> Array[SimEvent]:
 		var r: SimResult = BusinessCommands.SetHoursPolicy.new(StringName(eff["hours_policy"])).apply(world)
 		if r.ok:
 			out.append_array(r.events)
+	if eff.has("dealer_listing"):
+		var lid: String = String(eff["dealer_listing"])
+		var ld: Dictionary = (story_data().get("story_listings", {}) as Dictionary).get(lid, {})
+		if not ld.is_empty() and world.fleet.add_story_listing(world, TruckCatalog.shared(), lid, ld):
+			out.append(SimEvent.new(&"story_listing_added", world.clock.game_seconds, {"listing": lid, "dealer": String(ld["dealer"]),
+				"model": String(ld["model"]), "price": int(ld["price_inr"]) * 100}))
 	if eff.has("story_driver"):
 		out.append_array(_story_driver(world, String(eff["story_driver"])))
 	if eff.has("ending") and ending == "":
@@ -531,12 +561,15 @@ static func spawn_story_contract(world: SimWorld, sid: StringName) -> Contract:
 	var ft: FleetTruck = world.fleet.active()
 	var payload: float = 6000.0
 	if ft != null:
-		payload = maxf(ft.build_spec(TruckCatalog.shared()).max_payload_kg(), 1000.0)
+		payload = maxf(ft.build_spec(TruckCatalog.shared()).max_payload_kg(), 100.0)
 	var picked: bool = false
 	for opt: Variant in options:
 		c.cargo = StringName(opt as String)
 		c.cargo_class = StringName(TruckCatalog.shared().cargo(c.cargo).get("class", "bulk"))
-		c.weight_kg = maxi(int(roundf(payload * float(s.get("weight_frac", 1.0)) / 100.0)) * 100, 500)
+		# Rounded to 100 kg and never more than the truck carries, so a story
+		# load always fits the truck it was offered to (small trucks included).
+		var cap_kg: int = maxi(int(payload / 100.0) * 100, 100)
+		c.weight_kg = clampi(int(roundf(payload * float(s.get("weight_frac", 1.0)) / 100.0)) * 100, 100, cap_kg)
 		c.vclass = ContractPricing.class_for_weight(int(payload))
 		if ft == null or ContractRules.truck_problem(c, ft).is_empty():
 			picked = true

@@ -416,3 +416,29 @@ func test_sim_sort_orders_string_names_by_text() -> void:
 	assert_eq(String(names[1]), "veh.000002")
 	assert_eq(String(names[2]), "veh.000010")
 	assert_true(String(names[3]).begins_with("veh.zz_"))
+
+
+## A missed EMI can be paid at once (business-economy §11): arrears and the
+## missed count clear, so the bank's three strikes start again and the truck
+## is kept even after more missed months than the limit in total.
+func test_pay_arrears_resets_the_strikes() -> void:
+	var w: SimWorld = _world()
+	var l: TruckLoan = w.fleet.loans.values()[0]
+	assert_false(w.execute(FleetCommands.PayArrears.new(l.id)).ok, "nothing overdue yet")
+	var cash: int = w.ledger.balance(&"cash")
+	assert_true(w.execute(LedgerCommands.RecordExpense.new(&"food_rest", cash, &"test_drain")).ok)
+	_days(w, SimClock.DAYS_PER_MONTH * 2 + 1)
+	assert_eq(l.missed, 2)
+	var owed: int = l.arrears_paise
+	assert_gt(owed, 0)
+	w.ledger.post(&"cash", &"freight_income", owed, &"test", w.clock.game_seconds, &"FIN_MEMO_STORY_REWARD")
+	var out0: int = l.outstanding_paise
+	var r: SimResult = w.execute(FleetCommands.PayArrears.new(l.id))
+	assert_true(r.ok, str(r.error_key))
+	assert_eq(l.missed, 0)
+	assert_eq(l.arrears_paise, 0)
+	assert_eq(l.outstanding_paise, out0 - owed)
+	assert_eq(w.ledger.balance(&"cash"), 0)
+	_days(w, SimClock.DAYS_PER_MONTH * 2)
+	assert_eq(w.fleet.trucks.size(), 1, "two more misses: still under the limit")
+	_invariants(w, "after paying arrears")

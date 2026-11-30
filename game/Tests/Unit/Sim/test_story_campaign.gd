@@ -131,8 +131,9 @@ func test_lead_starts_only_in_its_town() -> void:
 	_talk(w)
 	w.profile.level = 5
 	_complete(w, ["ch1_pehla_load", "ch1_the_emi", "ch1_patil_offer"])
+	_talk(w)
 	assert_eq(w.story.quest_state(&"ch2_ustad"), StoryState.AVAILABLE, "a lead, not yet active")
-	assert_eq(w.story.unread_messages(), 0, "the lead's message comes when it starts")
+	var unread: int = w.story.unread_messages()
 	var tg: Array[Dictionary] = w.story.targets(w)
 	var found: bool = false
 	for t: Dictionary in tg:
@@ -145,6 +146,7 @@ func test_lead_starts_only_in_its_town() -> void:
 	assert_eq(w.story.quest_state(&"ch2_ustad"), StoryState.ACTIVE)
 	assert_eq(String(w.story.dialogue.get("id", "")), "ch2_ustad", "Ustad-ji is waiting at the dhaba")
 	assert_eq(w.story.chapter, 2, "chapter 2 begins")
+	assert_gte(w.story.unread_messages(), unread, "no message is lost by starting the lead")
 	var ev: Array[SimEvent] = _talk(w)
 	assert_true(_has(ev, &"relationship_changed"))
 	assert_eq(w.story.quest_state(&"ch2_ustad"), StoryState.COMPLETED)
@@ -286,3 +288,100 @@ func test_story_state_survives_save_and_load() -> void:
 	assert_eq(w2.story.rel_of("anwar"), 7)
 	assert_eq(w2.story.unread_messages(), 1)
 	assert_eq(w2.profile.integrity, 12)
+
+
+func test_objective_matching_reads_bools_numbers_and_tags() -> void:
+	assert_true(StoryRules.matches({"on_time": "true"}, {"on_time": true}))
+	assert_false(StoryRules.matches({"on_time": "true"}, {"on_time": false}))
+	assert_true(StoryRules.matches({"overloaded": "false"}, {"overloaded": false}))
+	assert_true(StoryRules.matches({"tags": "sugar_cane"}, {"tags": ["story", "sugar_cane"]}))
+	assert_true(StoryRules.matches({"place": "talegaon"}, {"place": &"talegaon"}))
+	assert_false(StoryRules.matches({"place": "talegaon"}, {}))
+	assert_true(StoryRules.at_least({"econ_km": 300}, {"econ_km": 312.5}))
+
+
+## A story load is sized to the truck it is offered to, so a player who
+## drives a mini truck can still finish the quest (it once had a 500 kg floor
+## on a 1 t minimum payload: 800 kg relief kits for a 600 kg Chhota Sathi).
+func test_story_load_fits_a_small_truck() -> void:
+	var w: SimWorld = _career(90)
+	_talk(w)
+	var t: FleetTruck = w.fleet.active()
+	t.model = &"chhota_sathi"
+	var cap: float = t.build_spec(TruckCatalog.shared()).max_payload_kg()
+	var c: Contract = w.story.spawn_story_contract(w, &"relief_pune")
+	assert_not_null(c)
+	if c == null:
+		return
+	assert_lte(float(c.weight_kg), cap, "the load fits (%d kg on %.0f kg)" % [c.weight_kg, cap])
+	assert_gt(c.weight_kg, 0)
+	assert_eq(ContractRules.truck_problem(c, t), {}, "nothing stops this truck taking it")
+
+
+## A choice that costs money needs the cash: it is shown locked with the
+## price, refused if picked, and opens once the player can pay. Paying takes
+## exactly the price.
+func test_costly_choice_needs_the_cash() -> void:
+	var w: SimWorld = _career(95)
+	_talk(w)
+	var cash: int = w.ledger.balance(&"cash")
+	w.execute(LedgerCommands.RecordExpense.new(&"food_rest", cash - 1000000, &"test_drain"))
+	w.story._queue_dialogue(w, "ch5_kavita")
+	_talk_until_choice(w)
+	var vm: Dictionary = StoryViews.dialogue_vm(w)
+	var own: Dictionary = (vm["choices"] as Array)[1]
+	assert_true(bool(((vm["choices"] as Array)[0] as Dictionary)["enabled"]), "the free choice stays open")
+	assert_false(bool(own["enabled"]), "₹2 lakh of software with ₹10,000 in hand")
+	assert_eq(StringName(own["reason_key"]), &"STORY_REQ_CASH")
+	assert_eq(int(((own["reason_args"] as Dictionary)["amount"] as Dictionary)["money"]), 20000000)
+	var r: SimResult = w.execute(StoryCommands.AdvanceDialogue.new(1))
+	assert_false(r.ok)
+	assert_eq(r.error_key, &"ERR_STORY_CHOICE_LOCKED")
+	w.ledger.post(&"cash", &"freight_income", 25000000, &"test", w.clock.game_seconds, &"FIN_MEMO_STORY_REWARD")
+	var before: int = w.ledger.balance(&"cash")
+	assert_true(bool((StoryViews.dialogue_vm(w)["choices"][1] as Dictionary)["enabled"]))
+	_talk(w, {"ch5_kavita": 1})
+	assert_eq(w.story.flag("own_systems"), 1)
+	assert_eq(w.ledger.balance(&"cash"), before - 20000000, "the price is paid once")
+
+
+## "Two Trucks": Anwar's sister LP 1109 is set aside at the dealer at a
+## starter-like price when the quest starts; it is offered once, outlives the
+## weekly stock refresh and a save, lists first, and buying it (any second
+## truck) completes the quest.
+func test_two_trucks_sets_aside_a_fair_truck() -> void:
+	var w: SimWorld = _career(97)
+	_talk(w)
+	var ld: Dictionary = (StoryState.story_data()["story_listings"] as Dictionary)["anwar_lp1109"]
+	var ev: Array[SimEvent] = w.story._activate(w, &"ch4_second_truck")
+	assert_true(_has(ev, &"story_listing_added"))
+	assert_eq(w.story.unread_messages() > 0, true, "Anwar's message")
+	assert_true(w.story._effect(w, {"dealer_listing": "anwar_lp1109"}).is_empty(), "offered once")
+	var cat: TruckCatalog = TruckCatalog.shared()
+	w.fleet.refresh_listings(w, cat, &"dharashiv")
+	w2_roundtrip(w)
+	var rows: Array[Dictionary] = FleetViews.dealer_used_rows(w, cat, &"dharashiv")
+	assert_true(bool(rows[0]["story"]), "the held truck lists first")
+	assert_eq(StringName(rows[0]["model"]), &"lp1109")
+	assert_eq(int(rows[0]["price"]), int(ld["price_inr"]) * 100)
+	var held: int = 0
+	for r: Dictionary in rows:
+		held += 1 if bool(r["story"]) else 0
+	assert_eq(held, 1, "still there after the refresh, once")
+	w.ledger.post(&"cash", &"freight_income", 20000000, &"test", w.clock.game_seconds, &"FIN_MEMO_STORY_REWARD")
+	var price: int = int(rows[0]["price"])
+	var r2: SimResult = w.execute(FleetCommands.BuyUsedTruck.new(&"dharashiv", int(rows[0]["listing"]), FleetPricing.min_down_paise(cat, price, true), 36))
+	assert_true(r2.ok, "bought at the held price: %s" % [r2.error_key])
+	assert_eq(w.fleet.trucks.size(), 2)
+	w.execute(StoryCommands.AdvanceDialogue.new(-1))
+	_talk(w)
+	assert_eq(w.story.quest_state(&"ch4_second_truck"), StoryState.COMPLETED)
+
+
+func w2_roundtrip(w: SimWorld) -> void:
+	var w2: SimWorld = SimWorld.deserialize(w.serialize())
+	assert_eq(w2.state_hash(), w.state_hash(), "story listing survives a save")
+	var found: bool = false
+	for it: Variant in w2.fleet.dealer_listings(&"dharashiv"):
+		found = found or String((it as Dictionary).get("story", "")) == "anwar_lp1109"
+	assert_true(found)

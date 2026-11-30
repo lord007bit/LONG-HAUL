@@ -15,7 +15,7 @@ func after_all() -> void:
 func _world(revenue: int = 100_000_000) -> SimWorld:
 	var w: SimWorld = FleetFixture.company()
 	for i: int in 5:
-		w.ledger.post(&"cash", &"freight_income", revenue, &"test", w.clock.game_seconds, &"FIN_MEMO_DELIVERY_PAYMENT")
+		w.ledger.post(&"cash", &"freight_income", revenue, &"test", w.clock.game_seconds, &"FIN_MEMO_FREIGHT_PAYMENT")
 	return w
 
 

@@ -832,6 +832,46 @@ class ChangeSpareWheel extends SimCommand:
 
 ## The truck reached a town (open-world arrival or the autopilot): updates
 ## its location and awards first-visit exploration XP.
+## Pays a missed instalment now (business-economy §11: a warning, then a
+## way out before repossession). Clears the arrears and the missed count, so
+## the bank's three-strikes clock starts again; the regular instalment is
+## still billed at month end.
+class PayArrears extends SimCommand:
+	var loan_id: StringName
+
+	func _init(p_loan: StringName) -> void:
+		loan_id = p_loan
+
+	func command_name() -> StringName:
+		return &"PayArrears"
+
+	func apply(world: SimWorld) -> SimResult:
+		var l: TruckLoan = world.fleet.loans.get(loan_id)
+		if l == null:
+			return SimResult.failure(&"ERR_BIZ_UNKNOWN_LOAN")
+		if l.arrears_paise <= 0:
+			return SimResult.failure(&"ERR_FLEET_NO_ARREARS")
+		var amount: int = mini(l.arrears_paise, l.outstanding_paise)
+		var bad: SimResult = FleetCommands._need_cash(world, amount)
+		if bad != null:
+			return bad
+		world.ledger.post(&"loans", &"cash", amount, l.id if l.truck_id == &"" else l.truck_id, world.clock.game_seconds,
+			&"FIN_MEMO_EMI_PAYMENT", l.dims())
+		l.outstanding_paise -= amount
+		l.paid_paise += amount
+		l.arrears_paise = 0
+		l.missed = 0
+		var events: Array[SimEvent] = [SimEvent.new(&"arrears_paid", world.clock.game_seconds,
+			{"truck": String(l.truck_id), "loan": String(l.id), "amount": amount, "kind": String(l.kind)})]
+		if l.outstanding_paise <= 0:
+			var t: FleetTruck = world.fleet.truck(l.truck_id)
+			if t != null:
+				t.loan_id = &""
+			world.fleet.loans.erase(l.id)
+			events.append(SimEvent.new(&"loan_closed", world.clock.game_seconds, {"truck": String(l.truck_id)}))
+		return SimResult.success(events)
+
+
 class ArriveAt extends SimCommand:
 	var truck_id: StringName
 	var place: StringName

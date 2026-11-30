@@ -6,6 +6,8 @@ Row: (key, en, context, tone, max_length).
 B = "Loan picker button"
 C = "Loan picker caption"
 ROWS = [
+    ("GAR_PAY_ARREARS", "Pay overdue EMI ({amount})", "Garage / business finance button: pay a missed loan instalment now; amount is money. Three missed instalments and the bank takes the truck.", "urgent", 36),
+    ("ERR_FLEET_NO_ARREARS", "Nothing is overdue on this loan.", "Error toast: Pay overdue EMI pressed with no missed instalment", "neutral", 60),
     ("BIZ_LOAN_OPEN", "Take a loan…", "Business screen finance tab: opens the loan picker", "neutral", 24),
     ("BIZ_LOAN_MORTGAGE_DEPOT", "Mortgage depot…", "Business screen depots tab: opens the loan picker for a depot loan on the selected owned depot", "neutral", 24),
     ("BIZ_LOAN_PICKER_TITLE", "New {kind}", "Loan picker title; kind = loan type name (e.g. Working-capital loan)", "neutral", 40),

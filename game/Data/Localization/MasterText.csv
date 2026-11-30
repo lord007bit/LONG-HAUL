@@ -1970,7 +1970,7 @@ DLG_CH04_GURPREET_003,When can you start?,Chapter 4 dialogue; speaker You,You,ne
 DLG_CH04_GURPREET_004,I started this morning. Your service records are already on my table.,Chapter 4 dialogue; speaker Gurpreet Kaur,Gurpreet Kaur,firm,200,"Kulwant's niece, ex-army transport officer, later operations manager. Direct and organised. Original fiction; real places as settings, fictional companies. Keep the register plain and warm (story-characters section 6)."
 QST_CH4_SECOND_TRUCK_OBJ,Own two trucks,Quest objective (journal),,neutral,70,
 QST_CH4_SECOND_TRUCK_TITLE,Two Trucks,Quest title,,neutral,40,
-QST_CH4_SECOND_TRUCK_DESC,Ustad-ji is right: grow the company. Own a second truck.,Quest summary (journal),,neutral,240,"Original fiction; real places as settings, fictional companies. Keep the register plain and warm (story-characters section 6)."
+QST_CH4_SECOND_TRUCK_DESC,"Ustad-ji is right: grow the company. Own a second truck. Anwar has found an old LP 1109 at the Dharashiv dealer, priced fairly.",Quest summary (journal),,neutral,240,"Original fiction; real places as settings, fictional companies. Keep the register plain and warm (story-characters section 6)."
 QST_CH4_SATHI_BODY_OBJ,Bring the cab body to Datta's stall,Quest objective (journal),,neutral,70,
 QST_CH4_SATHI_BODY_TITLE,A Body from Namakkal,Quest title,,neutral,40,
 QST_CH4_SATHI_BODY_DESC,The Purana Sathi's new cab body has arrived at the NH44 south border yard. Bring it to Datta's stall.,Quest summary (journal),,neutral,240,"Original fiction; real places as settings, fictional companies. Keep the register plain and warm (story-characters section 6)."
@@ -2331,3 +2331,8 @@ CARGO_MANGOES,Alphonso mangoes,"Cargo name (Hapus mangoes in crates, Konkan)",,n
 CARGO_MURTI,Ganesh murti,Cargo name: a Ganesh idol from the Pen workshops,,neutral,24,Murti = sacred idol. Use the respectful word; never 'statue' or 'doll'.
 CARGO_OXYGEN_CYLINDERS,Medical oxygen cylinders,Cargo name,,neutral,28,
 CARGO_RELIEF_KITS,Relief kits,"Cargo name: flood relief (food, blankets, medicines)",,neutral,24,
+STORY_REQ_CASH,Needs {amount} in cash,Why a story choice is locked: it costs money the player does not have; {amount} is formatted money,,neutral,60,
+DLR_ROLE_YEAR_HELD,{role} · {year} · Set aside for you,Dealer: a used truck the story reserved for the player at a fair price,,warm,70,
+MSG_CH4_SISTER_TRUCK,"Bhau, the Dharashiv dealer has an old 1109, same year as your Sathi's sister. Engine is honest, I checked it myself. He will hold it at four lakh twenty for you.",Phone message from Anwar Shaikh,Anwar Shaikh,playful,220,"Mechanic, Solapur transport nagar. Dakhini flavour, playful, honest about engines. Fictional messenger app; short, chatty. Original fiction; real places as settings, fictional companies. Keep the register plain and warm (story-characters section 6)."
+GAR_PAY_ARREARS,Pay overdue EMI ({amount}),Garage / business finance button: pay a missed loan instalment now; amount is money. Three missed instalments and the bank takes the truck.,,urgent,36,
+ERR_FLEET_NO_ARREARS,Nothing is overdue on this loan.,Error toast: Pay overdue EMI pressed with no missed instalment,,neutral,60,

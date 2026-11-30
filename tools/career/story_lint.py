@@ -21,6 +21,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+DEALERS = {"dharashiv"}  # FleetState.DEALERS
 DATA = ROOT / "game" / "Data"
 EVENTS = {
     "contract_completed", "contract_failed", "contract_accepted", "truck_repaired", "truck_serviced", "emi_paid", "company_registered",
@@ -29,6 +30,13 @@ EVENTS = {
     "place_discovered", "level_up", "skill_learned", "rested", "day_changed", "dialogue_finished", "quest_completed", "roadside_fixed",
     "truck_arrived", "board_opened", "weighbridge_checked", "campaign_ended", "messages_read", "world_event_started", "state",
 }
+# Events that happen once (or reach a lasting state) and may already be past when
+# a quest starts: an objective on them would soft-lock. Use "state" + requires.
+ONE_SHOT = {
+    "company_registered": "registered", "company_stage_reached": "stage", "truck_acquired": "trucks",
+    "driver_hired": "drivers", "depot_acquired": "depots", "region_discovered": "-", "place_discovered": "-",
+    "level_up": "level", "skill_learned": "-",
+}
 
 
 def main() -> int:
@@ -36,6 +44,7 @@ def main() -> int:
     econ = json.loads((DATA / "Career" / "economy.json").read_text(encoding="utf-8"))
     places = {r[0] for r in json.loads((DATA / "World" / "places.json").read_text(encoding="utf-8"))["places"]}
     cargo = {c["id"] for c in json.loads((DATA / "Vehicles" / "cargo.json").read_text(encoding="utf-8"))["cargo"]}
+    trucks = {t["id"] for t in json.loads((DATA / "Vehicles" / "trucks.json").read_text(encoding="utf-8"))["trucks"]}
     industries = {i["id"] for i in econ["industries"]} | set(story.get("story_sites", {}))
     errors: list[str] = []
     err = errors.append
@@ -63,6 +72,15 @@ def main() -> int:
                 err(f"{where}: unknown message {e['message']}")
             if "world_event" in e and e["world_event"] not in events:
                 err(f"{where}: unknown world event {e['world_event']}")
+            if "dealer_listing" in e:
+                ld = story.get("story_listings", {}).get(e["dealer_listing"])
+                if ld is None:
+                    err(f"{where}: unknown story listing {e['dealer_listing']}")
+                else:
+                    if ld["model"] not in trucks:
+                        err(f"{where}: story listing {e['dealer_listing']} has unknown model {ld['model']}")
+                    if ld["dealer"] not in DEALERS:
+                        err(f"{where}: story listing {e['dealer_listing']} at {ld['dealer']}, which has no dealer {sorted(DEALERS)}")
             if "story_driver" in e:
                 if e["story_driver"] not in story.get("story_drivers", {}):
                     err(f"{where}: unknown story driver {e['story_driver']}")
@@ -119,6 +137,9 @@ def main() -> int:
         for o in q["objectives"]:
             if o["event"] not in EVENTS:
                 err(f"{w}: unknown objective event {o['event']}")
+            if o["event"] in ONE_SHOT:
+                err(f"{w}: objective on one-shot event {o['event']} can already be past when the quest starts; "
+                    f"use event 'state' with requires {{{ONE_SHOT[o['event']]}: ...}}")
             if o.get("story") and o["story"] not in contracts:
                 err(f"{w}: unknown story contract {o['story']}")
             if o["event"] == "dialogue_finished":
@@ -187,8 +208,10 @@ def main() -> int:
                             reach_endings.add(e["ending"])
                     if ch.get("next"):
                         nxt.append(ch["next"])
-                if all(ch.get("requires") for ch in n["choices"]):
-                    err(f"dialogue {did}/{nid}: every choice is conditional (could soft-lock)")
+                def costs(ch):
+                    return any(int(e.get("cash_inr", 0)) < 0 for e in ch.get("effects", []))
+                if all(ch.get("requires") or costs(ch) for ch in n["choices"]):
+                    err(f"dialogue {did}/{nid}: every choice is conditional or costs cash (could soft-lock)")
             elif n.get("next"):
                 nxt.append(n["next"])
             elif not n.get("end"):

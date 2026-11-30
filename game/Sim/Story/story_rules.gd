@@ -80,7 +80,8 @@ static func unmet(world: SimWorld, cond: Dictionary) -> Dictionary:
 	return {}
 
 
-## Payload matching for objectives: plain values compare as text; an Array
+## Payload matching for objectives: plain values compare as text (str(), so
+## bools read "true"/"false"); an Array
 ## payload value matches when it contains the wanted value (contract tags).
 static func matches(where: Dictionary, payload: Dictionary) -> bool:
 	for k: String in where:
@@ -88,10 +89,10 @@ static func matches(where: Dictionary, payload: Dictionary) -> bool:
 		if have is Array:
 			var found: bool = false
 			for v: Variant in have as Array:
-				found = found or String(v) == String(where[k])
+				found = found or str(v) == str(where[k])
 			if not found:
 				return false
-		elif String(have) != String(where[k]):
+		elif str(have) != str(where[k]):
 			return false
 	return true
 

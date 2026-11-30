@@ -27,6 +27,7 @@ func _run(seed_value: int, ending: StringName) -> CampaignBot:
 		b.world.business.drivers.size(), b.world.business.depots.depots.size(), b.world.profile.integrity, chapters,
 		Time.get_ticks_msec() - t0, open])
 	assert_eq(open, [] as Array[String], "every main quest on this path is done")
+	assert_false(b.stuck, "the company never lost its last truck")
 	return b
 
 

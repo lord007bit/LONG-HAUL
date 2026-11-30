@@ -18,6 +18,14 @@ const POLICIES: Dictionary = {
 const COURSE: StringName = &"defensive"
 ## Company trucks the bot keeps for the tender (player truck + this many).
 const FLEET_TRUCKS: int = 2
+## Growth purchases leave this many months of obligations (EMIs, salaries,
+## leases) in cash, plus the CareerBot reserve, like a careful owner would.
+const RESERVE_MONTHS: float = 2.0
+const MIN_PAYLOAD_KG: float = 5000.0
+const GENERAL_BODIES: Array[String] = ["open_highside", "half_body", "container"]
+## Cash on top of overdue instalments the bot wants after a missed EMI
+## (a fuel float so the next bill is not missed too).
+const RESCUE_BUFFER: int = 3000000
 
 var policy: Dictionary = {}
 var ending_goal: StringName = &"merge"
@@ -25,6 +33,11 @@ var choices_made: Dictionary = {}
 var _skip: Dictionary = {}
 var _target_place: StringName = &""
 var _target_steps: int = 0
+## Set when play cannot continue (no truck and no money for one).
+var stuck: bool = false
+## Trucks sold / working-capital loans taken to cover missed instalments.
+var rescues: int = 0
+var loans_taken: int = 0
 
 
 static func new_campaign(seed_value: int, ending: StringName = &"merge") -> CampaignBot:
@@ -38,20 +51,30 @@ static func new_campaign(seed_value: int, ending: StringName = &"merge") -> Camp
 
 
 func finished() -> bool:
-	return world.story.ending != ""
+	return world.story.ending != "" or stuck
 
 
-## Plays until the campaign ends or `real_hours` of modelled play pass.
+## Plays until the campaign ends or `real_hours` of modelled play pass. Stops
+## as stuck when modelled time stops moving (nothing left to drive).
 func play_campaign(real_hours: float, max_steps: int = 20000) -> void:
 	var steps: int = 0
+	var idle: int = 0
 	while not finished() and real_s < real_hours * 3600.0 and steps < max_steps:
 		steps += 1
+		var before: float = real_s
+		var day0: int = world.clock.game_seconds
 		step()
+		idle = idle + 1 if real_s == before and world.clock.game_seconds == day0 else 0
+		if idle > 40:
+			stuck = true
 	_story()
 
 
 func step() -> void:
 	_story()
+	if world.fleet.trucks.is_empty():
+		_buy_used_truck(true)
+	_rescue()
 	_grow()
 	_dispatch_fleet()
 	var t: FleetTruck = world.fleet.active()
@@ -140,6 +163,20 @@ func _cash() -> int:
 	return world.ledger.balance(&"cash")
 
 
+## Cash a growth purchase must leave behind: the CareerBot reserve plus
+## RESERVE_MONTHS of loan instalments, salaries and depot leases.
+func _growth_reserve(extra_month: int = 0) -> int:
+	var month: int = extra_month
+	for l: Variant in world.fleet.loans.values():
+		month += (l as TruckLoan).emi_paise
+	for d: Driver in world.business.drivers.values():
+		month += d.salary_month_paise
+	for id: StringName in world.business.depots.ids():
+		if not bool(world.business.depots.get_depot(id).get("owned", false)):
+			month += DepotRules.lease_day_paise(id) * SimClock.DAYS_PER_MONTH
+	return CASH_RESERVE + int(float(month) * RESERVE_MONTHS)
+
+
 ## Company growth as the story asks for it.
 func _grow() -> void:
 	var t: FleetTruck = world.fleet.active()
@@ -152,12 +189,15 @@ func _grow() -> void:
 		world.execute(FleetCommands.RepairComponent.new(t.id, _most_worn(t), WORKSHOP_TIER, false))
 	if t != null and _active("ch2_upgrade"):
 		var cat: TruckCatalog = TruckCatalog.shared()
-		var ids: Array[StringName] = cat.upgrade_ids()
-		ids.sort_custom(func(a: StringName, b: StringName) -> bool:
-			return FleetPricing.upgrade_cost(cat, t.model, a) < FleetPricing.upgrade_cost(cat, t.model, b))
-		for u: StringName in ids:
-			if t.upgrade_problem(cat, u) == &"" and world.execute(FleetCommands.InstallUpgrade.new(t.id, u)).ok:
-				break
+		var best_u: StringName = &""
+		var best_cost: int = 0
+		for u: StringName in cat.upgrade_ids():
+			var cost: int = FleetPricing.upgrade_cost(cat, t.model, u)
+			if t.upgrade_problem(cat, u) == &"" and (best_u == &"" or cost < best_cost):
+				best_u = u
+				best_cost = cost
+		if best_u != &"":
+			world.execute(FleetCommands.InstallUpgrade.new(t.id, best_u))
 	var want_trucks: int = 0
 	if world.story.quest_state(&"ch4_second_truck") != StoryState.LOCKED:
 		want_trucks = 2
@@ -169,9 +209,7 @@ func _grow() -> void:
 			and world.story.flag("driver_sandy") == 1:
 		_hire_driver()
 	if world.business.registered and world.business.depots.depots.is_empty() and world.story.quest_state(&"ch5_depot") == StoryState.ACTIVE:
-		for id: StringName in BusinessData.shared().depot_ids():
-			if world.execute(BusinessCommands.AcquireDepot.new(id, false)).ok:
-				break
+		_lease_depot()
 	if _active("ch5_academy"):
 		for d: Driver in world.business.drivers.values():
 			if d.status == Driver.IDLE and world.business.trip_for_truck(d.truck) == null:
@@ -188,12 +226,76 @@ func _most_worn(t: FleetTruck) -> StringName:
 	return worst
 
 
-func _buy_used_truck() -> void:
+## Missed instalments: pay them when the cash is there; otherwise borrow
+## working capital, and only then sell the newest truck that is not the
+## player's own (business-economy §11: other assets go before the original
+## truck), so the bank never repossesses the fleet.
+func _rescue() -> void:
+	# Pay any missed instalment as soon as the cash is there (resets the
+	# bank's three-strikes count).
+	for l: Variant in world.fleet.loans.values():
+		var tl: TruckLoan = l
+		if tl.arrears_paise > 0 and _cash() >= tl.arrears_paise:
+			world.execute(FleetCommands.PayArrears.new(tl.id))
+	var owed: int = 0
+	for l: Variant in world.fleet.loans.values():
+		if (l as TruckLoan).missed > 0:
+			owed += (l as TruckLoan).arrears_paise + (l as TruckLoan).emi_paise
+	if owed == 0 or _cash() >= owed + RESCUE_BUFFER:
+		return
+	# First a working-capital loan (cash for the arrears and a fuel float),
+	# then, if the bank says no, a truck sale.
+	if world.business.registered:
+		var want: int = owed + 2 * RESCUE_BUFFER - _cash()
+		var top: int = BusinessLoans.limit(world, &"working_capital")
+		var step_p: int = 500000
+		var amount: int = mini(maxi(int(ceil(float(want) / float(step_p))) * step_p, 2500000), top / step_p * step_p)
+		if amount > 0 and world.execute(BusinessCommands.TakeLoan.new(&"working_capital", amount, 12)).ok:
+			loans_taken += 1
+			return
+	if _cash() >= owed or world.fleet.trucks.size() <= 1:
+		return
+	var ids: Array[StringName] = world.fleet.truck_ids()
+	for i: int in range(ids.size() - 1, -1, -1):
+		if ids[i] == world.fleet.active_truck or ids[i] == ids[0]:
+			continue
+		if world.execute(FleetCommands.SellTruck.new(ids[i])).ok:
+			rescues += 1
+			return
+
+
+## Leases the cheapest depot the company may open.
+func _lease_depot() -> void:
+	var best: StringName = &""
+	for id: StringName in BusinessData.shared().depot_ids():
+		if not DepotRules.region_allowed(world, id):
+			continue
+		if best == &"" or DepotRules.lease_day_paise(id) < DepotRules.lease_day_paise(best):
+			best = id
+	if best == &"":
+		return
+	# A lease is a small running cost (no loan): the basic reserve and a
+	# second month in hand are enough.
+	var month: int = DepotRules.lease_day_paise(best) * SimClock.DAYS_PER_MONTH
+	if _cash() - month >= CASH_RESERVE + month:
+		world.execute(BusinessCommands.AcquireDepot.new(best, false))
+
+
+func _buy_used_truck(replace: bool = false) -> void:
 	var cat: TruckCatalog = TruckCatalog.shared()
 	for dealer: StringName in FleetState.DEALERS:
+		# The cheapest truck that carries at least the starter's payload (a
+		# company truck has to earn its EMI on real loads).
+		# A truck the story set aside comes first; otherwise general-purpose
+		# bodies only (a tipper or tanker finds few loads).
 		var best: Dictionary = {}
 		for item: Variant in world.fleet.dealer_listings(dealer):
 			var it: Dictionary = item
+			if it.has("story"):
+				best = it
+				break
+			if cat.spec(StringName(it["model"])).max_payload_kg() < MIN_PAYLOAD_KG or not GENERAL_BODIES.has(String(it.get("body", ""))):
+				continue
 			if best.is_empty() or int(it["price"]) < int(best["price"]):
 				best = it
 		if best.is_empty():
@@ -201,7 +303,8 @@ func _buy_used_truck() -> void:
 		var price: int = int(best["price"])
 		var tenure: int = int((cat.finance()["tenures_months"] as Array).back())
 		var down: int = FleetPricing.min_down_paise(cat, price, true)
-		if _cash() - down < CASH_RESERVE / 2:
+		var emi: int = FleetPricing.emi(price - down, roundi(float(cat.finance()["used_apr"]) * 10000.0), tenure)
+		if _cash() - down < (CASH_RESERVE / 4 if replace else _growth_reserve(emi)):
 			continue
 		if world.execute(FleetCommands.BuyUsedTruck.new(dealer, int(best["listing"]), down, tenure)).ok:
 			return
@@ -244,9 +347,37 @@ func _dispatch_fleet() -> void:
 			world.execute(FleetCommands.InspectTruck.new(tid, WORKSHOP_TIER))
 			for c: Variant in t.condition.failures.keys():
 				world.execute(FleetCommands.RepairComponent.new(tid, c as StringName, WORKSHOP_TIER, false))
-		world.execute(ContractCommands.OpenJobBoard.new(t.location))
-		for c: Contract in world.contracts.offers(t.location):
-			if c.expires_at <= world.clock.game_seconds or c.has_tag(&"story"):
-				continue
-			if FleetSim.dispatch_problem(world, c, t, d).is_empty() and world.execute(BusinessCommands.DispatchContract.new(c.id, tid, d.id)).ok:
+		# The truck's own town first, then the boards of the nearest hubs (the
+		# driver runs empty to the pickup).
+		var places: Array[StringName] = [t.location]
+		for h: StringName in _near_hubs(t.location):
+			if not places.has(h):
+				places.append(h)
+		var sent: bool = false
+		for place: StringName in places:
+			world.execute(ContractCommands.OpenJobBoard.new(place))
+			for c: Contract in world.contracts.offers(place):
+				if c.expires_at <= world.clock.game_seconds or c.has_tag(&"story"):
+					continue
+				if FleetSim.dispatch_problem(world, c, t, d).is_empty() and world.execute(BusinessCommands.DispatchContract.new(c.id, tid, d.id)).ok:
+					sent = true
+					break
+			if sent:
 				break
+
+
+## The two hubs nearest a place by road.
+func _near_hubs(place: StringName) -> Array[StringName]:
+	var hubs: Array[StringName] = CareerBot.hub_places()
+	var near: Array[StringName] = []
+	for _i: int in 2:
+		var best: StringName = &""
+		var best_km: float = INF
+		for h: StringName in hubs:
+			var km_h: float = ContractRoutes.econ_km(place, h)
+			if h != place and not near.has(h) and km_h > 0.0 and km_h < best_km:
+				best = h
+				best_km = km_h
+		if best != &"":
+			near.append(best)
+	return near

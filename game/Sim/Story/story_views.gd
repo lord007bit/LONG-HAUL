@@ -24,7 +24,7 @@ static func dialogue_vm(world: SimWorld) -> Dictionary:
 	var i: int = 0
 	for ch: Variant in n.get("choices", []):
 		var chd: Dictionary = ch
-		var why: Dictionary = StoryRules.unmet(world, chd.get("requires", {}))
+		var why: Dictionary = StoryState.choice_unmet(world, chd)
 		choices.append({"index": i, "key": StringName(chd.get("text", "")), "enabled": why.is_empty(),
 			"reason_key": StringName(why.get("key", "")), "reason_args": why.get("args", {})})
 		i += 1

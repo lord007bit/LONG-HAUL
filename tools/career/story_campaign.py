@@ -175,6 +175,9 @@ def build(row) -> dict:
                                                  DEFAULT_TONE.get(frm, "neutral"), 220, f"{SPEAKERS[frm][1]} Fictional messenger app; short, chatty. {NOTE}", SPEAKERS[frm][0])}
         return mid
 
+    # ---------------------------------------------------------------- story dealer listings
+    story_listings = {}
+
     # ---------------------------------------------------------------- story sites (scripted endpoints only)
     story_sites = {}
 
@@ -410,7 +413,7 @@ def build(row) -> dict:
           start_message=msg("ch2_kulwant_call", "sunanda", "A Sardarji is sitting at my dhaba asking for Datta's child. Says he will wait. Come when you are near Solapur. - Sunanda"),
           reward={"xp": 900, "rel": {"kulwant": 10}})
     quest("ch2_papers", 2, "main", "Papers", "Register your company. The big shippers only sign with registered transporters.",
-          [obj("company_registered", "Register your company", oid=O("ch2_papers"))], after=["ch2_ustad"], start_dialogue="ch2_papers", reward={"xp": 900})
+          [obj("state", "Register your company", requires={"registered": True}, oid=O("ch2_papers"))], after=["ch2_ustad"], start_dialogue="ch2_papers", reward={"xp": 900})
     quest("ch2_ghat_ka_sabak", 2, "main", "Ghat ka Sabak", "Follow Ustad-ji's lesson down the Kasara ghat: Lasalgaon onions to Vashi APMC, in low gear with the exhaust brake.",
           [obj("contract_completed", "Deliver the onions from Lasalgaon to Vashi", story="ghat_sabak", oid=O("ch2_ghat_ka_sabak"))],
           after=["ch2_ustad"], start_dialogue="ch2_ghat", reward={"xp": 1400, "rel": {"kulwant": 10}, "end_dialogue": "ch2_ghat_done"})
@@ -565,9 +568,16 @@ def build(row) -> dict:
         ("gurpreet", "I started this morning. Your service records are already on my table."),
     ])
     sc("chandrapur_cement", "chandrapur_cement", "butibori_midc", "cement", 0.9, 1.2)
-    quest("ch4_second_truck", 4, "main", "Two Trucks", "Ustad-ji is right: grow the company. Own a second truck.",
+    # A fair first fleet truck: an old sister of the Purana Sathi at the Dharashiv
+    # dealer, priced like the starter, so the quest fits a Chapter 4 bank balance
+    # (dealer stock is otherwise Rs 10-25 lakh). Any truck counts.
+    story_listings["anwar_lp1109"] = {"dealer": "dharashiv", "model": "lp1109", "age_years": 13, "odometer_km": 610000,
+                                      "condition": 0.6, "price_inr": 420000}
+    quest("ch4_second_truck", 4, "main", "Two Trucks", "Ustad-ji is right: grow the company. Own a second truck. Anwar has found an old LP 1109 at the Dharashiv dealer, priced fairly.",
           [obj("state", "Own two trucks", requires={"trucks": 2}, oid=O("ch4_second_truck"))],
-          after=["ch3_confront", "ch3_thanda_safar"], requires={"level": 12}, start_dialogue="ch4_fleet", reward={"xp": 1500})
+          after=["ch3_confront", "ch3_thanda_safar"], requires={"level": 12}, start_dialogue="ch4_fleet", reward={"xp": 1500},
+          start_effects=[{"dealer_listing": "anwar_lp1109"}],
+          start_message=msg("ch4_sister_truck", "anwar", "Bhau, the Dharashiv dealer has an old 1109, same year as your Sathi's sister. Engine is honest, I checked it myself. He will hold it at four lakh twenty for you."))
     quest("ch4_sathi_body", 4, "main", "A Body from Namakkal", "The Purana Sathi's new cab body has arrived at the NH44 south border yard. Bring it to Datta's stall.",
           [obj("contract_completed", "Bring the cab body to Datta's stall", story="body_namakkal", oid=O("ch4_sathi_body"))],
           after=["ch4_second_truck"], start_dialogue="ch4_sathi_body",
@@ -1065,6 +1075,7 @@ def build(row) -> dict:
         "messages": messages,
         "story_contracts": contracts,
         "story_sites": story_sites,
+        "story_listings": story_listings,
         "story_drivers": {"sandy": {"name": "Sandeep Waghmare", "age": 23, "place": "latur", "level": 3, "driving": 0.55, "fuel_eff": 0.4,
                                     "care": 0.35, "ghat": 0.4, "reliability": 0.6, "potential": 0.9, "traits": ["speed_lover"]}},
         "world_events": world_events,
