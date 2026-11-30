@@ -45,6 +45,7 @@ theme/custom="res://UI/Theme/long_haul_theme.tres"
 [internationalization]
 
 locale/fallback="en"
+locale/include_text_server_data=true
 locale/translations=PackedStringArray("res://Data/Localization/MasterText.en.translation", "res://Data/Localization/MasterText.hi.translation", "res://Data/Localization/WorldText.en.translation", "res://Data/Localization/WorldText.hi.translation")
 
 [physics]

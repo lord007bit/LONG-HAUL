@@ -54,6 +54,9 @@ jobs:
           echo "$v"
           case "$v" in 4.7.2.stable.*) ;; *) echo "::error::unexpected Godot version $v"; exit 1;; esac
 
+      - name: Python tools for the Hindi shaping check (uharfbuzz)
+        run: python3 -m pip install --user --break-system-packages -r tools/loc/requirements.txt
+
       - name: Fetch pinned reference repos and verify vendored copies
         run: tools/fetch_resources.sh
 

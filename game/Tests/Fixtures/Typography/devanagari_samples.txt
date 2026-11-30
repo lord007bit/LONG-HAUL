@@ -1,0 +1,22 @@
+# Test-only Devanagari stress strings (localization-architecture §7 and §8).
+# Never shipped, never in the master CSV. Shaped by tools/loc/hindi_shaping.py
+# (HarfBuzz) and laid out by Tests/UI/test_typography.gd at the four logical
+# sizes. One sample per line; '#' lines are comments.
+#
+# Conjuncts: क्ष त्र ज्ञ श्र द्ध द्व ह्म ट्ट ड्ड स्त्र
+क्षमता, त्रिपुरा, ज्ञानेश्वर, श्रद्धा, द्वारका, ब्रह्मा, चिट्ठी, गड्डी, स्त्री
+# Reph and rakar: र्क र्म र्य; प्र क्र ट्र
+कर्ज़, धर्मकाँटा, सूर्य, प्रमाणपत्र, क्रेडिट, ट्रक, ड्राइवर
+# Nukta: क़ ख़ ग़ ज़ ड़ ढ़ फ़
+क़र्ज़, ख़राब, ग़लत, ज़िंदगी, गाड़ी, पढ़ाई, फ़्यूल
+# Every matra, anusvara, chandrabindu, visarga, virama at end
+का कि की कु कू कृ के कै को कौ कं काँ कः क्
+# Danda and double danda; Western digits; the rupee sign; Indian grouping
+ईएमआई भर दी गई। अगली किस्त ₹1,25,000 है॥ बाक़ी ₹3.80 लाख
+# Mixed scripts: brand words, a plate, keys, an arrow
+LONG HAUL में आपका ट्रक MH 25 AB 1234 तैयार है — W/S दबाएँ, Esc से रुकें; धाराशिव → पुणे
+# Long word for wrapping (no break opportunity inside it)
+अंतर्राष्ट्रीयकरणसम्बन्धीप्रक्रियाओं
+# Typical game lines (dialogue, HUD, finance)
+पुत्तर, घाट पर ढलान से पहले छोटा गियर, ढलान पर नहीं। एग्ज़ॉस्ट ब्रेक चालू।
+ओवरड्राफ़्ट: ₹50,000 में से ₹12,500 इस्तेमाल · ब्याज 14% · 7 दिन की मोहलत

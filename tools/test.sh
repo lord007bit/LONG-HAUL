@@ -25,6 +25,16 @@ step "lint: localization"
 python3 "$ROOT/tools/loc/loc_lint.py" || fail=1
 python3 "$ROOT/tools/loc/hardcoded_lint.py" || fail=1
 python3 "$ROOT/tools/career/story_lint.py" || fail=1
+step "lint: Hindi shaping (HarfBuzz through the game's font chain)"
+HB_PY="${HB_PYTHON:-python3}"
+if "$HB_PY" -c "import uharfbuzz" 2>/dev/null; then
+  "$HB_PY" "$ROOT/tools/loc/hindi_shaping.py" || fail=1
+  "$HB_PY" "$ROOT/tools/loc/hindi_shaping.py" --self-test >/dev/null || { echo "!! hindi_shaping self-test failed"; fail=1; }
+elif [ -n "${CI:-}" ]; then
+  echo "!! uharfbuzz missing in CI (pip install -r tools/loc/requirements.txt)"; fail=1
+else
+  echo "-- hindi_shaping skipped: uharfbuzz missing (pip install -r tools/loc/requirements.txt, or HB_PYTHON=.venv/bin/python)"
+fi
 step "lint: recorded voice lines (keys, languages, formats)"
 python3 "$ROOT/tools/audio/voice_lines.py" check || fail=1
 step "lint: boundaries + deprecated API"

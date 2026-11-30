@@ -1,0 +1,1 @@
+uharfbuzz>=0.37   # tools/loc/hindi_shaping.py (Stage L typography QA)
