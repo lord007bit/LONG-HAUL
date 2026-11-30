@@ -15,7 +15,7 @@ Plan and per-package log: `docs/stage-l/stage-l-plan.md`. Full audit (step 13): 
 
 ## 1. Verification summary
 
-The full gate (`tools/test.sh`) on the final code: see §8 for the run and its result.
+Running `GODOT=<4.7.2 binary> HB_PYTHON=.venv/bin/python tools/test.sh` on the final code (`ae316ca`) gave **exit 0, "ALL CHECKS PASSED"**. GUT: **562 tests, 562 passed, 54,970 asserts** (Stage 6 follow-up: 541). `compile_all` 263 scripts, 0 failed. Every other lint 0. Asset validator 34/34. Envelope bench 23/23. Smoke run clean, with no leaks.
 
 | Check | Result |
 |---|---|
@@ -91,7 +91,27 @@ These are the open points of `docs/stage-6/cultural-self-review.md`. Review guid
 
 ## 8. Gate, CI and pull request
 
-Filled in when the final gate and CI finish. See the end of this report.
+**Final gate (`ae316ca`): exit 0, ALL CHECKS PASSED.**
+
+| Step | Result |
+|---|---|
+| `loc_lint` | 2521 keys, 2516 referenced, 0 errors / 0 warnings |
+| `hindi_shaping` | 2520 strings + 9 stress lines, 0 errors |
+| `hardcoded_lint`, `boundary_lint`, `deprecated_api_lint`, `ui_scene_lint`, `verify_api_notes` | 0 findings each |
+| `story_lint` | 70 quests, 70 dialogues, 43 story contracts, 9 world events, 0 errors |
+| Asset validator | 34 assets, 0 failed |
+| `compile_all` | 263 scripts, 0 failed |
+| GUT | 562 / 562, 54,970 asserts |
+| Envelope bench | 23 verdicts, 0 failed |
+| Smoke: main scene, 300 frames | No errors, no leaks |
+
+**Earlier gate runs in this stage failed, and each failure was fixed:**
+- **`deprecated_api_lint` reported 3 findings.** The new label's `resolve` property shared a name with a deprecated engine method, the same trap as `VoiceLines.resolve()` in Stage 6. It was renamed `text_source`.
+- **Two runs were stopped on purpose** because files changed while they ran. Each was restarted on a clean tree.
+
+**Disclosed:** the GUT process prints `8 ObjectDB instances were leaked at exit` after all tests pass. The gate does not count this as a failure (only the smoke run is checked for leaks, and it is clean). Each Stage L test file run alone has no leak, so the warning comes from some combination of the 60 test scripts. I could not tie it to Stage L, and the Stage 6 CI logs that would show whether it was already there have expired. It is listed for Stage 7.
+
+**Pull request:** the Stage L PR from `arena/930926a0-long-haul` to `main`. PR #9 (Stage 6 follow-up) was merged, so this PR contains only the Stage L commits.
 
 ## How to reproduce
 

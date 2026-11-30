@@ -128,6 +128,7 @@ Every number below was produced by a tool in the repository. "How to re-check" a
 | Hindi on real hardware: by eye at your resolution | Verify in Stage 7 | You |
 | No voice recordings in either language (D-8) | Known gap, text-only dialogue | Open |
 | `emi_missed` notice formats a count as money in one unused argument | Cosmetic, nothing visible today | Stage 7 |
+| GUT prints "8 ObjectDB instances leaked at exit" after the full suite (not in any Stage L test file alone; smoke run clean) | Test hygiene | Stage 7 |
 
 No known placeholder, BBCode, coverage, overflow or glyph defects remain.
 
