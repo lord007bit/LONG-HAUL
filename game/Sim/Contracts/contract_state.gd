@@ -85,7 +85,12 @@ func refresh_board(world: SimWorld, place: StringName) -> int:
 	var target: int = ContractGenerator.board_size(world.profile)
 	var sources: Array[StringName] = ContractGenerator.source_industries(world, place)
 	var company: int = DepotRules.company_contract_slots(world, place)
-	if (not sources.is_empty() or company > 0) and (int(b["day"]) != world.clock.day() or _public_count(kept) < target / 2):
+	# A town with no shipper in phone range (e.g. Mehkar) still guarantees
+	# loads the driver can take, picked up at the nearest shippers (A3).
+	var nearby: Array[StringName] = []
+	if sources.is_empty() and world.fleet.active() != null:
+		nearby = nearby_sources(place)
+	if (not sources.is_empty() or not nearby.is_empty() or company > 0) and (int(b["day"]) != world.clock.day() or _public_count(kept) < target / 2):
 		var rng: SimRng = world.rng.stream(&"contracts")
 		var tries: int = 0
 		while not sources.is_empty() and _public_count(kept) < target and tries < target * 4:
@@ -103,6 +108,8 @@ func refresh_board(world: SimWorld, place: StringName) -> int:
 		if not sources.is_empty():
 			made += _recurring_slots(world, kept, sources, rng)
 			made += _guarantee_fit(world, kept, sources, rng)
+		elif not nearby.is_empty():
+			made += _guarantee_fit(world, kept, nearby.slice(0, 4), rng)
 		if company > 0:
 			made += _company_contracts(world, kept, place, company, rng)
 		b["day"] = world.clock.day()
@@ -159,9 +166,11 @@ func _guarantee_fit(world: SimWorld, kept: Array, sources: Array[StringName], rn
 		kept.append(c2)
 		fit += 1
 		made += 1
-	if fit == 0 and not sources.is_empty():
+	if fit < MIN_FIT and not sources.is_empty():
 		var place: StringName = StringName(CareerData.shared().industry(sources[0])["place"])
 		for src: StringName in nearby_sources(place):
+			if fit >= MIN_FIT:
+				break
 			var c3: Contract = null
 			for _i: int in NEARBY_TRIES:
 				c3 = ContractGenerator.generate(world, src, rng, true)
@@ -172,7 +181,7 @@ func _guarantee_fit(world: SimWorld, kept: Array, sources: Array[StringName], rn
 				c3.id = world.ids.allocate(&"contract")
 				kept.append(c3)
 				made += 1
-				break
+				fit += 1
 	return made
 
 

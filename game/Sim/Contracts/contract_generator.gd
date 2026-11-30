@@ -8,6 +8,8 @@ extends RefCounted
 ## "contracts" RNG stream is used, so a board is reproducible by seed.
 
 const MIN_STOCK_T: float = 1.0
+## Distance at which a consignee's draw weight halves (gravity model).
+const BUYER_KM_HALF: float = 250.0
 
 
 static func cd() -> CareerData:
@@ -74,10 +76,17 @@ static func generate(world: SimWorld, origin: StringName, rng: SimRng, fit: bool
 	var cls: StringName = StringName(cdata["class"])
 	# Consignee weighted by how starved its input is.
 	var buyers: Array[StringName] = _buyers(origin, cargo)
+	if fit:
+		buyers = _reachable_buyers(world, origin, buyers)
 	var w: Array[float] = []
 	var wsum: float = 0.0
+	var op0: StringName = StringName(ind["place"])
 	for b: StringName in buyers:
 		var x: float = (1.0 - eco.input_fill(b, cargo)) + 0.1
+		# Shippers prefer nearer consignees (gravity): a buyer BUYER_KM_HALF
+		# away weighs half as much as one next door (Stage 6, A3).
+		var km: int = ContractRoutes.econ_km(op0, StringName(cd().industry(b)["place"]))
+		x /= 1.0 + float(maxi(km, 0)) / BUYER_KM_HALF
 		w.append(x)
 		wsum += x
 	var bp: float = rng.next_float() * wsum
@@ -113,6 +122,27 @@ static func generate(world: SimWorld, origin: StringName, rng: SimRng, fit: bool
 	c2.expires_at = now + rng.next_int(int(ex[0]), int(ex[1])) * SimClock.SECONDS_PER_HOUR
 	c2.toll_reimbursed = rng.next_float() < float(cd().contracts["toll_reimbursed_chance"])
 	return c2
+
+
+## Board-guarantee loads (`fit`) go to consignees the driver may run to:
+## below the first distance band their level has not opened (e.g. "long",
+## 400 km+, before level 4), when any such buyer exists (Stage 6, A3: a
+## level-1 driver in Vidarbha otherwise drew 700 km runs and got nothing).
+static func _reachable_buyers(world: SimWorld, origin: StringName, buyers: Array[StringName]) -> Array[StringName]:
+	var max_km: int = 1 << 30
+	for id: StringName in [&"short", &"regional", &"long", &"legend"]:
+		var tag: Dictionary = cd().tag(id)
+		var gate: String = String(tag.get("gate", ""))
+		if int(tag.get("level", 0)) > world.profile.level or (gate != "" and not RpgRules.has_flag(world.profile, gate)):
+			max_km = int((tag["km"] as Array)[0])
+			break
+	var op: StringName = StringName(cd().industry(origin)["place"])
+	var near: Array[StringName] = []
+	for b: StringName in buyers:
+		var km: int = ContractRoutes.econ_km(op, StringName(cd().industry(b)["place"]))
+		if km >= 0 and km < max_km:
+			near.append(b)
+	return near if not near.is_empty() else buyers
 
 
 static func _buyers(origin: StringName, cargo: StringName) -> Array[StringName]:

@@ -395,6 +395,22 @@ SITES = [
      {"sugarcane": 50}),
     ("beed_cotton", "MAP_SITE_BEED_COTTON", "beed", ["mandi", "agri"], {"cotton_bales": 35, "soybean": 25},
      {"fmcg_pallets": 6}),
+    # Stage 6 (A3): Vidarbha & Khandesh trade loops, so a level-1 driver in
+    # the east has short and regional loads (cotton belt -> spinning mills,
+    # soy/tur -> dal and oil mills, Chandrapur coal -> Wardha steel ->
+    # Butibori MIDC). Real district economies, fictional operators.
+    ("amravati_cotton", "MAP_SITE_AMRAVATI_COTTON", "amravati", ["mandi", "agri"], {"cotton_bales": 40, "soybean": 30, "tur": 15},
+     {"fmcg_pallets": 8}),
+    ("akola_dal_oil", "MAP_SITE_AKOLA_DAL_OIL", "akola", ["factory", "agri"], {"grain_bags": 25, "edible_oil": 20},
+     {"soybean": 35, "tur": 20}),
+    ("hinganghat_spinning", "MAP_SITE_HINGANGHAT_SPINNING", "hinganghat", ["factory"], {"textiles": 20},
+     {"cotton_bales": 35, "chemical_drums": 3}),
+    ("wardha_steel", "MAP_SITE_WARDHA_STEEL", "wardha", ["factory"], {"steel_coil": 25, "steel_rebar": 15},
+     {"coal": 30, "limestone": 10}),
+    ("khamgaon_mandi", "MAP_SITE_KHAMGAON_MANDI", "khamgaon", ["mandi", "agri"], {"cotton_bales": 25, "edible_oil": 10},
+     {"soybean": 20, "fmcg_pallets": 6}),
+    ("dhule_textile", "MAP_SITE_DHULE_TEXTILE", "dhule", ["factory"], {"textiles": 15},
+     {"cotton_bales": 25, "edible_oil": 4}),
     ("hyderabad_pharma", "MAP_SITE_HYDERABAD_PHARMA", "hyderabad", ["factory"], {"pharma": 12},
      {"glass": 10, "chemical_drums": 10}),
     ("tn_solapur", "MAP_SITE_TRANSPORT_NAGAR_SOLAPUR", "solapur", ["transport_nagar"], {"fmcg_pallets": 20, "parcels": 15, "steel_rebar": 10, "cement": 15},

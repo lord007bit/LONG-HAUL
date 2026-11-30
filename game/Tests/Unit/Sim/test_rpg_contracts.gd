@@ -225,6 +225,25 @@ func test_starter_board_always_has_a_fitting_job() -> void:
 		assert_gt(fit, 0, "seed %d: at least one job for the starter truck" % seed_value)
 
 
+## Stage 6 (A3): a level-1 driver anywhere in Vidarbha & Khandesh gets the
+## same two takeable loads as at home (regional shippers, guarantee loads to
+## reachable consignees, nearby pickups for towns without a shipper).
+func test_level_one_boards_in_vidarbha_and_khandesh_have_fitting_jobs() -> void:
+	var towns: Array[StringName] = [&"nagpur", &"butibori", &"chandrapur", &"wardha", &"amravati", &"akola", &"jalgaon",
+		&"dhule", &"khamgaon", &"hinganghat", &"warora", &"bhusawal", &"mehkar", &"karanja", &"chalisgaon"]
+	for seed_value: int in [99, 7]:
+		for place: StringName in towns:
+			var w: SimWorld = _career(seed_value)
+			w.fleet.active().location = place
+			w.execute(ContractCommands.OpenJobBoard.new(place))
+			var fit: int = 0
+			for c: Contract in w.contracts.offers(place):
+				if ContractRules.eligibility(w, c, w.fleet.active()).is_empty():
+					fit += 1
+					assert_lt(c.econ_km, 400, "%s: a level-1 load is under the long band" % place)
+			assert_gte(fit, ContractState.MIN_FIT, "seed %d, %s: %d takeable loads at level 1" % [seed_value, place, fit])
+
+
 func test_gate_wait_rises_as_stock_runs_low() -> void:
 	var w: SimWorld = _career(9)
 	var ind: StringName = cd().industries_at(&"dharashiv")[0]
