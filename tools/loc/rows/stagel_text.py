@@ -37,5 +37,5 @@ def name_parts() -> list[str]:
 
 
 ROWS += [("NAME_" + p.upper(), p, "Part of a person's name (generated or story driver); transliterate", "neutral", 16,
-          "Transliterate the name the way the person would write it in Devanagari; Marathi ळ is written ल.")
+          "Transliterate the name the way the person would write it in Devanagari; keep Marathi ळ where the name has it (काळे, साळुंखे, कांबळे; glossary.md).")
          for p in name_parts()]

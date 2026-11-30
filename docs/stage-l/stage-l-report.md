@@ -1,7 +1,7 @@
 # Stage L Report: English + Hindi Localization
 
 **Date:** 2026-11-29. **Engine:** Godot 4.7.2-stable. **Branch:** `arena/930926a0-long-haul`. Stage 6 and its follow-ups are in PR #9. Stage L is on the same branch, in the PR named in §8.
-**Status:** complete in the sandbox, **awaiting your Hindi review and approval**. Stage 7 has **not** been started.
+**Status:** complete in the sandbox. **Your Hindi review (step 8) is imported (§9).** Waiting for the regional reviewers (D-9) and your approval. Stage 7 has **not** been started.
 
 Labels follow the Stage 0 convention:
 - **Impl** means the thing exists in code.
@@ -48,8 +48,9 @@ Running `GODOT=<4.7.2 binary> HB_PYTHON=.venv/bin/python tools/test.sh` on the f
 
 ## 3. Key decisions taken in this stage
 
-- **Register.** आप with -एँ imperatives for the player; तुम from elders and Patil; character voices kept (Kulwant's पुत्तर, Datta's बाळा, Anwar's अपुन / नक्को, Mehta's केम छो, Ramesh's नमस्कारा). Trucker Hinglish where it is what drivers say (लोड, डीज़ल, परमिट, टोल, चालान, ईएमआई).
-- **Gender-neutral player.** The game does not store the player's gender, so lines by or to the player avoid gendered verb endings (style guide §3). A final sweep found and fixed four lines that had slipped.
+- **Register.** आप with -एँ imperatives for the player in the UI; तुम from elders, and (your review decision) from Patil Seth and Inspector More; business contacts and other officials use आप. Character voices kept (Kulwant's पुत्तर, Datta's बाळा, Anwar's अपुन / नक्को, Mehta's केम छो, Ramesh's नमस्कारा). Trucker Hinglish where it is what drivers say (लोड, डीज़ल, परमिट, टोल, चालान, ईएमआई).
+- **Protagonist voice (changed in your review).** The translation first kept every line by or to the player gender-neutral. In step 8 you switched story dialogue, phone messages and narrative choices to natural masculine Hindi; UI buttons, tutorials, errors and achievements keep polite imperatives (style guide §3).
+- **Marathi ळ (changed in your review).** Kept in Maharashtra place names, Marathi surnames and cultural words that have it (तुळजापूर, चिपळूण, लोणावळा, काळे, कांबळे, पुरणपोळी …), with the Hindi गाँव suffix (glossary, style guide §5).
 - **Western digits** in Hindi, as you asked. Plates stay in Latin script.
 - **Driver names.** Saved in Latin script and shown in Devanagari through per-name-part rows. The simulation never sees the display language (tested by the state hash).
 - **Overdraft and pace (your Stage 6 question §13).** You left this to me. I kept the shipped numbers (limit 20 % of annualised 30-day turnover, ₹50k floor, ₹50 lakh cap, 14 % APR, +400 bp over the limit, 7 grace days, then a 12-month working-capital loan at +300 bp). Reasons are in `business-economy.md` §11. In short: every ending finishes on every seed tried, in 59–116 game hours, and the slower pace comes from a company having to pay its overdraft down before it grows. That is the behaviour the credit line was meant to create.
@@ -62,7 +63,7 @@ Running `GODOT=<4.7.2 binary> HB_PYTHON=.venv/bin/python tools/test.sh` on the f
 | Driver names stayed Latin in Hindi | `NAME_*` rows and `person_name()` at five display sites |
 | Road signs, yard fascias, name boards and painted fleet names stayed in the old language after a switch until their tile rebuilt | `LocLabel3D` re-resolves on Godot's translation-changed notification |
 | Three different English terms shared one Hindi word (Reliable/Trustworthy, Mentor/Ustad, the CH2 title/the truck's name) | Distinct Hindi; the remaining pairs are listed for you |
-| Four lines addressed the player with a masculine verb | Rewritten neutrally |
+| Four lines addressed the player with a masculine verb | Rewritten neutrally (the policy later changed in your review, §9) |
 | Exported builds would not ship the ICU line-break data and would fall back to simpler line-breaking rules | `locale/include_text_server_data = true` |
 
 ## 5. What I did and what is yours
@@ -70,7 +71,7 @@ Running `GODOT=<4.7.2 binary> HB_PYTHON=.venv/bin/python tools/test.sh` on the f
 **Done by me:** steps 1–7 and 9–13. That covers the audit, the English pass, the freeze, all 2,520 translations, the lint rules, the Godot setup, the switching tests on every screen, typography QA, the review pack and this report.
 
 **Yours:**
-1. **Step 8, the native-speaker review.** Open `docs/localization/hindi-review-guide.md` and follow §2–§3 through `hindi-review.csv`. Write corrections in `your_hindi` and notes in `your_comment`. Guide §4 lists the points that need your judgement: character voices, आप/तुम, gender, the same-Hindi pairs, and name spellings. §5 has the import command (`hindi.py import-review`), which re-runs the lint on your changes. I can apply your sheet if you send it back.
+1. ~~**Step 8, the native-speaker review.**~~ **Done** on 2026-11-29: 235 lines corrected and imported, plus 9 port lines you approved afterwards (§9).
 2. **D-9, regional reviewers.** Arrange them (§6).
 3. **Approve Stage L**, then trigger Stage 7.
 
@@ -112,6 +113,22 @@ These are the open points of `docs/stage-6/cultural-self-review.md`. Review guid
 **Disclosed:** the GUT process prints `8 ObjectDB instances were leaked at exit` after all tests pass. The gate does not count this as a failure (only the smoke run is checked for leaks, and it is clean). Each Stage L test file run alone has no leak, so the warning comes from some combination of the 60 test scripts. I could not tie it to Stage L, and the Stage 6 CI logs that would show whether it was already there have expired. It is listed for Stage 7.
 
 **Pull request:** PR #10 from `arena/930926a0-long-haul` to `main`. CI on `c3ea161` passed: push run `46446944454` and PR run `46446988134`. CI is a cold checkout with the official 4.7.2 binary, and it installs the HarfBuzz requirements, so the shaping step really runs there. PR #9 (Stage 6 follow-up) was merged, so this PR contains only the Stage L commits.
+
+## 9. Step 8: your native-speaker review
+
+Imported on 2026-11-29. Full record: audit §9.
+- **Import:** 235 corrected lines (233 MasterText, 2 WorldText), 0 comments. All other rows approved as-is. Before writing, every correction was checked against every Hindi lint rule: 0 problems.
+- **Follow-up, decided with you:**
+  - `बंदरगाह` → `पोर्ट` in 9 lines, including your own DLG_CH03_JNPA_001, which you approved.
+  - BIZ_LOAN_NO_OFFER keeps "वर्किंग कैपिटल" (plain noun, as in the English).
+  - Cash flow stays कैश-फ़्लो.
+  - The review guide, this report and the `NAME_*` translator notes were updated to your new rules.
+- **Rules changed:** masculine protagonist in story; Patil Seth and Inspector More on तुम; Marathi ळ kept in Maharashtra names (60 strings, all shape cleanly); the term changes listed in audit §9.
+- **Gate on the reviewed text:** `tools/test.sh` exit 0, "ALL CHECKS PASSED".
+  - GUT 562/562 (54,970 asserts), including Hindi overflow 16/16, crawler 16/16, locale 21/21, typography 4/4 and the three Hindi endings (0 problems).
+  - `loc_lint` 0/0, shaping 0 errors, every other lint 0, envelope bench 23/23, smoke clean.
+  - The GUT exit warning from §8 (8 ObjectDB instances leaked) is still present, as before.
+- **Environment note:** the sandbox was reset between sessions, so the Godot 4.7.2 binary was rebuilt from the pinned source tag with `tools/godot/build_godot.sh` before this run. No repository files were lost; the working tree matched `fef2727` exactly.
 
 ## How to reproduce
 
