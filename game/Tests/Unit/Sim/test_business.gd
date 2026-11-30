@@ -228,7 +228,7 @@ func test_working_capital_loan_limit_take_and_repay() -> void:
 	var spec: Dictionary = BusinessData.shared().finance()["loans"]["working_capital"]
 	var tenure: int = int((spec["tenures"] as Array)[0])
 	assert_eq(w.execute(BusinessCommands.TakeLoan.new(&"working_capital", limit + 100, tenure)).error_key, &"ERR_BIZ_LOAN_LIMIT")
-	var amount: int = maxi(int(spec["min_inr"]) * 100, limit / 2)
+	var amount: int = BusinessLoans.snap(w, &"working_capital", limit / 2)
 	var cash: int = w.ledger.balance(&"cash")
 	var r: SimResult = w.execute(BusinessCommands.TakeLoan.new(&"working_capital", amount, tenure))
 	assert_true(r.ok, str(r.error_key))

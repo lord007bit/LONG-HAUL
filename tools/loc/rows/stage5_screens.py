@@ -38,8 +38,6 @@ ROWS = [
     ("BIZ_CAPTION_COURSES", "Training courses", H, "neutral", 40),
     ("BIZ_TRAIN", "Train selected driver", B, "neutral", 30),
     ("BIZ_CLOSE_DEPOT", "Close depot", B, "neutral", 20),
-    ("BIZ_TAKE_LOAN", "Working-capital loan: {amount} over {months} months", "Business screen button; amount is money", "neutral", 60),
-    ("BIZ_NO_LOAN", "No working-capital loan on offer", "Business screen button (disabled): the bank offers nothing now", "neutral", 40),
     ("BIZ_REPAY_LOAN", "Repay selected loan", B, "neutral", 30),
     ("BIZ_TAB_FINANCE", "Finance", T, "neutral", 16),
     ("BIZ_STAT_CASH", "Cash", K, "neutral", 24),

@@ -347,25 +347,18 @@ class TakeLoan extends SimCommand:
 		var bad: SimResult = BusinessCommands._need_registered(world)
 		if bad != null:
 			return bad
-		var spec: Dictionary = (BusinessCommands.bd().finance()["loans"] as Dictionary).get(String(kind), {})
-		if spec.is_empty():
-			return SimResult.failure(&"ERR_BIZ_UNKNOWN_LOAN")
-		if not (spec["tenures"] as Array).has(float(tenure)) and not (spec["tenures"] as Array).has(tenure):
-			return SimResult.failure(&"ERR_BIZ_BAD_TENURE")
-		var limit: int = BusinessViews.loan_limit(world, kind, depot_id)
-		if amount <= 0 or amount > limit:
-			return SimResult.failure(&"ERR_BIZ_LOAN_LIMIT", {"amount": {"money": limit}})
-		if kind == &"working_capital" and amount < int(spec["min_inr"]) * 100:
-			return SimResult.failure(&"ERR_BIZ_LOAN_LIMIT", {"amount": {"money": int(spec["min_inr"]) * 100}})
+		var q: Dictionary = BusinessLoans.quote(world, kind, amount, tenure, depot_id)
+		if not bool(q["ok"]):
+			return SimResult.failure(StringName(q["error_key"]), q["error_args"])
 		var l: TruckLoan = TruckLoan.new()
 		l.id = world.ids.allocate(&"loan")
 		l.kind = kind
 		l.depot_id = depot_id
 		l.principal_paise = amount
 		l.outstanding_paise = amount
-		l.apr_bp = int(spec["apr_bp"]) + int(RpgRules.effect(world.profile, "loan_apr_add_bp"))
+		l.apr_bp = int(q["apr_bp"])
 		l.tenure_months = tenure
-		l.emi_paise = FleetPricing.emi(amount, l.apr_bp, tenure)
+		l.emi_paise = int(q["emi"])
 		l.start_day = world.clock.day()
 		world.fleet.loans[l.id] = l
 		world.ledger.post(&"cash", &"loans", amount, l.id, world.clock.game_seconds, &"FIN_MEMO_LOAN_DISBURSED", l.dims())

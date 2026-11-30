@@ -510,28 +510,46 @@
   },
   "loans": {
    "working_capital": {
-    "apr_bp": 1600,
+    "apr_bp": 1500,
     "tenures": [
      6,
      12,
+     18,
      24
     ],
+    "term_apr_add_bp": {
+     "6": 0,
+     "12": 50,
+     "18": 100,
+     "24": 150
+    },
     "max_inr": 500000,
     "max_revenue_months": 2.0,
     "min_inr": 25000,
+    "step_inr": 5000,
     "name_key": "BIZ_LOAN_WORKING_CAPITAL"
    },
    "depot": {
-    "apr_bp": 1200,
+    "apr_bp": 1150,
     "tenures": [
      24,
      36,
+     48,
      60
     ],
+    "term_apr_add_bp": {
+     "24": 0,
+     "36": 50,
+     "48": 100,
+     "60": 150
+    },
     "ltv": 0.7,
+    "min_inr": 100000,
+    "step_inr": 25000,
     "name_key": "BIZ_LOAN_DEPOT"
    }
   },
+  "max_debt_to_assets": 0.7,
   "tax": {
    "rate": 0.25,
    "period_months": 3

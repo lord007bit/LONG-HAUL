@@ -386,25 +386,9 @@ static func loan_rows(world: SimWorld) -> Array[Dictionary]:
 	return out
 
 
-## Largest loan of `kind` the bank offers now (paise).
+## Largest loan of `kind` the bank offers now (paise; stepped, debt-capped).
 static func loan_limit(world: SimWorld, kind: StringName, depot_id: StringName = &"") -> int:
-	var spec: Dictionary = (bd().finance()["loans"] as Dictionary).get(String(kind), {})
-	if spec.is_empty() or not world.business.registered:
-		return 0
-	if kind == &"working_capital":
-		var outstanding: int = 0
-		for l: TruckLoan in world.fleet.loans.values():
-			if l.kind == &"working_capital":
-				outstanding += l.outstanding_paise
-		var month_rev: int = int(pl_days(world, SimClock.DAYS_PER_MONTH * 5)["income"]) / 5
-		var cap: int = mini(int(spec["max_inr"]) * 100, int(float(month_rev) * float(spec["max_revenue_months"])))
-		return maxi(cap - outstanding, 0)
-	if kind == &"depot":
-		var dep: Dictionary = world.business.depots.get_depot(depot_id)
-		if dep.is_empty() or not bool(dep.get("owned", false)) or DepotRules.loan_for_depot(world, depot_id) != null:
-			return 0
-		return int(float(dep.get("book", 0)) * float(spec["ltv"]) / 100.0) * 100
-	return 0
+	return BusinessLoans.limit(world, kind, depot_id)
 
 
 static func insurance_rows(world: SimWorld) -> Array[Dictionary]:

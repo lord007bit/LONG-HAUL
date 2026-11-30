@@ -1,0 +1,46 @@
+# Stage 6 work plan (tracking)
+
+Started 2026-11-29 on the user's go-ahead ("Proceed to stage 6 now"). Stage 5 approved and merged (PR #7, `8e3ce1a`).
+This file tracks the work packages; the final account is `stage-6-report.md`.
+
+## A. Stage 5 follow-ups (user decisions, 2026-11-29)
+
+| ID | Item | User decision |
+|---|---|---|
+| A1 | Fleet maintenance share 2–5 % (target 10–15 %) | "Do what is best through game POV" |
+| A2 | Hours policy decides fleet profit | Accepted as is |
+| A3 | Level-1 Vidarbha boards empty | Fix if a fix is needed |
+| A4 | **Bank loan picker** (immediate priority) | Amount slider/steppers snapped to clean steps from a minimum floor to the credit limit, presets 25 % / 50 % / Max; terms 6 / 12 / 18 / 24 months with APR slightly higher for longer terms; live principal, APR, total interest, total repayment, EMI before confirming; debt caps; early payoff waiving future interest |
+| A5 | Roadside assistance | Keep "limp to workshop" without the Roadside Rescue skill; the breakdown UI must say *why* (point to the skill in the tree) and highlight the nearest workshop on the map/GPS |
+| A6 | 3D depots, final fleet-truck models | Stage 6 replaces them (plan item C/D) |
+
+### Progress log
+
+- **A4 done (Impl + Test).** `Sim/Business/business_loans.gd` (pure rules: steps, minimum, limit = min(kind limit, debt-cap room), term APR premium +0/0.5/1/1.5 points, quote, payoff quote). Working capital: ₹25k–₹5 L in ₹5k steps, 6/12/18/24 months, 15–16.5 % APR. Depot mortgage: 70 % of book value, ₹1 L minimum, ₹25k steps, 24–60 months. Company debt cap: total loans ≤ 70 % of assets. `TakeLoan` validates through the same quote (errors `ERR_BIZ_LOAN_MIN`, `ERR_BIZ_LOAN_STEP`, `ERR_BIZ_DEBT_CAP`). UI: `UI/Components/Business/loan_picker.tscn` (slider + −/+ + 25 %/50 %/Max + term buttons with APR, live principal/APR/EMI/total interest/total repayment) on the business screen; the depots tab gets "Mortgage depot…"; selecting a loan shows the early payoff and the interest it waives. Tests: `test_business_loans.gd` (5), `test_loan_picker.gd` (4), updated `test_business.gd`, `test_depots.gd`, `test_business_screen.gd`. Not checked by eye: no display in the sandbox (layout covered by ui_scene_lint and the UI tests).
+
+## B. Story campaign (stage-0 §10 Stage 6; story-characters.md)
+
+- B1 engine: conditions on nodes/choices, relationship tracks, integrity, chapter tracking, more trigger events, endings, phone/messages.
+- B2 content: Chapters 1–6 main missions, the five choices and the final choice (three endings).
+- B3 side stories.
+- B4 world events (Sim): festivals/closures, monsoon flood, fuel shock, strike.
+- B5 UI: quest journal, phone/messages, chapter cards, ending screen.
+- B6 tests: quest-state tests, full-campaign autopilot runs (every ending reachable).
+
+## C. 3D locations
+
+- C1 workshop and dealer yards in towns (drive in to open the service).
+- C2 depot yards at depot sites.
+- C3 dock markers at industries + docking detection (Stage 4 carry-over #8).
+
+## D. Trucks
+
+- D1 production models for the 11 trucks with interiors (bpy pipeline).
+- D2 company livery on promoted fleet trucks.
+
+## E. Audio
+
+- E1 engine banks through the Stage 4 recorded slot.
+- E2 music and radio.
+
+## F. Photo mode. G. Final art pass. H. Text metadata, pseudo-locale, cultural self-review. I. Gate, report, PR.

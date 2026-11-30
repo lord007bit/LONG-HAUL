@@ -14,7 +14,6 @@ const TABS: Array[Dictionary] = [
 	{"id": &"depots", "key": &"BIZ_TAB_DEPOTS"},
 	{"id": &"finance", "key": &"BIZ_TAB_FINANCE"},
 ]
-const LOAN_TENURE_MONTHS: int = 12
 const ALERT_COLUMNS: Array[Dictionary] = [
 	{"id": &"day", "title_key": &"BIZ_COL_DAY", "kind": &"int", "ratio": 0.4},
 	{"id": &"text", "title_key": &"BIZ_COL_EVENT", "kind": &"raw", "ratio": 3.0},
@@ -112,6 +111,7 @@ const INSURANCE_COLUMNS: Array[Dictionary] = [
 @export var register_label: LocLabel
 @export var register_button: LocButton
 @export var tabs: TabNav
+@export var loan_picker: LoanPicker
 @export var dash_panel: Control
 @export var stat_cash: StatCard
 @export var stat_profit7: StatCard
@@ -154,6 +154,7 @@ const INSURANCE_COLUMNS: Array[Dictionary] = [
 @export var lease_button: LocButton
 @export var buy_button: LocButton
 @export var dispatch_button: LocButton
+@export var mortgage_button: LocButton
 @export var close_depot_button: LocButton
 @export var finance_panel: Control
 @export var stat_assets: StatCard
@@ -164,6 +165,7 @@ const INSURANCE_COLUMNS: Array[Dictionary] = [
 @export var loan_table: DataTable
 @export var take_loan_button: LocButton
 @export var repay_button: LocButton
+@export var repay_info_label: LocLabel
 @export var insurance_table: DataTable
 @export var insurance_button: LocButton
 
@@ -177,7 +179,6 @@ var _offers: Array[Dictionary] = []
 ## Selected row id per table. Selections are kept by id, so a live refresh
 ## (every Sim event) does not lose what the player picked.
 var _sel: Dictionary = {}
-var _loan_offer: int = 0
 
 
 static func create() -> BusinessScreen:
@@ -205,6 +206,8 @@ func _notification(what: int) -> void:
 				[offer_table, &"offer", "id"], [loan_table, &"loan", "id"], [insurance_table, &"insurance", "id"]]:
 			(pair[0] as DataTable).row_selected.connect(_remember.bind(pair[1], pair[2]))
 		idle_table.row_selected.connect(_on_idle_selected)
+		loan_table.row_selected.connect(func(_i: int, _r: Dictionary) -> void: _show_payoff(SimHost.world))
+		loan_picker.confirmed.connect(_on_loan_confirmed)
 
 
 func _remember(_i: int, row: Dictionary, key: StringName, field: String) -> void:
@@ -390,15 +393,7 @@ func _refresh_finance(w: SimWorld) -> void:
 		row["label_text"] = label + (" · " + String(l["truck"]) if String(l["truck"]) != "" else "")
 		loans.append(row)
 	_fill(loan_table, &"loan", loans)
-	# The bank's current working-capital offer: the limit, in whole ₹10,000s.
-	var spec: Dictionary = (BusinessData.shared().finance()["loans"] as Dictionary)["working_capital"]
-	_loan_offer = BusinessViews.loan_limit(w, &"working_capital") / 1_000_000 * 1_000_000
-	if _loan_offer >= int(spec["min_inr"]) * 100:
-		take_loan_button.disabled = false
-		take_loan_button.set_key(&"BIZ_TAKE_LOAN", {"amount": {"money": _loan_offer}, "months": {"int": LOAN_TENURE_MONTHS}})
-	else:
-		take_loan_button.disabled = true
-		take_loan_button.set_key(&"BIZ_NO_LOAN")
+	_show_payoff(w)
 	_insurance = []
 	for r: Dictionary in BusinessViews.insurance_rows(w):
 		var row2: Dictionary = r.duplicate()
@@ -514,9 +509,30 @@ func _on_close_depot_pressed() -> void:
 		SimHost.execute(BusinessCommands.CloseDepot.new(id))
 
 
+## Early payoff quote for the selected loan: today's payoff and the future
+## interest it waives.
+func _show_payoff(w: SimWorld) -> void:
+	var l: TruckLoan = w.fleet.loans.get(_sel.get(&"loan", &""))
+	if l == null:
+		repay_info_label.set_key(&"BIZ_LOAN_SELECT_TO_REPAY")
+		return
+	var pq: Dictionary = BusinessLoans.payoff_quote(l)
+	repay_info_label.set_key(&"BIZ_LOAN_PAYOFF_QUOTE", {"payoff": {"money": int(pq["payoff"])},
+		"saved": {"money": int(pq["interest_saved"])}, "months": {"int": int(pq["months_left"])}})
+
+
 func _on_take_loan_pressed() -> void:
-	if _loan_offer > 0:
-		SimHost.execute(BusinessCommands.TakeLoan.new(&"working_capital", _loan_offer, LOAN_TENURE_MONTHS))
+	loan_picker.open(SimHost.world, &"working_capital")
+
+
+func _on_mortgage_pressed() -> void:
+	var id: StringName = _picked(&"depot")
+	if id != &"":
+		loan_picker.open(SimHost.world, &"depot", id)
+
+
+func _on_loan_confirmed(kind: StringName, amount: int, tenure: int, depot_id: StringName) -> void:
+	SimHost.execute(BusinessCommands.TakeLoan.new(kind, amount, tenure, depot_id))
 
 
 func _on_repay_pressed() -> void:

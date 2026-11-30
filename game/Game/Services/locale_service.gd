@@ -32,6 +32,7 @@ func is_key(value: String) -> bool:
 ## tr() + typed-argument resolution + named placeholder formatting.
 ## args values may be: int/String (inserted as-is), StringName (nested key),
 ## or a Dictionary {"money": paise} / {"money_compact": paise} / {"int": n} /
+## {"decimal": x, "places": n} (fixed decimals; default 1) /
 ## {"key": StringName, "args": {...}} (a nested key with its own arguments).
 func text(key: StringName, args: Dictionary = {}) -> String:
 	var raw: String = TranslationServer.translate(key)
@@ -64,6 +65,8 @@ func resolve_arg(v: Variant) -> String:
 				return money_compact(int(d["money_compact"]))
 			if d.has("int"):
 				return str(int(d["int"]))
+			if d.has("decimal"):
+				return String.num(float(d["decimal"]), int(d.get("places", 1))).pad_decimals(int(d.get("places", 1)))
 			if d.has("key"):
 				return text(StringName(d["key"]), d.get("args", {}))
 	return str(v)

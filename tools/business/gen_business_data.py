@@ -242,11 +242,18 @@ FINANCE = {
         "claims_loading": 0.15,
     },
     "loans": {
-        "working_capital": {"apr_bp": 1600, "tenures": [6, 12, 24], "max_inr": 500000, "max_revenue_months": 2.0, "min_inr": 25000,
+        # Stage 6 loan picker: amounts snap to step_inr between min_inr and the
+        # limit; longer terms carry a small APR premium (term_apr_add_bp).
+        "working_capital": {"apr_bp": 1500, "tenures": [6, 12, 18, 24], "term_apr_add_bp": {"6": 0, "12": 50, "18": 100, "24": 150},
+                            "max_inr": 500000, "max_revenue_months": 2.0, "min_inr": 25000, "step_inr": 5000,
                             "name_key": row("BIZ_LOAN_WORKING_CAPITAL", "Working-capital loan", "Business loan type", "neutral", 32)},
-        "depot": {"apr_bp": 1200, "tenures": [24, 36, 60], "ltv": 0.7,
+        "depot": {"apr_bp": 1150, "tenures": [24, 36, 48, 60], "term_apr_add_bp": {"24": 0, "36": 50, "48": 100, "60": 150},
+                  "ltv": 0.7, "min_inr": 100000, "step_inr": 25000,
                   "name_key": row("BIZ_LOAN_DEPOT", "Depot loan", "Business loan type", "neutral", 32)},
     },
+    # Company debt cap: all loans (truck loans included) may not exceed this
+    # share of total assets after the new loan.
+    "max_debt_to_assets": 0.7,
     "tax": {"rate": 0.25, "period_months": 3},
     "restructure": {"tenure_add_months": 6, "apr_add_bp": 200},
 }
