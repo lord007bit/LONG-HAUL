@@ -13,3 +13,4 @@ __pycache__/
 # Blender autosaves
 *.blend1
 .test-out/
+.cache/

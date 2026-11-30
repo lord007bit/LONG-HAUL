@@ -197,6 +197,17 @@ The validator records these and fails the asset when a budget in 5.2 is exceeded
 - memory (VRAM estimate);
 - streaming suitability (fits a tile's budget, with no cross-tile dependencies).
 
+#### 5.3.7 Stage 6 production truck models
+
+`tools/blender/export_glb.py --truck all` builds every catalog truck with `tools/blender/truck_models.py`, straight from `game/Data/Vehicles/trucks.json`: dimensions, axle list, seat point, cab type (day, sleeper, high roof), dash (analogue or digital) and model year (round or rectangular lamps). Each model has:
+
+- a cab-over shell made of panels with real thickness, so the cab camera sees walls rather than culled back faces;
+- glazing, exterior trim (bumper with the yellow commercial plate, grille, lamps, mirrors, steps, mudguards, side and rear underrun guards with red and white retro-reflective tape);
+- the chassis (rails, crossmembers, fuel tank, battery box, air tanks, exhaust, axles and springs; catwalk and trailer lines on tractors);
+- a right-hand-drive interior (dashboard and binnacle, music system, column, pedals, driver seat and helper bench, gear lever, sleeper bunk, linings, the windscreen fringe).
+
+The roster is 4.7k–7.4k triangles per truck, with 3 materials (`M_paint_cab`, painted at run time; `M_truck_palette`, a 64 px palette with a matching ORM map in 8 px cells so the mips stay exact; and `M_glass_tint`, made transparent at run time) and 6 surfaces. `--preview p.png [--view cab]` renders a Cycles still for review without a display. `Tests/Unit/Assets/test_truck_models.gd` checks every model against its spec (length, front overhang, roof height, cab width, axle lines, tyre radius, track) and checks that the driver's view over the dashboard is clear.
+
 #### 5.3.5 Modular asset categories
 
 Indian truck cabs (per fictional OEM), interiors (RHD), chassis (by wheelbase), wheels and tyres (by size), bodies (half-body, high-side, tipper, container, tanker, reefer, car carrier), trailers, road segment kits (by road class and cross-section), highway infrastructure (barriers, signs, gantries, lamps), bridges, toll plazas, dhabas, fuel stations, industrial buildings, warehouses, village buildings (regional kits), props, vegetation (with impostor billboards), traffic vehicles and environmental objects.
@@ -207,7 +218,7 @@ Round trip proven in the sandbox (bpy 5.3.0 → GLB → Godot 4.7.2 headless imp
 
 1. `tools/blender/export_glb.py --sample {milestone,truck_greybox,road_straight} <out.glb>` builds three scripted greybox assets and exports them with the §5.3 naming:
    - `game/Assets/Probes/milestone/prop_milestone.glb` (prop; exercises every collision/nav/noimp hint);
-   - `game/Assets/Trucks/truck_lp1109/truck_lp1109.glb` (truck_exterior; 4 materials, 7 surfaces);
+   - `game/Assets/Trucks/truck_lp1109/truck_lp1109.glb` (truck_exterior; 4 materials, 7 surfaces; replaced in Stage 6 by the production model, §5.3.7);
    - `game/Assets/Roads/road_nh2lane_straight20/road_nh2lane_straight20.glb` (road_kit; one merged `-col` deck mesh with crown camber, geometry markings and skirts: 162 tris, 2 materials, 2 surfaces, 512 px/m, plus a `surface` extra; meets §5.2.1).
 2. `tools/blender/validate_asset.py --all game/Assets` implements the §5.3.4 gate: naming, per-category triangle/material/texture budgets, power-of-two textures, surfaces (draw-call estimate), collision shape count and convex vertex count, VRAM estimate. For road pieces it also checks the §5.2.1 surface, embedded-texture, UV and texel-density limits. `tools/blender/test_validate_asset.py` proves it rejects 16 kinds of bad asset (9 general, 7 road-kit). Both run in `tools/test.sh`.
 3. `game/Tests/Unit/Assets/test_import_hints.gd` (9 tests) checks the imported scenes in Godot.

@@ -1099,6 +1099,10 @@ static func promotion_candidates(world: SimWorld, focus: Vector2) -> Array[Dicti
 			found.append([d, String(tid), trip, pos])
 	found.sort_custom(func(x: Array, y: Array) -> bool:
 		return float(x[0]) < float(y[0]) or (float(x[0]) == float(y[0]) and String(x[1]) < String(y[1])))
+	# Company livery (business-economy.md: promoted trucks wear it): the
+	# owner's own truck colours, so repainting your truck repaints the fleet.
+	var owner: FleetTruck = world.fleet.active()
+	var livery: String = owner.paint_hex(TruckCatalog.shared()) if owner != null else ""
 	for f: Array in found.slice(0, int(cfg()["promotion_max"])):
 		var trip2: FleetTrip = f[2]
 		var pos2: Dictionary = f[3]
@@ -1107,7 +1111,10 @@ static func promotion_candidates(world: SimWorld, focus: Vector2) -> Array[Dicti
 		for j: int in range(int(pos2["index"]) + 1, r.segments.size()):
 			path.append([r.segments[j], r.directions[j]])
 		var t: FleetTruck = world.fleet.truck(trip2.truck)
+		var drv: Driver = world.business.driver(trip2.driver)
+		var paint: String = t.paint_hex(TruckCatalog.shared()) if t != null else "c4623a"
 		out.append({"truck": trip2.truck, "trip": trip2.id, "segment": int(pos2["segment"]), "s": float(pos2["s"]),
-			"dir": int(pos2["dir"]), "speed_ms": float(pos2["speed_ms"]), "path": path,
-			"paint": t.paint_hex(TruckCatalog.shared()) if t != null else "c4623a"})
+			"dir": int(pos2["dir"]), "speed_ms": float(pos2["speed_ms"]), "path": path, "paint": paint,
+			"livery": livery, "model": t.model if t != null else &"", "body": t.body_id if t != null else &"",
+			"driver": drv.name if drv != null else ""})
 	return out

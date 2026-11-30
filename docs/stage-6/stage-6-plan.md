@@ -48,6 +48,11 @@ This file tracks the work packages; the final account is `stage-6-report.md`.
 - D1 production models for the 11 trucks with interiors (bpy pipeline).
 - D2 company livery on promoted fleet trucks.
 
+### D progress
+
+- **D1 done (Impl + Test).** All 11 catalog trucks now have production models, built headless in bpy by `tools/blender/truck_models.py` from `trucks.json` (asset-repository-plan §5.3.7). The roster covers the N1 mini truck, the N2 and N3 rigids up to the 10x2, the high-roof 4x2 tractor and the 6x4 tractor. Each model has a panelled cab shell with glazing, trim, chassis and a right-hand-drive interior, at 4.7k–7.4k triangles, 3 materials (palette texture) and 6 surfaces. `TruckVisual` paints the cab, makes the glass see-through, uses the model's interior and fuel tank instead of the greybox boxes, and keeps the steering wheel at least 0.26 m behind the bumper (the N1's seat point put it in the front panel). Fixed in passing: `setup_bpy.sh` failed when run from the repo root (relative `dirname $0` after `cd`). Tests: `test_truck_models.gd` (every model matches its spec; paint, glass, interior and a clear sight line over the dash in `TruckVisual`). Cycles previews of the roster and the cab view were reviewed.
+- **D2 done (Impl + Test).** Promoted company trucks (Stage 5 physical promotion) are no longer the generic traffic ten-wheeler. They are drawn as their **real model and fitted body in the company livery**, with a contrasting band along the cab sides and the **driver's name on both doors** (business-economy.md: "company livery, driver name tag"). The company colours are the owner's own truck paint, so repainting your truck repaints the fleet, and no save field is involved (save stays v5). `TrafficSystem` builds one `FleetLivery` model per promoted truck, moves it with the agent, takes it out of the kit MultiMesh and frees it when the truck leaves. Tests in `test_fleet_promotion.gd`: candidate data and agent wiring, the livery visual (band contrast, name tags), and TrafficSystem drawing and freeing the model.
+
 ## E. Audio
 
 - E1 engine banks through the Stage 4 recorded slot.

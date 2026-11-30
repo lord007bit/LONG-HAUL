@@ -3,6 +3,8 @@
 
   python3.13 tools/blender/export_glb.py <in.blend> <out.glb> [--budget-tris N] [--max-materials N]
   python3.13 tools/blender/export_glb.py --sample NAME <out.glb>   # build + export a Stage 1 sample
+  python3.13 tools/blender/export_glb.py --truck ID|all [out.glb|-] [--preview p.png --view cab]
+      production truck models from trucks.json (truck_models.py, Stage 6 D1)
       NAME: milestone (prop + import-hint probe), truck_greybox, road_straight,
             Stage 2 kit: bld_*, prop_*, veg_*, traffic_* (see STAGE2_SAMPLES)
 
@@ -16,8 +18,10 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import re
 import sys
+from pathlib import Path
 
 import bpy  # type: ignore
 
@@ -587,14 +591,96 @@ SAMPLES = {"milestone": (build_milestone, 5000, 2), "truck_greybox": (build_truc
 SAMPLES.update(STAGE2_SAMPLES)
 
 
+TRUCK_BUDGET = (150000, 4)       # truck_exterior (asset-repository-plan §5.2)
+
+
+def render_preview(png: str, view: str, info: dict) -> None:
+    """Cycles CPU still of the scene for review (no display needed). `view`:
+    'three_quarter' (front-left, outside) or 'cab' (from the driver's eye)."""
+    from mathutils import Vector  # type: ignore
+    scn = bpy.context.scene
+    scn.render.engine = "CYCLES"
+    scn.cycles.device = "CPU"
+    scn.cycles.samples = 24
+    scn.render.resolution_x, scn.render.resolution_y = 960, 600
+    scn.render.filepath = png
+    world = bpy.data.worlds.new("preview_world")
+    world.use_nodes = True
+    world.node_tree.nodes["Background"].inputs[0].default_value = (0.75, 0.8, 0.9, 1.0)
+    world.node_tree.nodes["Background"].inputs[1].default_value = 1.0
+    scn.world = world
+    sun = bpy.data.objects.new("preview_sun", bpy.data.lights.new("preview_sun", "SUN"))
+    sun.data.energy = 3.5
+    sun.rotation_euler = (math.radians(50), math.radians(10), math.radians(-35))
+    scn.collection.objects.link(sun)
+    bpy.ops.mesh.primitive_plane_add(size=60, location=(0, 0, 0))
+    ground = bpy.context.active_object
+    ground.name = "preview_ground-noimp"
+    gm = bpy.data.materials.new("M_preview_ground")
+    gm.diffuse_color = (0.35, 0.33, 0.3, 1.0)
+    ground.data.materials.append(gm)
+    for o in bpy.data.objects:
+        if o.name.endswith("-convcolonly"):
+            o.hide_render = True
+    cam = bpy.data.objects.new("preview_cam", bpy.data.cameras.new("preview_cam"))
+    scn.collection.objects.link(cam)
+    scn.camera = cam
+    if view == "cab":
+        ex, ey, ez = info["eye"]
+        cam.location = Vector((ex, ey, ez))
+        target = Vector((ex * 0.6, ey - 10.0, ez - 1.6))
+        cam.data.lens = 18
+    else:
+        length = info["rear_y"] - info["front_y"]
+        cam.location = Vector((5.5 + length * 0.35, info["front_y"] - 6.0 - length * 0.3, 2.8))
+        target = Vector((0.0, (info["front_y"] + info["rear_y"]) / 2 - length * 0.12, 1.3))
+        cam.data.lens = 35
+    cam.rotation_mode = "QUATERNION"
+    cam.rotation_quaternion = (target - cam.location).to_track_quat("-Z", "Y")
+    bpy.ops.render.render(write_still=True)
+
+
+def export_truck(truck_id: str, out: str, preview: str = "", view: str = "three_quarter") -> int:
+    import truck_models  # type: ignore  # tools/blender is on sys.path (script dir)
+    info = truck_models.build_truck(truck_id)
+    errors, report = validate(*TRUCK_BUDGET)
+    print(json.dumps({"truck": truck_id, "tris": report["total_tris_visual"], "materials": report["materials"]}))
+    if errors:
+        for e in errors:
+            print("ERROR", e)
+        return 1
+    apply_transforms()
+    if out:
+        bpy.ops.export_scene.gltf(filepath=out, **PRESET)
+        print(f"EXPORTED {out}")
+    if preview:
+        render_preview(preview, view, info)
+        print(f"PREVIEW {preview}")
+    return 0
+
+
 def main() -> int:
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]
     ap = argparse.ArgumentParser()
     ap.add_argument("--sample", choices=sorted(SAMPLES))
-    ap.add_argument("paths", nargs="+")
+    ap.add_argument("--truck", help="catalog id, or 'all' (writes game/Assets/Trucks/truck_<id>/truck_<id>.glb)")
+    ap.add_argument("--preview", default="", help="with --truck ID: also render a Cycles still to this PNG")
+    ap.add_argument("--view", default="three_quarter", choices=["three_quarter", "cab"])
+    ap.add_argument("paths", nargs="*")
     ap.add_argument("--budget-tris", type=int, default=5000)
     ap.add_argument("--max-materials", type=int, default=2)
     a = ap.parse_args(argv)
+    if a.truck:
+        import truck_models  # type: ignore
+        ids = truck_models.truck_ids() if a.truck == "all" else [a.truck]
+        rc = 0
+        for tid in ids:
+            out = a.paths[0] if a.paths else str(truck_models.ROOT / "game" / "Assets" / "Trucks" / f"truck_{tid}" / f"truck_{tid}.glb")
+            if a.paths == ["-"]:
+                out = ""
+            Path(out).parent.mkdir(parents=True, exist_ok=True) if out else None
+            rc |= export_truck(tid, out, a.preview if len(ids) == 1 else "", a.view)
+        return rc
     if a.sample:
         builder, a.budget_tris, a.max_materials = SAMPLES[a.sample]
         builder()
