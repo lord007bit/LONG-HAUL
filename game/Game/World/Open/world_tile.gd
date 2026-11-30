@@ -258,15 +258,15 @@ func _build_buildings() -> void:
 ## Sans with the Noto Sans Devanagari fallback), so any Unicode/Devanagari
 ## string from WorldText.csv renders and shapes without per-sign setup
 ## (user requirement 2026-11-29; Hindi arrives at Stage L).
-## `resolve` (optional) returns the text and runs again on a live language
+## `text_source` (optional) returns the text and runs again on a live language
 ## switch (LocLabel3D); signs built from keys always pass one.
 static func make_sign_label(text: String, pos: Vector3, font_size: int = 64, width: float = 600.0,
-		resolve: Callable = Callable()) -> Label3D:
+		text_source: Callable = Callable()) -> Label3D:
 	var label: LocLabel3D = LocLabel3D.new()
 	label.name = "SignText"
 	label.font = ThemeFactory.world_text_font()
-	label.resolve = resolve
-	label.text = String(resolve.call()) if resolve.is_valid() else text
+	label.text_source = text_source
+	label.text = String(text_source.call()) if text_source.is_valid() else text
 	label.font_size = font_size
 	label.pixel_size = 0.0045
 	label.outline_size = 0

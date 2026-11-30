@@ -1,6 +1,6 @@
 # Hindi review guide
 
-**Status:** Stage L, 2026-11-30. This is step 8 of the procedure (decision D-9): a native speaker reviews the Hindi. You review it. Regional and cultural reviewers are still to be arranged (§6).
+**Status:** Stage L, 2026-11-29. This is step 8 of the procedure (decision D-9): a native speaker reviews the Hindi. You review it. Regional and cultural reviewers are still to be arranged (§6).
 
 The Hindi column is complete: 2,520 strings, every one translated from the frozen English (commit `6305330`). Each string passes the Hindi lint (placeholders, BBCode, no stray English, length) and HarfBuzz shaping, and has been played through all three endings in tests. None of that checks whether a line *sounds right*. That part is yours.
 

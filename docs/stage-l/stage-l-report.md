@@ -1,0 +1,101 @@
+# Stage L Report: English + Hindi Localization
+
+**Date:** 2026-11-29. **Engine:** Godot 4.7.2-stable. **Branch:** `arena/930926a0-long-haul`. Stage 6 and its follow-ups are in PR #9. Stage L is on the same branch, in the PR named in §8.
+**Status:** complete in the sandbox, **awaiting your Hindi review and approval**. Stage 7 has **not** been started.
+
+Labels follow the Stage 0 convention:
+- **Impl** means the thing exists in code.
+- **Test** means an automated check proves it.
+
+Everything ran **headless**, in a sandbox with no GPU, display or audio device. Hindi rendering was checked by HarfBuzz shaping and Godot layout tests, not by eye (§7).
+
+Plan and per-package log: `docs/stage-l/stage-l-plan.md`. Full audit (step 13): **`docs/localization/localization-audit.md`**.
+
+---
+
+## 1. Verification summary
+
+The full gate (`tools/test.sh`) on the final code: see §8 for the run and its result.
+
+| Check | Result |
+|---|---|
+| Hindi coverage | **2,520 / 2,520 keys (100 %)**, 0 stale, 0 missing |
+| `loc_lint --strict` | 2,521 keys defined, 2,516 referenced, **0 errors / 0 warnings**, including the new Hindi rules (placeholders, BBCode, no stray English, Devanagari present, `_max_length` in grapheme clusters, `_hi_src` freshness) |
+| `hindi_shaping` (HarfBuzz) | 2,520 strings plus 9 stress lines, **0 `.notdef`, 0 dotted circles** |
+| `hardcoded_lint` | 0 |
+| Overflow detector in Hindi | 16 screen groups × 4 resolutions, 0 findings |
+| Screen crawl in Hindi | Every screen, journal tab and business tab: 0 missing keys, 0 English words, 0 unresolved placeholders |
+| Hindi playthroughs | Merge, independent and Patil endings complete in Hindi, 0 problems; the sim state hash matches English |
+| Live switch | en → hi → en on menus, HUD, world signs and painted fleet names, without restarting or rebuilding |
+
+## 2. Deliverables
+
+| Deliverable | Where | Label |
+|---|---|---|
+| `hi` column for every key, with `_hi_src` freshness hashes | `game/Data/Localization/MasterText.csv`, `WorldText.csv` | Impl + Test |
+| English freeze | Commit `6305330`, tag `stage-l-english-freeze` | Impl |
+| Glossary and style guide | `docs/localization/glossary.md`, `style-guide.md` | Doc |
+| Hindi lint rules | `tools/loc/loc_lint.py` `check_hindi` | Impl + Test (gate) |
+| Translation workflow | `tools/loc/hindi.py` (`apply`, `status`, `todo`, `export-review`, `import-review`) | Impl |
+| Hindi in Settings, persisted; OS-language default | `LocaleService`, `SettingsScreen` | Impl + Test |
+| Devanagari font chain and line spacing | `theme_factory.gd`; Noto Sans Devanagari; Noto Sans Math arrows subset (`THIRD_PARTY.md`) | Impl + Test |
+| Driver names in Devanagari | 87 `NAME_*` rows; `LocaleService.person_name()` at every name display | Impl + Test |
+| 3D world text follows the language live | `game/Game/World/loc_label_3d.gd` | Impl + Test |
+| Shaping check | `tools/loc/hindi_shaping.py` (gate and CI) | Impl + Test |
+| Hindi tests | `test_locale_settings` (21), `test_typography` (4), `test_hindi_playthrough` (4), Hindi modes in `test_layout_overflow` and `test_screens_crawler`, `test_sign_text` (+2) | Test |
+| **Review pack for you** | `docs/localization/hindi-review.csv` and `hindi-review-guide.md` | Doc |
+| Audit report | `docs/localization/localization-audit.md` | Doc |
+
+## 3. Key decisions taken in this stage
+
+- **Register.** आप with -एँ imperatives for the player; तुम from elders and Patil; character voices kept (Kulwant's पुत्तर, Datta's बाळा, Anwar's अपुन / नक्को, Mehta's केम छो, Ramesh's नमस्कारा). Trucker Hinglish where it is what drivers say (लोड, डीज़ल, परमिट, टोल, चालान, ईएमआई).
+- **Gender-neutral player.** The game does not store the player's gender, so lines by or to the player avoid gendered verb endings (style guide §3). A final sweep found and fixed four lines that had slipped.
+- **Western digits** in Hindi, as you asked. Plates stay in Latin script.
+- **Driver names.** Saved in Latin script and shown in Devanagari through per-name-part rows. The simulation never sees the display language (tested by the state hash).
+- **Overdraft and pace (your Stage 6 question §13).** You left this to me. I kept the shipped numbers (limit 20 % of annualised 30-day turnover, ₹50k floor, ₹50 lakh cap, 14 % APR, +400 bp over the limit, 7 grace days, then a 12-month working-capital loan at +300 bp). Reasons are in `business-economy.md` §11. In short: every ending finishes on every seed tried, in 59–116 game hours, and the slower pace comes from a company having to pay its overdraft down before it grows. That is the behaviour the credit line was meant to create.
+
+## 4. Defects found and fixed during the stage
+
+| Defect | Fix |
+|---|---|
+| `→` missing from both Noto fonts (route and before/after strings showed a box) | Noto Sans Math subset for U+2190–21FF as the last fallback |
+| Driver names stayed Latin in Hindi | `NAME_*` rows and `person_name()` at five display sites |
+| Road signs, yard fascias, name boards and painted fleet names stayed in the old language after a switch until their tile rebuilt | `LocLabel3D` re-resolves on Godot's translation-changed notification |
+| Three different English terms shared one Hindi word (Reliable/Trustworthy, Mentor/Ustad, the CH2 title/the truck's name) | Distinct Hindi; the remaining pairs are listed for you |
+| Four lines addressed the player with a masculine verb | Rewritten neutrally |
+| Exported builds would not ship the ICU line-break data and would fall back to simpler line-breaking rules | `locale/include_text_server_data = true` |
+
+## 5. What I did and what is yours
+
+**Done by me:** steps 1–7 and 9–13. That covers the audit, the English pass, the freeze, all 2,520 translations, the lint rules, the Godot setup, the switching tests on every screen, typography QA, the review pack and this report.
+
+**Yours:**
+1. **Step 8, the native-speaker review.** Open `docs/localization/hindi-review-guide.md` and follow §2–§3 through `hindi-review.csv`. Write corrections in `your_hindi` and notes in `your_comment`. Guide §4 lists the points that need your judgement: character voices, आप/तुम, gender, the same-Hindi pairs, and name spellings. §5 has the import command (`hindi.py import-review`), which re-runs the lint on your changes. I can apply your sheet if you send it back.
+2. **D-9, regional reviewers.** Arrange them (§6).
+3. **Approve Stage L**, then trigger Stage 7.
+
+## 6. Cultural review steps (D-9, still open)
+
+These are the open points of `docs/stage-6/cultural-self-review.md`. Review guide §6 maps each one to the rows to filter in the review sheet:
+- **Marathi idiom:** Sunanda-tai's and Datta's Marathi touches and the Sahyadri Lok RJ lines. A Marathi speaker should check them (`char.sunanda`, `char.datta`, `WORLD_RADIO_*`).
+- **Dakhni:** Anwar's voice and the Dakkhan Express lines. Needs a Dakhini speaker from Hyderabad or Solapur (`char.anwar`, `WORLD_RADIO_*`).
+- **Pilgrimage portrayal:** a warkari or Pandharpur-area reader for the Wari side story and event, and a Tuljapur-area reader for the Navratri quest (`DLG_SIDE_WARI_*`, `QST_SIDE_WARI_*`, `EVT_ASHADHI_WARI_*`, `DLG_CH01_YATRA_*`, `QST_CH1_TULJAPUR_YATRA_*`, `EVT_NAVRATRI_TULJAPUR_*`).
+- **Kannada and Punjabi touches:** Ramesh Gowda's greeting and Ustad-ji's register (`char.ramesh`, `char.kulwant`).
+- **Visual library:** `docs/reference/` still has no photo references, because the sandbox cannot reach image hosts. The yards and trucks should be compared with real photos.
+
+## 7. Not verified in the sandbox (needs your hardware)
+
+- Hindi by eye at your resolution: matras touching the line above, wrapping in narrow columns, and the readability of world signs at a distance.
+- The Hindi font on a real GPU at small sizes (the HUD).
+- Switching language while driving, with world signs in view.
+
+## 8. Gate, CI and pull request
+
+Filled in when the final gate and CI finish. See the end of this report.
+
+## How to reproduce
+
+    .venv/bin/python tools/loc/hindi.py status
+    .venv/bin/python tools/loc/loc_lint.py --strict
+    .venv/bin/python tools/loc/hindi_shaping.py
+    GODOT=<4.7.2 binary> HB_PYTHON=.venv/bin/python bash tools/test.sh
