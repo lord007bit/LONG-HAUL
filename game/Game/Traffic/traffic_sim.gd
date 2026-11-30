@@ -739,7 +739,11 @@ func sync_fleet(candidates: Array) -> int:
 		var a2: TrafficAgent = _add_agent(TrafficMacro.Kind.TRUCK, sid, dir, p)
 		a2.fleet_truck = id
 		a2.path = (c2.get("path", []) as Array).duplicate()
-		a2.color = Color(String(c2.get("paint", "c4623a")))
+		var livery: String = String(c2.get("livery", ""))
+		a2.color = Color(livery if livery != "" else String(c2.get("paint", "c4623a")))
+		a2.fleet_model = StringName(c2.get("model", &""))
+		a2.fleet_body = StringName(c2.get("body", &""))
+		a2.driver_name = String(c2.get("driver", ""))
 		_route_next(a2)
 		added += 1
 	return added

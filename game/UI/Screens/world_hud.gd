@@ -49,5 +49,6 @@ func show_world(vm: Dictionary) -> void:
 	if route == &"":
 		route_row.set_value(&"HUD_WORLD_NO_ROUTE")
 	else:
-		route_row.set_value(&"HUD_WORLD_ROUTE_REMAINING", {"place": route, "km": int(vm.get("route_km", 0))})
+		route_row.set_value(&"HUD_WORLD_ROUTE_WORKSHOP" if bool(vm.get("route_workshop", false)) else &"HUD_WORLD_ROUTE_REMAINING",
+			{"place": route, "km": int(vm.get("route_km", 0))})
 	traffic_row.set_value(&"HUD_WORLD_TRAFFIC_COUNT", {"count": int(vm.get("traffic", 0))})

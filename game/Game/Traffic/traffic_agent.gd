@@ -45,6 +45,10 @@ var context: StringName = &"nh_rural"
 ## are only added/removed by TrafficSim.sync_fleet, never by mix rules.
 var fleet_truck: StringName = &""
 var path: Array = []
+## Drawn as the real model in the company livery (TrafficSystem, FleetLivery).
+var fleet_model: StringName = &""
+var fleet_body: StringName = &""
+var driver_name: String = ""
 
 
 ## Real-world vehicle envelope of the class (KitDims), so following gaps,

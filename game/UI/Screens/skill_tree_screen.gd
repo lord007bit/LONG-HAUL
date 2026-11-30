@@ -27,6 +27,13 @@ const STATE_STATUS: Dictionary = {SkillNode.State.LOCKED: StatusBadge.Status.WAR
 var tree: StringName = &""
 var selected: StringName = &""
 var _tab_group: ButtonGroup = ButtonGroup.new()
+## Skill to open on (navigation param "focus_skill"), e.g. Roadside Rescue
+## after a breakdown the player could not fix.
+var focus_skill: StringName = &""
+
+
+func apply_params(params: Dictionary) -> void:
+	focus_skill = StringName(params.get("focus_skill", ""))
 
 
 static func create() -> SkillTreeScreen:
@@ -45,8 +52,16 @@ func _ready() -> void:
 		b.pressed.connect(_on_tab_changed.bind(id))
 		tab_flow.add_child(b)
 	if tab_flow.get_child_count() > 0:
-		(tab_flow.get_child(0) as LocButton).set_pressed_no_signal(true)
-		_on_tab_changed(CareerData.shared().tree_ids()[0])
+		var ids: Array[StringName] = CareerData.shared().tree_ids()
+		var start: int = 0
+		if focus_skill != &"" and not CareerData.shared().node(focus_skill).is_empty():
+			start = maxi(ids.find(StringName(CareerData.shared().node(focus_skill)["tree"])), 0)
+		(tab_flow.get_child(start) as LocButton).set_pressed_no_signal(true)
+		_on_tab_changed(ids[start])
+		if focus_skill != &"" and canvas.nodes.has(focus_skill):
+			selected = focus_skill
+			_refresh_detail()
+			(canvas.nodes[focus_skill] as SkillNode).grab_focus.call_deferred()
 
 
 func _exit_tree() -> void:

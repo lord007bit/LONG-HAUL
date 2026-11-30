@@ -2,7 +2,7 @@ class_name TruckAudio
 extends Node
 ## Plays the player truck's sound on the SFX bus: the procedural EngineSynth
 ## through an AudioStreamGenerator, and, when the truck has a recorded engine
-## bank (RecordedEngineBank; none ship yet), looped recordings for the engine
+## bank (RecordedEngineBank; every roster truck has a rendered one since Stage 6), looped audio for the engine
 ## itself with the synth's engine tone muted. Reads only presentation state
 ## (telemetry + controls): engine rpm/load/boost, exhaust brake, air-brake
 ## release hiss, road speed, horn. Interior vs exterior is a filter on the

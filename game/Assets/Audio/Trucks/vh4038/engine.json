@@ -1,0 +1,79 @@
+{
+ "version": 1,
+ "truck": "vh4038",
+ "gain_db": 0.0,
+ "source": "rendered (tools/audio/render_engine_banks.py)",
+ "notes": "Rendered, not recorded: replace with field recordings per docs/production/recorded-engine-sound-guide.md",
+ "loops": [
+  {
+   "file": "on_0600.ogg",
+   "rpm": 600.0,
+   "layer": "on"
+  },
+  {
+   "file": "on_0745.ogg",
+   "rpm": 745.1,
+   "layer": "on"
+  },
+  {
+   "file": "off_0745.ogg",
+   "rpm": 745.1,
+   "layer": "off"
+  },
+  {
+   "file": "on_0925.ogg",
+   "rpm": 925.2,
+   "layer": "on"
+  },
+  {
+   "file": "off_0925.ogg",
+   "rpm": 925.2,
+   "layer": "off"
+  },
+  {
+   "file": "on_1149.ogg",
+   "rpm": 1148.9,
+   "layer": "on"
+  },
+  {
+   "file": "off_1149.ogg",
+   "rpm": 1148.9,
+   "layer": "off"
+  },
+  {
+   "file": "on_1427.ogg",
+   "rpm": 1426.7,
+   "layer": "on"
+  },
+  {
+   "file": "off_1427.ogg",
+   "rpm": 1426.7,
+   "layer": "off"
+  },
+  {
+   "file": "on_1772.ogg",
+   "rpm": 1771.6,
+   "layer": "on"
+  },
+  {
+   "file": "off_1772.ogg",
+   "rpm": 1771.6,
+   "layer": "off"
+  },
+  {
+   "file": "on_2200.ogg",
+   "rpm": 2200.0,
+   "layer": "on"
+  },
+  {
+   "file": "off_2200.ogg",
+   "rpm": 2200.0,
+   "layer": "off"
+  },
+  {
+   "file": "on_0600.ogg",
+   "rpm": 600.0,
+   "layer": "off"
+  }
+ ]
+}

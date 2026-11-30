@@ -213,6 +213,21 @@ FLEET = {
     # Planning estimate of service/repair spend per km (matches the measured
     # fleet maintenance after the Stage 5 wear retune).
     "wear_inr_per_km": {"lcv_s": 0.6, "lcv": 0.9, "icv": 1.4, "mcv": 1.8, "hcv": 2.2, "mav": 2.8, "tractor": 3.2},
+    # Stage 6 (A1): running upkeep of a company truck per km - engine oil and
+    # filter changes, greasing, tyre rotation/retreading, wheel alignment,
+    # washing and the small running repairs a fleet manager books against
+    # every km. The component wear model covers parts failing and periodic
+    # servicing; this covers the consumables it does not, and brings fleet
+    # maintenance to the design's 10-15 % of operating cost (business-economy
+    # §8, rule of thumb). Tyres scale with axles, so heavier classes pay more.
+    # The player's own truck pays these through workshop visits instead.
+    "upkeep_inr_per_km": {"lcv_s": 1.1, "lcv": 1.5, "icv": 2.3, "mcv": 2.8, "hcv": 3.4, "mav": 4.2, "tractor": 4.8},
+    # A careful driver (care 1.0) runs ~15 % cheaper than an average one
+    # (0.5), a careless one (0.0) ~15 % dearer.
+    "upkeep_care_slope": 0.3,
+    # A depot workshop at the leg's start does the upkeep in-house at parts
+    # cost: -8 % per workshop tier (1-3).
+    "upkeep_workshop_disc_per_tier": 0.08,
     # A driver earns company reputation for clean deliveries.
     "rep_on_time": 0.15,
     "rep_late": -0.4,
@@ -242,11 +257,18 @@ FINANCE = {
         "claims_loading": 0.15,
     },
     "loans": {
-        "working_capital": {"apr_bp": 1600, "tenures": [6, 12, 24], "max_inr": 500000, "max_revenue_months": 2.0, "min_inr": 25000,
+        # Stage 6 loan picker: amounts snap to step_inr between min_inr and the
+        # limit; longer terms carry a small APR premium (term_apr_add_bp).
+        "working_capital": {"apr_bp": 1500, "tenures": [6, 12, 18, 24], "term_apr_add_bp": {"6": 0, "12": 50, "18": 100, "24": 150},
+                            "max_inr": 500000, "max_revenue_months": 2.0, "min_inr": 25000, "step_inr": 5000,
                             "name_key": row("BIZ_LOAN_WORKING_CAPITAL", "Working-capital loan", "Business loan type", "neutral", 32)},
-        "depot": {"apr_bp": 1200, "tenures": [24, 36, 60], "ltv": 0.7,
+        "depot": {"apr_bp": 1150, "tenures": [24, 36, 48, 60], "term_apr_add_bp": {"24": 0, "36": 50, "48": 100, "60": 150},
+                  "ltv": 0.7, "min_inr": 100000, "step_inr": 25000,
                   "name_key": row("BIZ_LOAN_DEPOT", "Depot loan", "Business loan type", "neutral", 32)},
     },
+    # Company debt cap: all loans (truck loans included) may not exceed this
+    # share of total assets after the new loan.
+    "max_debt_to_assets": 0.7,
     "tax": {"rate": 0.25, "period_months": 3},
     "restructure": {"tenure_add_months": 6, "apr_add_bp": 200},
 }

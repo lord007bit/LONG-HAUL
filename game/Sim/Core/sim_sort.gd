@@ -12,3 +12,12 @@ extends RefCounted
 static func by_text(names: Array) -> Array:
 	names.sort_custom(func(a: Variant, b: Variant) -> bool: return String(a) < String(b))
 	return names
+
+
+## Sorted copy of `keys` as a typed String array (dictionary keys of String ids).
+static func by_text_strings(keys: Array) -> Array[String]:
+	var out: Array[String] = []
+	for k: Variant in keys:
+		out.append(String(k))
+	out.sort()
+	return out

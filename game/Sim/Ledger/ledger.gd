@@ -253,6 +253,28 @@ func dim_values(dim: StringName) -> Array[StringName]:
 
 
 ## P&L from the index (days inclusive): {income, expense, profit, by_account}.
+## Income and expense totals over game days (x = income, y = expense) for
+## one dimension value, summed straight from the day index (no per-account
+## breakdown): the fast path for per-row views such as the fleet table.
+func day_income_expense(from_day: int, to_day: int, dim: StringName = &"", value: StringName = &"") -> Vector2i:
+	var key: String = "" if dim == &"" else "%s=%s" % [dim, value]
+	var by_day: Dictionary = _daily.get(key, {})
+	var income: int = 0
+	var expense: int = 0
+	for d: Variant in by_day.keys():
+		var di: int = int(d)
+		if di < from_day or di > to_day:
+			continue
+		var accs: Dictionary = by_day[d]
+		for a: Variant in accs.keys():
+			var t: AccountType = _accounts[a]["type"]
+			if t == AccountType.INCOME:
+				income += int(accs[a])
+			elif t == AccountType.EXPENSE:
+				expense += int(accs[a])
+	return Vector2i(income, expense)
+
+
 func day_pl(from_day: int, to_day: int, dim: StringName = &"", value: StringName = &"") -> Dictionary:
 	var tot: Dictionary = day_totals(from_day, to_day, dim, value)
 	var income: int = 0

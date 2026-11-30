@@ -27,6 +27,8 @@ const UPGRADE_COLUMNS: Array[Dictionary] = [
 @export var plate_label: LocLabel
 @export var spec_rows: VBoxContainer
 @export var own_rows: VBoxContainer
+## "Pay overdue EMI" (runtime, shown only while a missed instalment is unpaid).
+var arrears_button: LocButton = null
 @export var condition_flow: HFlowContainer
 @export var upgrade_table: DataTable
 @export var upgrade_preview: VBoxContainer
@@ -115,6 +117,14 @@ func refresh() -> void:
 	FleetUi.add_rows(spec_rows, FleetViews.spec_rows(cat, t.model, s))
 	FleetUi.add_rows(own_rows, FleetViews.ownership_rows(w, cat, t))
 	FleetUi.add_rows(own_rows, FleetViews.planner_rows(w, cat, t))
+	var loan: TruckLoan = w.fleet.loan_for(t.id)
+	if loan != null and loan.arrears_paise > 0:
+		var lid: StringName = loan.id
+		arrears_button = LocButton.create(&"GAR_PAY_ARREARS", &"ButtonPrimary", {"amount": {"money": loan.arrears_paise}})
+		arrears_button.pressed.connect(func() -> void: SimHost.execute(FleetCommands.PayArrears.new(lid)))
+		own_rows.add_child(arrears_button)
+	else:
+		arrears_button = null
 	for c: Dictionary in FleetViews.condition_rows(cat, t):
 		var m: ProgressMeter = ProgressMeter.create(StringName(c["key"]), 100.0)
 		m.custom_minimum_size = Vector2(220, 0)

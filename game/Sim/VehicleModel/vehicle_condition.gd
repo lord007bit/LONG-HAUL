@@ -90,6 +90,27 @@ func overall(components: Array[Dictionary] = []) -> float:
 	return num / den if den > 0.0 else 1.0
 
 
+## `overall(components)` with the table pre-split by `weights_of` — for views
+## that value hundreds of trucks per refresh.
+func overall_weighted(ids: Array[StringName], weights: PackedFloat32Array) -> float:
+	var num: float = 0.0
+	var den: float = 0.0
+	for i: int in ids.size():
+		num += float(condition.get(ids[i], 1.0)) * weights[i]
+		den += weights[i]
+	return num / den if den > 0.0 else 1.0
+
+
+## Splits a component table into ids and part-value weights for `overall_weighted`.
+static func weights_of(components: Array[Dictionary]) -> Array:
+	var ids: Array[StringName] = []
+	var w: PackedFloat32Array = PackedFloat32Array()
+	for comp: Dictionary in components:
+		ids.append(StringName(comp["id"]))
+		w.append(float(comp["part_share"]))
+	return [ids, w]
+
+
 ## Applies accumulated wear; returns failures drawn this call (mode ids).
 func apply(input: WearInput, rng: SimRng, service_km: Dictionary = {}) -> Array[StringName]:
 	odometer_km += input.km

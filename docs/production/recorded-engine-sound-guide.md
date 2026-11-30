@@ -234,7 +234,7 @@ Then re-import and commit the `.import` files with the audio.
 ## 5. Checks before merging
 
 1. **Automated.**
-   - Run `GODOT=… tools/test.sh`. `test_recorded_engine_bank.gd` checks that every roster truck *without* a bank still loads none. Once a truck has a bank, change the "no bank shipped yet" assertion for that truck into a check that its bank loads.
+   - Run `GODOT=… tools/test.sh`. `test_recorded_engine_bank.gd` checks that every roster truck's bank loads, covers idle to redline in both layers with steps at most 1.3x apart, and imports with loop on (since Stage 6 every truck ships a rendered bank, so a recording replaces one).
    - Add a test that the new bank has at least one `on` loop near idle and one near redline.
 2. **Warnings.** Run the game from a terminal. There must be no `RecordedEngineBank:` warnings.
 3. **Listening test in game.** Drive the starter route:

@@ -4,8 +4,10 @@ extends RefCounted
 ## sound"). A truck may ship real engine recordings as a bank of seamless
 ## loops captured at steady rpm, on load ("on") and coasting / overrun
 ## ("off"). When a bank exists TruckAudio plays it and EngineSynth keeps only
-## the turbo, air hiss, road rumble and horn layers; with no bank (every
-## truck today) the procedural synth plays the engine, unchanged.
+## the turbo, air hiss, road rumble and horn layers; with no bank the
+## procedural synth plays the engine, unchanged. Since Stage 6 every roster
+## truck ships a *rendered* bank (tools/audio/render_engine_banks.py) that a
+## field recording can replace file for file.
 ##
 ## Bank location (docs/production/recorded-engine-sound-guide.md):
 ##   trucks.json sound.recorded = "res://.../engine.json"   (explicit), or

@@ -119,45 +119,12 @@ func test_truck_greybox_axes_and_hull() -> void:
 	var hull: Node = _first(t, "truck_lp1109_hull")
 	assert_true(hull is StaticBody3D, "-convcolonly → StaticBody3D")
 	assert_true(_shapes_under(hull)[0] is ConvexPolygonShape3D)
-	var wheels: int = 0
-	for n: Node in _all(t, []):
-		if String(n.name).begins_with("truck_lp1109_wheel_"):
-			wheels += 1
-			assert_true(n is MeshInstance3D)
-	assert_eq(wheels, 4)
+	var wheels: Node = _first(t, "truck_lp1109_wheel_")
+	assert_true(wheels is MeshInstance3D, "wheels arrive as a mesh TruckVisual strips")
 	t.free()
 
 
-## The LP1109 greybox is built at brochure scale (Tata LPT 1109, 4200 wb) and
-## agrees with the catalog spec the physics uses: turning-clearance and
-## collision tests depend on it (Stage 2 decision: real-world scale).
-func test_truck_greybox_real_world_scale_matches_catalog() -> void:
-	var t: Node = _load("res://Assets/Trucks/truck_lp1109/truck_lp1109.glb")
-	if t == null:
-		return
-	var s: TruckSpec = TruckCatalog.shared().spec(&"lp1109", 0.0)
-	var box: AABB = AABB()
-	var first: bool = true
-	for n: Node in _all(t, []):
-		var mi: MeshInstance3D = n as MeshInstance3D
-		if mi == null:
-			continue
-		var b: AABB = _global_xform(mi) * mi.mesh.get_aabb()
-		box = b if first else box.merge(b)
-		first = false
-	assert_almost_eq(box.size.z, s.length_m, 0.05, "overall length %.3f m" % box.size.z)
-	assert_almost_eq(box.size.x, s.width_m, 0.03, "overall width %.3f m" % box.size.x)
-	assert_almost_eq(box.size.y, s.cab_height_m, 0.05, "cab roof height %.3f m (body adds the rest)" % box.size.y)
-	assert_almost_eq(box.position.y, 0.0, 0.01, "origin at ground level")
-	assert_almost_eq(box.end.z, s.wheelbase_m * 0.5 + s.front_overhang_m, 0.03, "front overhang from mid-wheelbase")
-	assert_lte(box.size.x, 2.6, "CMVR width")
-	for pair: Array in [["truck_lp1109_wheel_fl", s.wheelbase_m * 0.5, s.axles[0].track_m], ["truck_lp1109_wheel_rl", -s.wheelbase_m * 0.5, s.axles[1].track_m]]:
-		var w: Node3D = _first(t, String(pair[0])) as Node3D
-		var p: Vector3 = _global_xform(w).origin
-		assert_almost_eq(p.z, float(pair[1]), 0.02, "%s on its axle line" % pair[0])
-		assert_almost_eq(p.y, s.wheel_radius_m, 0.02, "%s centre at wheel radius" % pair[0])
-		assert_almost_eq(absf(p.x) * 2.0, float(pair[2]), 0.02, "%s track" % pair[0])
-	t.free()
+## Real-world scale of every truck model: test_truck_models.gd.
 
 
 func _global_xform(n: Node) -> Transform3D:

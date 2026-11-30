@@ -109,7 +109,8 @@ func test_depot_loan_and_closing_sale() -> void:
 	w.execute(BusinessCommands.AcquireDepot.new(&"bhiwandi", true))
 	var book: int = int(w.business.depots.get_depot(&"bhiwandi")["book"])
 	var limit: int = BusinessViews.loan_limit(w, &"depot", &"bhiwandi")
-	assert_almost_eq(float(limit), float(book) * 0.7, 100.0)
+	var step: int = BusinessLoans.step_paise(&"depot")
+	assert_eq(limit, int(float(book) * 0.7 / 100.0) * 100 / step * step, "70 % of book value, in whole loan steps")
 	var r: SimResult = w.execute(BusinessCommands.TakeLoan.new(&"depot", limit, 36, &"bhiwandi"))
 	assert_true(r.ok, str(r.error_key))
 	assert_eq(BusinessViews.loan_limit(w, &"depot", &"bhiwandi"), 0, "one loan per depot")
@@ -139,6 +140,15 @@ func test_depot_views() -> void:
 	assert_eq(mine, 1)
 	var det: Dictionary = BusinessViews.depot_detail(w, &"solapur_midc")
 	assert_eq((det["modules"] as Array).size(), BusinessData.shared().module_ids().size())
+	# The table's fast paths (ledger day index, one driver walk) match the
+	# full P&L and DepotRules.based_here.
+	_days(w, 3)
+	for r: Dictionary in BusinessViews.depot_rows(w):
+		var pl: Dictionary = BusinessViews.pl_days(w, 30, &"depot", StringName(r["id"])) if bool(r["mine"]) else {"profit": 0}
+		assert_eq(int(r["profit_30"]), int(pl["profit"]), "depot %s profit" % r["id"])
+		assert_eq(int(r["based"]), DepotRules.based_here(w, StringName(r["id"])), "depot %s based drivers" % r["id"])
+		if bool(r["mine"]):
+			assert_lt(int(r["profit_30"]), 0, "running costs posted")
 
 
 func _company_offers(w: SimWorld, place: StringName) -> Array[Contract]:

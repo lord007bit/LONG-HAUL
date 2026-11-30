@@ -30,8 +30,12 @@ const ACTIONS: Dictionary = {
 	&"open_jobs": {"key": KEY_J},
 	&"open_skills": {"key": KEY_K},
 	&"open_profile": {"key": KEY_O},
+	&"open_journal": {"key": KEY_N},
 	&"rest_stop": {"key": KEY_Z},
 	&"roadside_fix": {"key": KEY_F},
+	&"radio_next": {"key": KEY_V},
+	&"photo_mode": {"key": KEY_F2},
+	&"photo_capture": {"key": KEY_ENTER},
 }
 
 

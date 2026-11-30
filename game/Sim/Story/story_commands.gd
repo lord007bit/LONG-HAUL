@@ -25,3 +25,13 @@ class AdvanceDialogue extends SimCommand:
 
 	func apply(world: SimWorld) -> SimResult:
 		return world.story.advance(world, choice)
+
+
+## Opening the phone marks every message read.
+class ReadMessages extends SimCommand:
+	func command_name() -> StringName:
+		return &"ReadMessages"
+
+	func apply(world: SimWorld) -> SimResult:
+		var n: int = world.story.read_all()
+		return SimResult.success([SimEvent.new(&"messages_read", world.clock.game_seconds, {"count": n})])

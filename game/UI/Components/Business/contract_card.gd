@@ -1,7 +1,7 @@
 class_name ContractCard
 extends PanelContainer
 ## Contract offer. VM: {id, cargo_key, from_key, to_key, weight_kg:int, distance_km:int,
-##   reward:int (paise), deadline_hours:int, eligible:bool, reason_key}
+##   reward:int (paise), deadline_hours:int, eligible:bool, reason_key, quest:bool}
 
 signal accept_requested(contract_id: StringName)
 signal details_requested(contract_id: StringName)
@@ -16,6 +16,7 @@ var contract_id: StringName
 @export var deadline_row: KeyValueRow
 @export var reward_label: LocLabel
 @export var reason_badge: StatusBadge
+@export var quest_badge: StatusBadge
 @export var accept_button: LocButton
 @export var details_button: LocButton
 
@@ -38,6 +39,9 @@ func bind(vm: Dictionary) -> void:
 	var eligible: bool = bool(vm.get("eligible", true))
 	accept_button.disabled = not eligible
 	reason_badge.visible = not eligible
+	quest_badge.visible = bool(vm.get("quest", false))
+	if quest_badge.visible:
+		quest_badge.set_status(StatusBadge.Status.OK, &"CON_QUEST_MARK")
 	if not eligible:
 		reason_badge.set_status(StatusBadge.Status.WARN, StringName(vm.get("reason_key", &"CON_NOT_ELIGIBLE")))
 

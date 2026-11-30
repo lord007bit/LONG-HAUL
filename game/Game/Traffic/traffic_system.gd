@@ -5,6 +5,8 @@ extends Node3D
 ##    between the last two steps for rendering.
 ##  * One MultiMesh per vehicle class (traffic kit GLBs); the body paint
 ##    surface takes the per-instance colour (M_paint_body tint).
+##  * Promoted company trucks are drawn as their real model and body in the
+##    company livery with the driver's name on the doors (FleetLivery).
 ##  * The nearest MAX_PHYSICAL agents get kinematic AnimatableBody3D boxes
 ##    so the player's truck can hit them (performance budget: <= 200
 ##    kinematic agents, <= 24 physical).
@@ -35,6 +37,8 @@ var _mmis: Array[MultiMeshInstance3D] = []
 var _bodies: Array[AnimatableBody3D] = []
 var _body_agent: PackedInt32Array = []
 var _body_cls: PackedInt32Array = []
+## Promoted company trucks: agent id -> FleetLivery visual (real model).
+var _fleet_visuals: Dictionary = {}
 
 
 func setup(p_sim: TrafficSim, p_streamer: WorldStreamer, p_kit: WorldKit) -> void:
@@ -108,6 +112,7 @@ func _draw(alpha: float, player_game_pos: Vector3) -> void:
 	counts.resize(_mmis.size())
 	var near: Array = []  # [dist, agent id, cls, Transform3D]
 	var off: Vector3 = streamer.origin_offset
+	var seen: Dictionary = {}
 	for a: TrafficAgent in sim.agents:
 		if not _curr.has(a.id):
 			continue
@@ -118,9 +123,13 @@ func _draw(alpha: float, player_game_pos: Vector3) -> void:
 			if pv.origin.distance_to(cur.origin) < 15.0:
 				xf = pv.interpolate_with(cur, clampf(alpha, 0.0, 1.0))
 		xf.origin -= off
+		var fv: Node3D = _fleet_visual(a) if a.fleet_truck != &"" else null
+		if fv != null:
+			fv.transform = xf * FleetLivery.agent_offset(fv)
+			seen[a.id] = true
 		var mm: MultiMesh = _mmis[a.cls].multimesh
 		var i: int = counts[a.cls]
-		if i < mm.instance_count:
+		if fv == null and i < mm.instance_count:
 			mm.set_instance_transform(i, xf)
 			mm.set_instance_color(i, a.color)
 			counts[a.cls] = i + 1
@@ -129,6 +138,10 @@ func _draw(alpha: float, player_game_pos: Vector3) -> void:
 			near.append([d, a, xf])
 	for c: int in _mmis.size():
 		_mmis[c].multimesh.visible_instance_count = counts[c]
+	for id: Variant in _fleet_visuals.keys():
+		if not seen.has(id):
+			(_fleet_visuals[id] as Node3D).queue_free()
+			_fleet_visuals.erase(id)
 	near.sort_custom(func(m: Array, n: Array) -> bool: return float(m[0]) < float(n[0]))
 	var by_id: Dictionary = {}
 	var cands: Array = []
@@ -160,6 +173,24 @@ func _draw(alpha: float, player_game_pos: Vector3) -> void:
 		b.global_transform = xf2
 		_body_cls[i] = a2.cls
 		b.process_mode = Node.PROCESS_MODE_INHERIT
+
+
+## The real-model visual of a promoted company truck (built on first sight).
+func _fleet_visual(a: TrafficAgent) -> Node3D:
+	if _fleet_visuals.has(a.id):
+		return _fleet_visuals[a.id]
+	if a.fleet_model == &"":
+		return null
+	var v: Node3D = FleetLivery.build(a.fleet_model, a.fleet_body, a.color, a.driver_name)
+	if v == null:
+		return null
+	add_child(v)
+	_fleet_visuals[a.id] = v
+	return v
+
+
+func fleet_visual_count() -> int:
+	return _fleet_visuals.size()
 
 
 ## Physics box of a traffic class: the real vehicle envelope (KitDims), with

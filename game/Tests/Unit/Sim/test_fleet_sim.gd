@@ -89,6 +89,37 @@ func test_trip_books_fuel_tolls_salary_and_reconciles() -> void:
 	assert_eq(t.location, &"pune", "without a home depot the truck waits at the destination")
 
 
+
+## Stage 6 (A1): per-km running upkeep, booked as maintenance on each leg.
+func test_running_upkeep_per_km_by_class_care_and_workshop() -> void:
+	var w: SimWorld = FleetFixture.company()
+	var t: FleetTruck = FleetFixture.add_truck(w, &"lp1109", &"dharashiv")
+	var big: FleetTruck = FleetFixture.add_truck(w, &"signa_3523", &"dharashiv")
+	var d: Driver = FleetFixture.add_driver(w, t, 6)
+	d.care = 0.5
+	var rates: Dictionary = FleetSim.cfg()["upkeep_inr_per_km"]
+	var base: int = FleetSim.upkeep_paise(t, d, 100.0)
+	assert_eq(base, roundi(100.0 * float(rates[String(FleetSim.truck_class(t))]) * 100.0), "class rate × km at average care")
+	assert_gt(FleetSim.upkeep_paise(big, d, 100.0), base, "a heavier, more-axled truck costs more per km")
+	d.care = 1.0
+	assert_almost_eq(float(FleetSim.upkeep_paise(t, d, 100.0)), float(base) * 0.85, 2.0, "a careful driver: about 15 % less")
+	d.care = 0.0
+	assert_almost_eq(float(FleetSim.upkeep_paise(t, d, 100.0)), float(base) * 1.15, 2.0, "a careless one: about 15 % more")
+	d.care = 0.5
+	assert_almost_eq(float(FleetSim.upkeep_paise(t, d, 100.0, 3)), float(base) * 0.76, 2.0, "tier-3 depot workshop: 24 % off")
+	# A real trip books it under maintenance with the truck dimension.
+	var c: Contract = FleetFixture.contract(w, &"dharashiv", &"pune", 6000)
+	var maint0: int = w.ledger.balance(&"maintenance")
+	FleetFixture.start(w, t, d, c)
+	_run_hours(w, 96)
+	var h: Dictionary = w.business.history[0]
+	var by: Dictionary = w.ledger.day_pl(0, w.clock.day(), &"truck", t.id)["by_account"]
+	assert_gte(int(by.get(&"maintenance", 0)), roundi(float(h["km"]) * float(rates[String(FleetSim.truck_class(t))]) * 100.0 * 0.95),
+		"upkeep for every km driven")
+	assert_eq(int(h["repairs"]), w.ledger.balance(&"maintenance") - maint0, "trip shows it in repairs")
+	assert_eq(w.ledger.trial_balance_difference(), 0)
+
+
 func test_estimate_matches_simulated_trip_time() -> void:
 	var w: SimWorld = FleetFixture.company()
 	var t: FleetTruck = FleetFixture.add_truck(w, &"lp1109", &"solapur")

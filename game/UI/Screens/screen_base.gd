@@ -16,6 +16,12 @@ func go(screen_id: StringName, params: Dictionary = {}) -> void:
 	navigate.emit(screen_id, params)
 
 
+## Navigation parameters (e.g. {"focus_skill": id}); called before the
+## screen enters the tree. Screens that take none ignore them.
+func apply_params(_params: Dictionary) -> void:
+	pass
+
+
 func _on_back_pressed() -> void:
 	go(&"back")
 

@@ -131,7 +131,10 @@ Depots are **physical plots** in the world (10 at launch, e.g. Solapur MIDC, Cha
 
 Rule of thumb for an owner-driver truck: fuel ≈ 50–60% of operating cost, driver ≈ 10–15%, tolls ≈ 8–12%, maintenance and tyres ≈ 10–15%, insurance and finance the rest *(cal, to be sanity-checked against research log §7.3–7.4)*.
 
+**Fleet maintenance (Stage 6, A1).** Company trucks driven by employees pay a running upkeep per km on top of component wear: tyres, oil, filters and small parts by vehicle class (`business.json` `fleet.upkeep_inr_per_km`), raised by poor driver care (`upkeep_care_slope`) and lowered by depot workshop tiers (`upkeep_workshop_disc_per_tier`). It is posted to `maintenance`. Shared wear was left unchanged so the owner-driver's own truck and the Stage 3 workshop economy do not shift. Measured with `tools/balance/fleet_probe.gd` (40 trucks, 20 days): maintenance is 10.8 % of fleet operating cost on extended hours and 11.6 % on legal hours, inside the 10–15 % rule of thumb (previously 2–5 %). Fleet profit stays positive under both policies (+₹1.65 L/day and +₹1.31 L/day).
+
 ## 11. Failure and recovery
 
 - Bankruptcy pressure (negative cash, missed EMIs) triggers warnings, then restructuring options (sell assets, refinance at worse terms, a family loan story event), and only then repossession.
 - **The player can never lose their original truck to repossession without an explicit confirmation**; it is the emotional anchor. Instead, other assets are liquidated first.
+- *Stage 6 status:* missed EMIs show in the garage and on the finance tab, and **Pay overdue EMI** (`FleetCommands.PayArrears`, garage and finance tab) clears the arrears and resets the bank's three-strikes count. A working-capital loan (A4) or selling another truck covers a cash shortfall. The protected-original-truck rule (a confirmation step, with the bank taking other assets first) is **not implemented yet**: three missed instalments still repossess any truck, including the starter (`test_fleet.gd`). It is carried over to the next stage.

@@ -4,12 +4,13 @@
 [ext_resource type="PackedScene" path="res://UI/Components/Base/loc_label.tscn" id="2"]
 [ext_resource type="PackedScene" path="res://UI/Components/Base/loc_button.tscn" id="3"]
 [ext_resource type="PackedScene" path="res://UI/Components/General/tab_nav.tscn" id="4"]
-[ext_resource type="PackedScene" path="res://UI/Components/Data/stat_card.tscn" id="5"]
-[ext_resource type="PackedScene" path="res://UI/Components/Business/report_chart.tscn" id="6"]
-[ext_resource type="PackedScene" path="res://UI/Components/Business/revenue_expense_summary.tscn" id="7"]
-[ext_resource type="PackedScene" path="res://UI/Components/Data/data_table.tscn" id="8"]
+[ext_resource type="PackedScene" path="res://UI/Components/Business/loan_picker.tscn" id="5"]
+[ext_resource type="PackedScene" path="res://UI/Components/Data/stat_card.tscn" id="6"]
+[ext_resource type="PackedScene" path="res://UI/Components/Business/report_chart.tscn" id="7"]
+[ext_resource type="PackedScene" path="res://UI/Components/Business/revenue_expense_summary.tscn" id="8"]
+[ext_resource type="PackedScene" path="res://UI/Components/Data/data_table.tscn" id="9"]
 
-[node name="BusinessScreen" type="MarginContainer" node_paths=PackedStringArray("stage_label", "clock_label", "register_card", "register_label", "register_button", "tabs", "dash_panel", "stat_cash", "stat_profit7", "stat_profit30", "stat_trucks", "stat_drivers", "stat_empty", "stat_ontime", "stat_utilisation", "auto_button", "policy_button", "chart", "breakdown", "alerts_table", "fleet_panel", "fleet_table", "send_home_button", "sell_button", "trip_table", "drivers_panel", "driver_table", "raise_button", "warn_button", "fire_button", "free_truck_table", "assign_button", "course_table", "train_button", "candidates_label", "candidate_table", "recruit_button", "hire_button", "dispatch_panel", "idle_table", "offers_label", "offer_table", "dispatch_selected_button", "depots_panel", "depot_table", "lease_button", "buy_button", "dispatch_button", "close_depot_button", "finance_panel", "stat_assets", "stat_loans", "stat_equity", "stat_tax", "pl_table", "loan_table", "take_loan_button", "repay_button", "insurance_table", "insurance_button")]
+[node name="BusinessScreen" type="MarginContainer" node_paths=PackedStringArray("stage_label", "clock_label", "register_card", "register_label", "register_button", "tabs", "loan_picker", "dash_panel", "stat_cash", "stat_profit7", "stat_profit30", "stat_trucks", "stat_drivers", "stat_empty", "stat_ontime", "stat_utilisation", "auto_button", "policy_button", "chart", "breakdown", "alerts_table", "fleet_panel", "fleet_table", "send_home_button", "sell_button", "trip_table", "drivers_panel", "driver_table", "raise_button", "warn_button", "fire_button", "free_truck_table", "assign_button", "course_table", "train_button", "candidates_label", "candidate_table", "recruit_button", "hire_button", "dispatch_panel", "idle_table", "offers_label", "offer_table", "dispatch_selected_button", "depots_panel", "depot_table", "lease_button", "buy_button", "dispatch_button", "mortgage_button", "close_depot_button", "finance_panel", "stat_assets", "stat_loans", "stat_equity", "stat_tax", "pl_table", "loan_table", "take_loan_button", "repay_button", "arrears_button", "repay_info_label", "insurance_table", "insurance_button")]
 script = ExtResource("1")
 layout_mode = 3
 anchors_preset = 15
@@ -24,6 +25,7 @@ register_card = NodePath("BodyScroll/Root/Register")
 register_label = NodePath("BodyScroll/Root/Register/VBox/Body")
 register_button = NodePath("BodyScroll/Root/Register/VBox/RegisterButton")
 tabs = NodePath("BodyScroll/Root/Tabs")
+loan_picker = NodePath("BodyScroll/Root/LoanPicker")
 dash_panel = NodePath("BodyScroll/Root/Dashboard")
 stat_cash = NodePath("BodyScroll/Root/Dashboard/Stats/Cash")
 stat_profit7 = NodePath("BodyScroll/Root/Dashboard/Stats/Profit7")
@@ -66,6 +68,7 @@ depot_table = NodePath("BodyScroll/Root/Depots/DepotTable")
 lease_button = NodePath("BodyScroll/Root/Depots/DepotActions/Lease")
 buy_button = NodePath("BodyScroll/Root/Depots/DepotActions/Buy")
 dispatch_button = NodePath("BodyScroll/Root/Depots/DepotActions/Dispatch")
+mortgage_button = NodePath("BodyScroll/Root/Depots/DepotActions/Mortgage")
 close_depot_button = NodePath("BodyScroll/Root/Depots/DepotActions/Close")
 finance_panel = NodePath("BodyScroll/Root/Finance")
 stat_assets = NodePath("BodyScroll/Root/Finance/Stats/Assets")
@@ -76,6 +79,8 @@ pl_table = NodePath("BodyScroll/Root/Finance/PlTable")
 loan_table = NodePath("BodyScroll/Root/Finance/LoanTable")
 take_loan_button = NodePath("BodyScroll/Root/Finance/LoanActions/TakeLoan")
 repay_button = NodePath("BodyScroll/Root/Finance/LoanActions/Repay")
+arrears_button = NodePath("BodyScroll/Root/Finance/LoanActions/PayArrears")
+repay_info_label = NodePath("BodyScroll/Root/Finance/RepayInfo")
 insurance_table = NodePath("BodyScroll/Root/Finance/InsTable")
 insurance_button = NodePath("BodyScroll/Root/Finance/SetInsurance")
 
@@ -139,6 +144,10 @@ key = &"BIZ_REGISTER_BUTTON"
 [node name="Tabs" parent="BodyScroll/Root" instance=ExtResource("4")]
 layout_mode = 2
 
+[node name="LoanPicker" parent="BodyScroll/Root" instance=ExtResource("5")]
+layout_mode = 2
+visible = false
+
 [node name="Dashboard" type="VBoxContainer" parent="BodyScroll/Root"]
 layout_mode = 2
 theme_override_constants/separation = 12
@@ -148,42 +157,42 @@ layout_mode = 2
 theme_override_constants/h_separation = 12
 theme_override_constants/v_separation = 12
 
-[node name="Cash" parent="BodyScroll/Root/Dashboard/Stats" instance=ExtResource("5")]
+[node name="Cash" parent="BodyScroll/Root/Dashboard/Stats" instance=ExtResource("6")]
 layout_mode = 2
 caption_key = &"BIZ_STAT_CASH"
 custom_minimum_size = Vector2(200, 0)
 
-[node name="Profit7" parent="BodyScroll/Root/Dashboard/Stats" instance=ExtResource("5")]
+[node name="Profit7" parent="BodyScroll/Root/Dashboard/Stats" instance=ExtResource("6")]
 layout_mode = 2
 caption_key = &"BIZ_STAT_PROFIT_7"
 custom_minimum_size = Vector2(200, 0)
 
-[node name="Profit30" parent="BodyScroll/Root/Dashboard/Stats" instance=ExtResource("5")]
+[node name="Profit30" parent="BodyScroll/Root/Dashboard/Stats" instance=ExtResource("6")]
 layout_mode = 2
 caption_key = &"BIZ_STAT_PROFIT_30"
 custom_minimum_size = Vector2(200, 0)
 
-[node name="Trucks" parent="BodyScroll/Root/Dashboard/Stats" instance=ExtResource("5")]
+[node name="Trucks" parent="BodyScroll/Root/Dashboard/Stats" instance=ExtResource("6")]
 layout_mode = 2
 caption_key = &"BIZ_STAT_TRUCKS_BUSY"
 custom_minimum_size = Vector2(200, 0)
 
-[node name="Drivers" parent="BodyScroll/Root/Dashboard/Stats" instance=ExtResource("5")]
+[node name="Drivers" parent="BodyScroll/Root/Dashboard/Stats" instance=ExtResource("6")]
 layout_mode = 2
 caption_key = &"BIZ_STAT_DRIVERS_CAPACITY"
 custom_minimum_size = Vector2(200, 0)
 
-[node name="Empty" parent="BodyScroll/Root/Dashboard/Stats" instance=ExtResource("5")]
+[node name="Empty" parent="BodyScroll/Root/Dashboard/Stats" instance=ExtResource("6")]
 layout_mode = 2
 caption_key = &"BIZ_STAT_EMPTY_KM"
 custom_minimum_size = Vector2(200, 0)
 
-[node name="OnTime" parent="BodyScroll/Root/Dashboard/Stats" instance=ExtResource("5")]
+[node name="OnTime" parent="BodyScroll/Root/Dashboard/Stats" instance=ExtResource("6")]
 layout_mode = 2
 caption_key = &"BIZ_STAT_ON_TIME"
 custom_minimum_size = Vector2(200, 0)
 
-[node name="Utilisation" parent="BodyScroll/Root/Dashboard/Stats" instance=ExtResource("5")]
+[node name="Utilisation" parent="BodyScroll/Root/Dashboard/Stats" instance=ExtResource("6")]
 layout_mode = 2
 caption_key = &"BIZ_STAT_UTILISATION"
 custom_minimum_size = Vector2(200, 0)
@@ -208,11 +217,11 @@ layout_mode = 2
 theme_type_variation = &"LabelCaption"
 key = &"BIZ_CAPTION_PROFIT_30"
 
-[node name="Chart" parent="BodyScroll/Root/Dashboard" instance=ExtResource("6")]
+[node name="Chart" parent="BodyScroll/Root/Dashboard" instance=ExtResource("7")]
 layout_mode = 2
 custom_minimum_size = Vector2(0, 160)
 
-[node name="Breakdown" parent="BodyScroll/Root/Dashboard" instance=ExtResource("7")]
+[node name="Breakdown" parent="BodyScroll/Root/Dashboard" instance=ExtResource("8")]
 layout_mode = 2
 
 [node name="AlertsCaption" parent="BodyScroll/Root/Dashboard" instance=ExtResource("2")]
@@ -220,7 +229,7 @@ layout_mode = 2
 theme_type_variation = &"LabelCaption"
 key = &"BIZ_CAPTION_ALERTS"
 
-[node name="Alerts" parent="BodyScroll/Root/Dashboard" instance=ExtResource("8")]
+[node name="Alerts" parent="BodyScroll/Root/Dashboard" instance=ExtResource("9")]
 layout_mode = 2
 custom_minimum_size = Vector2(0, 160)
 size_flags_horizontal = 3
@@ -229,7 +238,7 @@ size_flags_horizontal = 3
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="FleetTable" parent="BodyScroll/Root/Fleet" instance=ExtResource("8")]
+[node name="FleetTable" parent="BodyScroll/Root/Fleet" instance=ExtResource("9")]
 layout_mode = 2
 custom_minimum_size = Vector2(0, 280)
 size_flags_horizontal = 3
@@ -254,7 +263,7 @@ layout_mode = 2
 theme_type_variation = &"ButtonDanger"
 key = &"BIZ_SELL_TRUCK"
 
-[node name="TripTable" parent="BodyScroll/Root/Fleet" instance=ExtResource("8")]
+[node name="TripTable" parent="BodyScroll/Root/Fleet" instance=ExtResource("9")]
 layout_mode = 2
 custom_minimum_size = Vector2(0, 220)
 size_flags_horizontal = 3
@@ -263,7 +272,7 @@ size_flags_horizontal = 3
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="DriverTable" parent="BodyScroll/Root/Drivers" instance=ExtResource("8")]
+[node name="DriverTable" parent="BodyScroll/Root/Drivers" instance=ExtResource("9")]
 layout_mode = 2
 custom_minimum_size = Vector2(0, 260)
 size_flags_horizontal = 3
@@ -293,7 +302,7 @@ layout_mode = 2
 theme_type_variation = &"LabelCaption"
 key = &"BIZ_CAPTION_FREE_TRUCKS"
 
-[node name="FreeTruckTable" parent="BodyScroll/Root/Drivers" instance=ExtResource("8")]
+[node name="FreeTruckTable" parent="BodyScroll/Root/Drivers" instance=ExtResource("9")]
 layout_mode = 2
 custom_minimum_size = Vector2(0, 150)
 size_flags_horizontal = 3
@@ -308,7 +317,7 @@ layout_mode = 2
 theme_type_variation = &"LabelCaption"
 key = &"BIZ_CAPTION_COURSES"
 
-[node name="CourseTable" parent="BodyScroll/Root/Drivers" instance=ExtResource("8")]
+[node name="CourseTable" parent="BodyScroll/Root/Drivers" instance=ExtResource("9")]
 layout_mode = 2
 custom_minimum_size = Vector2(0, 180)
 size_flags_horizontal = 3
@@ -323,7 +332,7 @@ layout_mode = 2
 theme_type_variation = &"LabelCaption"
 key = &"BIZ_CAPTION_CANDIDATES"
 
-[node name="CandTable" parent="BodyScroll/Root/Drivers" instance=ExtResource("8")]
+[node name="CandTable" parent="BodyScroll/Root/Drivers" instance=ExtResource("9")]
 layout_mode = 2
 custom_minimum_size = Vector2(0, 180)
 size_flags_horizontal = 3
@@ -352,7 +361,7 @@ layout_mode = 2
 theme_type_variation = &"LabelCaption"
 key = &"BIZ_CAPTION_IDLE_TRUCKS"
 
-[node name="IdleTable" parent="BodyScroll/Root/Dispatch" instance=ExtResource("8")]
+[node name="IdleTable" parent="BodyScroll/Root/Dispatch" instance=ExtResource("9")]
 layout_mode = 2
 custom_minimum_size = Vector2(0, 180)
 size_flags_horizontal = 3
@@ -362,7 +371,7 @@ layout_mode = 2
 theme_type_variation = &"LabelCaption"
 key = &"BIZ_CAPTION_OFFERS"
 
-[node name="OfferTable" parent="BodyScroll/Root/Dispatch" instance=ExtResource("8")]
+[node name="OfferTable" parent="BodyScroll/Root/Dispatch" instance=ExtResource("9")]
 layout_mode = 2
 custom_minimum_size = Vector2(0, 260)
 size_flags_horizontal = 3
@@ -376,7 +385,7 @@ key = &"BIZ_DISPATCH_SELECTED"
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="DepotTable" parent="BodyScroll/Root/Depots" instance=ExtResource("8")]
+[node name="DepotTable" parent="BodyScroll/Root/Depots" instance=ExtResource("9")]
 layout_mode = 2
 custom_minimum_size = Vector2(0, 300)
 size_flags_horizontal = 3
@@ -401,6 +410,11 @@ layout_mode = 2
 theme_type_variation = &"ButtonSecondary"
 key = &"BIZ_BUILD_DISPATCH"
 
+[node name="Mortgage" parent="BodyScroll/Root/Depots/DepotActions" instance=ExtResource("3")]
+layout_mode = 2
+theme_type_variation = &"ButtonSecondary"
+key = &"BIZ_LOAN_MORTGAGE_DEPOT"
+
 [node name="Close" parent="BodyScroll/Root/Depots/DepotActions" instance=ExtResource("3")]
 layout_mode = 2
 theme_type_variation = &"ButtonDanger"
@@ -415,22 +429,22 @@ layout_mode = 2
 theme_override_constants/h_separation = 12
 theme_override_constants/v_separation = 12
 
-[node name="Assets" parent="BodyScroll/Root/Finance/Stats" instance=ExtResource("5")]
+[node name="Assets" parent="BodyScroll/Root/Finance/Stats" instance=ExtResource("6")]
 layout_mode = 2
 caption_key = &"BIZ_STAT_ASSETS"
 custom_minimum_size = Vector2(200, 0)
 
-[node name="Loans" parent="BodyScroll/Root/Finance/Stats" instance=ExtResource("5")]
+[node name="Loans" parent="BodyScroll/Root/Finance/Stats" instance=ExtResource("6")]
 layout_mode = 2
 caption_key = &"BIZ_STAT_LOANS"
 custom_minimum_size = Vector2(200, 0)
 
-[node name="Equity" parent="BodyScroll/Root/Finance/Stats" instance=ExtResource("5")]
+[node name="Equity" parent="BodyScroll/Root/Finance/Stats" instance=ExtResource("6")]
 layout_mode = 2
 caption_key = &"BIZ_STAT_EQUITY"
 custom_minimum_size = Vector2(200, 0)
 
-[node name="Tax" parent="BodyScroll/Root/Finance/Stats" instance=ExtResource("5")]
+[node name="Tax" parent="BodyScroll/Root/Finance/Stats" instance=ExtResource("6")]
 layout_mode = 2
 caption_key = &"BIZ_STAT_TAX_ESTIMATE"
 custom_minimum_size = Vector2(200, 0)
@@ -440,7 +454,7 @@ layout_mode = 2
 theme_type_variation = &"LabelCaption"
 key = &"BIZ_CAPTION_PL_30"
 
-[node name="PlTable" parent="BodyScroll/Root/Finance" instance=ExtResource("8")]
+[node name="PlTable" parent="BodyScroll/Root/Finance" instance=ExtResource("9")]
 layout_mode = 2
 custom_minimum_size = Vector2(0, 260)
 size_flags_horizontal = 3
@@ -450,7 +464,7 @@ layout_mode = 2
 theme_type_variation = &"LabelCaption"
 key = &"BIZ_CAPTION_LOANS"
 
-[node name="LoanTable" parent="BodyScroll/Root/Finance" instance=ExtResource("8")]
+[node name="LoanTable" parent="BodyScroll/Root/Finance" instance=ExtResource("9")]
 layout_mode = 2
 custom_minimum_size = Vector2(0, 140)
 size_flags_horizontal = 3
@@ -462,20 +476,33 @@ theme_override_constants/v_separation = 8
 
 [node name="TakeLoan" parent="BodyScroll/Root/Finance/LoanActions" instance=ExtResource("3")]
 layout_mode = 2
-theme_type_variation = &"ButtonSecondary"
-key = &"BIZ_NO_LOAN"
+theme_type_variation = &"ButtonPrimary"
+key = &"BIZ_LOAN_OPEN"
 
 [node name="Repay" parent="BodyScroll/Root/Finance/LoanActions" instance=ExtResource("3")]
 layout_mode = 2
 theme_type_variation = &"ButtonSecondary"
 key = &"BIZ_REPAY_LOAN"
 
+[node name="PayArrears" parent="BodyScroll/Root/Finance/LoanActions" instance=ExtResource("3")]
+visible = false
+layout_mode = 2
+theme_type_variation = &"ButtonPrimary"
+key = &"GAR_PAY_ARREARS"
+
+[node name="RepayInfo" parent="BodyScroll/Root/Finance" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelCaption"
+key = &"BIZ_LOAN_SELECT_TO_REPAY"
+autowrap_mode = 3
+size_flags_horizontal = 3
+
 [node name="InsCaption" parent="BodyScroll/Root/Finance" instance=ExtResource("2")]
 layout_mode = 2
 theme_type_variation = &"LabelCaption"
 key = &"BIZ_CAPTION_INSURANCE"
 
-[node name="InsTable" parent="BodyScroll/Root/Finance" instance=ExtResource("8")]
+[node name="InsTable" parent="BodyScroll/Root/Finance" instance=ExtResource("9")]
 layout_mode = 2
 custom_minimum_size = Vector2(0, 140)
 size_flags_horizontal = 3
@@ -502,8 +529,10 @@ key = &"BIZ_SET_INSURANCE"
 [connection signal="pressed" from="BodyScroll/Root/Depots/DepotActions/Lease" to="." method="_on_lease_pressed"]
 [connection signal="pressed" from="BodyScroll/Root/Depots/DepotActions/Buy" to="." method="_on_buy_pressed"]
 [connection signal="pressed" from="BodyScroll/Root/Depots/DepotActions/Dispatch" to="." method="_on_dispatch_module_pressed"]
+[connection signal="pressed" from="BodyScroll/Root/Depots/DepotActions/Mortgage" to="." method="_on_mortgage_pressed"]
 [connection signal="pressed" from="BodyScroll/Root/Depots/DepotActions/Close" to="." method="_on_close_depot_pressed"]
 [connection signal="pressed" from="BodyScroll/Root/Finance/LoanActions/TakeLoan" to="." method="_on_take_loan_pressed"]
 [connection signal="pressed" from="BodyScroll/Root/Finance/LoanActions/Repay" to="." method="_on_repay_pressed"]
+[connection signal="pressed" from="BodyScroll/Root/Finance/LoanActions/PayArrears" to="." method="_on_arrears_pressed"]
 [connection signal="pressed" from="BodyScroll/Root/Finance/SetInsurance" to="." method="_on_insurance_pressed"]
 [connection signal="tab_changed" from="BodyScroll/Root/Tabs" to="." method="_on_tab_changed"]

@@ -1,0 +1,79 @@
+{
+ "version": 1,
+ "truck": "hauler_2825",
+ "gain_db": 0.0,
+ "source": "rendered (tools/audio/render_engine_banks.py)",
+ "notes": "Rendered, not recorded: replace with field recordings per docs/production/recorded-engine-sound-guide.md",
+ "loops": [
+  {
+   "file": "on_0650.ogg",
+   "rpm": 650.0,
+   "layer": "on"
+  },
+  {
+   "file": "on_0814.ogg",
+   "rpm": 813.6,
+   "layer": "on"
+  },
+  {
+   "file": "off_0814.ogg",
+   "rpm": 813.6,
+   "layer": "off"
+  },
+  {
+   "file": "on_1018.ogg",
+   "rpm": 1018.4,
+   "layer": "on"
+  },
+  {
+   "file": "off_1018.ogg",
+   "rpm": 1018.4,
+   "layer": "off"
+  },
+  {
+   "file": "on_1275.ogg",
+   "rpm": 1274.8,
+   "layer": "on"
+  },
+  {
+   "file": "off_1275.ogg",
+   "rpm": 1274.8,
+   "layer": "off"
+  },
+  {
+   "file": "on_1596.ogg",
+   "rpm": 1595.6,
+   "layer": "on"
+  },
+  {
+   "file": "off_1596.ogg",
+   "rpm": 1595.6,
+   "layer": "off"
+  },
+  {
+   "file": "on_1997.ogg",
+   "rpm": 1997.3,
+   "layer": "on"
+  },
+  {
+   "file": "off_1997.ogg",
+   "rpm": 1997.3,
+   "layer": "off"
+  },
+  {
+   "file": "on_2500.ogg",
+   "rpm": 2500.0,
+   "layer": "on"
+  },
+  {
+   "file": "off_2500.ogg",
+   "rpm": 2500.0,
+   "layer": "off"
+  },
+  {
+   "file": "on_0650.ogg",
+   "rpm": 650.0,
+   "layer": "off"
+  }
+ ]
+}

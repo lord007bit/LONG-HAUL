@@ -8,12 +8,41 @@ static func cd() -> CareerData:
 	return CareerData.shared()
 
 
+## Place and cargo names are looked up for every row of the 500-truck
+## business tables; both are static data, so the answers are memoised per
+## data instance (main thread only: the fleet step's workers never write).
+static var _place_keys: Dictionary = {}
+static var _place_src: Object = null
+static var _cargo_keys: Dictionary = {}
+static var _cargo_src: Object = null
+
+
 static func place_key(place: StringName) -> StringName:
-	return StringName(ContractCommands.place_key(place))
+	var src: Object = WorldData.shared()
+	if src != _place_src:
+		_place_keys.clear()
+		_place_src = src
+	var k: Variant = _place_keys.get(place)
+	if k != null:
+		return k
+	var key: StringName = StringName(ContractCommands.place_key(place))
+	if OS.get_thread_caller_id() == OS.get_main_thread_id():
+		_place_keys[place] = key
+	return key
 
 
 static func cargo_key(cargo: StringName) -> StringName:
-	return StringName(TruckCatalog.shared().cargo(cargo).get("name_key", "CARGO_" + String(cargo).to_upper()))
+	var cat: TruckCatalog = TruckCatalog.shared()
+	if cat != _cargo_src:
+		_cargo_keys.clear()
+		_cargo_src = cat
+	var k: Variant = _cargo_keys.get(cargo)
+	if k != null:
+		return k
+	var key: StringName = StringName(cat.cargo(cargo).get("name_key", "CARGO_" + String(cargo).to_upper()))
+	if OS.get_thread_caller_id() == OS.get_main_thread_id():
+		_cargo_keys[cargo] = key
+	return key
 
 
 ## ContractCard view-model.
@@ -22,13 +51,15 @@ static func card(world: SimWorld, c: Contract) -> Dictionary:
 	return {"id": c.id, "cargo_key": cargo_key(c.cargo), "from_key": place_key(c.origin_place), "to_key": place_key(c.dest_place),
 		"weight_kg": c.weight_kg, "distance_km": c.econ_km, "deadline_hours": roundi(c.deadline_h), "reward": c.reward,
 		"eligible": why.is_empty(), "reason_key": StringName(why.get("key", "")), "reason_args": why.get("args", {}),
-		"tags": tag_keys(c), "tier": c.tier}
+		"tags": tag_keys(c), "tier": c.tier, "quest": world.story.advances_quest(c)}
 
 
 static func tag_keys(c: Contract) -> Array[StringName]:
 	var out: Array[StringName] = []
 	for t: StringName in c.tags:
-		out.append(StringName(cd().tag(t).get("name_key", "")))
+		var k: String = String(cd().tag(t).get("name_key", ""))
+		if k != "":
+			out.append(StringName(k))
 	return out
 
 

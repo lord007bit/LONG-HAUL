@@ -3,8 +3,11 @@
 [ext_resource type="Script" path="res://UI/Screens/dialogue_screen.gd" id="1"]
 [ext_resource type="PackedScene" path="res://UI/Components/Base/loc_label.tscn" id="2"]
 [ext_resource type="PackedScene" path="res://UI/Components/Base/loc_button.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://UI/Components/General/tab_nav.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://UI/Components/Data/status_badge.tscn" id="5"]
+[ext_resource type="PackedScene" path="res://UI/Components/Data/progress_meter.tscn" id="6"]
 
-[node name="DialogueScreen" type="MarginContainer" node_paths=PackedStringArray("dialogue_card", "speaker_label", "line_label", "choice_flow", "continue_button", "queued_label", "idle_label", "quest_list")]
+[node name="DialogueScreen" type="MarginContainer" node_paths=PackedStringArray("unread_badge", "chapter_card", "chapter_label", "chapter_subtitle", "chapter_meter", "ending_card", "ending_title", "ending_body", "ending_stats", "dialogue_card", "speaker_label", "line_label", "choice_flow", "continue_button", "queued_label", "idle_label", "tabs", "list")]
 script = ExtResource("1")
 layout_mode = 3
 anchors_preset = 15
@@ -13,6 +16,15 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_type_variation = &"ScreenMargin"
+unread_badge = NodePath("BodyScroll/Root/Head/Unread")
+chapter_card = NodePath("BodyScroll/Root/ChapterCard")
+chapter_label = NodePath("BodyScroll/Root/ChapterCard/VBox/Chapter")
+chapter_subtitle = NodePath("BodyScroll/Root/ChapterCard/VBox/Subtitle")
+chapter_meter = NodePath("BodyScroll/Root/ChapterCard/VBox/Meter")
+ending_card = NodePath("BodyScroll/Root/EndingCard")
+ending_title = NodePath("BodyScroll/Root/EndingCard/VBox/Title")
+ending_body = NodePath("BodyScroll/Root/EndingCard/VBox/Body")
+ending_stats = NodePath("BodyScroll/Root/EndingCard/VBox/Stats")
 dialogue_card = NodePath("BodyScroll/Root/DialogueCard")
 speaker_label = NodePath("BodyScroll/Root/DialogueCard/VBox/Speaker")
 line_label = NodePath("BodyScroll/Root/DialogueCard/VBox/Line")
@@ -20,7 +32,8 @@ choice_flow = NodePath("BodyScroll/Root/DialogueCard/VBox/Choices")
 continue_button = NodePath("BodyScroll/Root/DialogueCard/VBox/Continue")
 queued_label = NodePath("BodyScroll/Root/DialogueCard/VBox/Queued")
 idle_label = NodePath("BodyScroll/Root/Idle")
-quest_list = NodePath("BodyScroll/Root/QuestCard/VBox/List")
+tabs = NodePath("BodyScroll/Root/Tabs")
+list = NodePath("BodyScroll/Root/ListCard/VBox/List")
 
 [node name="BodyScroll" type="ScrollContainer" parent="."]
 layout_mode = 2
@@ -45,6 +58,9 @@ layout_mode = 2
 theme_type_variation = &"LabelTitle"
 key = &"STY_TITLE"
 
+[node name="Unread" parent="BodyScroll/Root/Head" instance=ExtResource("5")]
+layout_mode = 2
+
 [node name="Jobs" parent="BodyScroll/Root/Head" instance=ExtResource("3")]
 layout_mode = 2
 theme_type_variation = &"ButtonSecondary"
@@ -54,6 +70,63 @@ key = &"PRF_ACTION_JOBS"
 layout_mode = 2
 theme_type_variation = &"ButtonSecondary"
 key = &"UI_COMMON_BACK"
+
+[node name="ChapterCard" type="PanelContainer" parent="BodyScroll/Root"]
+layout_mode = 2
+theme_type_variation = &"PanelCard"
+
+[node name="VBox" type="VBoxContainer" parent="BodyScroll/Root/ChapterCard"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Chapter" parent="BodyScroll/Root/ChapterCard/VBox" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelHeading"
+
+[node name="Subtitle" parent="BodyScroll/Root/ChapterCard/VBox" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelCaption"
+autowrap_mode = 3
+size_flags_horizontal = 3
+
+[node name="Meter" parent="BodyScroll/Root/ChapterCard/VBox" instance=ExtResource("6")]
+layout_mode = 2
+
+[node name="EndingCard" type="PanelContainer" parent="BodyScroll/Root"]
+layout_mode = 2
+theme_type_variation = &"PanelCard"
+
+[node name="VBox" type="VBoxContainer" parent="BodyScroll/Root/EndingCard"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Heading" parent="BodyScroll/Root/EndingCard/VBox" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelCaption"
+key = &"STORY_ENDING_HEADING"
+
+[node name="Title" parent="BodyScroll/Root/EndingCard/VBox" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelTitle"
+autowrap_mode = 3
+size_flags_horizontal = 3
+
+[node name="Body" type="VBoxContainer" parent="BodyScroll/Root/EndingCard/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Stats" parent="BodyScroll/Root/EndingCard/VBox" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelCaption"
+autowrap_mode = 3
+size_flags_horizontal = 3
+
+[node name="Note" parent="BodyScroll/Root/EndingCard/VBox" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelCaption"
+key = &"STORY_ENDING_NOTE"
+autowrap_mode = 3
+size_flags_horizontal = 3
 
 [node name="DialogueCard" type="PanelContainer" parent="BodyScroll/Root"]
 layout_mode = 2
@@ -69,14 +142,12 @@ theme_type_variation = &"LabelHeading"
 
 [node name="Line" parent="BodyScroll/Root/DialogueCard/VBox" instance=ExtResource("2")]
 layout_mode = 2
-theme_type_variation = &"LabelCaption"
 autowrap_mode = 3
 size_flags_horizontal = 3
 
-[node name="Choices" type="HFlowContainer" parent="BodyScroll/Root/DialogueCard/VBox"]
+[node name="Choices" type="VBoxContainer" parent="BodyScroll/Root/DialogueCard/VBox"]
 layout_mode = 2
-theme_override_constants/h_separation = 8
-theme_override_constants/v_separation = 8
+theme_override_constants/separation = 6
 
 [node name="Continue" parent="BodyScroll/Root/DialogueCard/VBox" instance=ExtResource("3")]
 layout_mode = 2
@@ -94,23 +165,22 @@ key = &"STY_IDLE"
 autowrap_mode = 3
 size_flags_horizontal = 3
 
-[node name="QuestCard" type="PanelContainer" parent="BodyScroll/Root"]
+[node name="Tabs" parent="BodyScroll/Root" instance=ExtResource("4")]
+layout_mode = 2
+
+[node name="ListCard" type="PanelContainer" parent="BodyScroll/Root"]
 layout_mode = 2
 theme_type_variation = &"PanelCard"
 
-[node name="VBox" type="VBoxContainer" parent="BodyScroll/Root/QuestCard"]
+[node name="VBox" type="VBoxContainer" parent="BodyScroll/Root/ListCard"]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="Caption" parent="BodyScroll/Root/QuestCard/VBox" instance=ExtResource("2")]
+[node name="List" type="VBoxContainer" parent="BodyScroll/Root/ListCard/VBox"]
 layout_mode = 2
-theme_type_variation = &"LabelHeading"
-key = &"STY_QUESTS_HEADING"
-
-[node name="List" type="VBoxContainer" parent="BodyScroll/Root/QuestCard/VBox"]
-layout_mode = 2
-theme_override_constants/separation = 4
+theme_override_constants/separation = 6
 
 [connection signal="pressed" from="BodyScroll/Root/Head/Jobs" to="." method="_on_jobs_pressed"]
 [connection signal="pressed" from="BodyScroll/Root/Head/Back" to="." method="_on_back_pressed"]
 [connection signal="pressed" from="BodyScroll/Root/DialogueCard/VBox/Continue" to="." method="_on_continue_pressed"]
+[connection signal="tab_changed" from="BodyScroll/Root/Tabs" to="." method="_on_tab_changed"]

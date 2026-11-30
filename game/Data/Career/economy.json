@@ -883,6 +883,191 @@
    ]
   },
   {
+   "id": "amravati_cotton",
+   "name_key": "MAP_SITE_AMRAVATI_COTTON",
+   "place": "amravati",
+   "tags": [
+    "mandi",
+    "agri"
+   ],
+   "outputs": [
+    {
+     "cargo": "cotton_bales",
+     "rate_t_day": 40,
+     "cap_t": 240
+    },
+    {
+     "cargo": "soybean",
+     "rate_t_day": 30,
+     "cap_t": 180
+    },
+    {
+     "cargo": "tur",
+     "rate_t_day": 15,
+     "cap_t": 90
+    }
+   ],
+   "inputs": [
+    {
+     "cargo": "fmcg_pallets",
+     "demand_t_day": 8,
+     "cap_t": 64
+    }
+   ]
+  },
+  {
+   "id": "akola_dal_oil",
+   "name_key": "MAP_SITE_AKOLA_DAL_OIL",
+   "place": "akola",
+   "tags": [
+    "factory",
+    "agri"
+   ],
+   "outputs": [
+    {
+     "cargo": "grain_bags",
+     "rate_t_day": 25,
+     "cap_t": 150
+    },
+    {
+     "cargo": "edible_oil",
+     "rate_t_day": 20,
+     "cap_t": 120
+    }
+   ],
+   "inputs": [
+    {
+     "cargo": "soybean",
+     "demand_t_day": 35,
+     "cap_t": 280
+    },
+    {
+     "cargo": "tur",
+     "demand_t_day": 20,
+     "cap_t": 160
+    }
+   ]
+  },
+  {
+   "id": "hinganghat_spinning",
+   "name_key": "MAP_SITE_HINGANGHAT_SPINNING",
+   "place": "hinganghat",
+   "tags": [
+    "factory"
+   ],
+   "outputs": [
+    {
+     "cargo": "textiles",
+     "rate_t_day": 20,
+     "cap_t": 120
+    }
+   ],
+   "inputs": [
+    {
+     "cargo": "cotton_bales",
+     "demand_t_day": 35,
+     "cap_t": 280
+    },
+    {
+     "cargo": "chemical_drums",
+     "demand_t_day": 3,
+     "cap_t": 24
+    }
+   ]
+  },
+  {
+   "id": "wardha_steel",
+   "name_key": "MAP_SITE_WARDHA_STEEL",
+   "place": "wardha",
+   "tags": [
+    "factory"
+   ],
+   "outputs": [
+    {
+     "cargo": "steel_coil",
+     "rate_t_day": 25,
+     "cap_t": 150
+    },
+    {
+     "cargo": "steel_rebar",
+     "rate_t_day": 15,
+     "cap_t": 90
+    }
+   ],
+   "inputs": [
+    {
+     "cargo": "coal",
+     "demand_t_day": 30,
+     "cap_t": 240
+    },
+    {
+     "cargo": "limestone",
+     "demand_t_day": 10,
+     "cap_t": 80
+    }
+   ]
+  },
+  {
+   "id": "khamgaon_mandi",
+   "name_key": "MAP_SITE_KHAMGAON_MANDI",
+   "place": "khamgaon",
+   "tags": [
+    "mandi",
+    "agri"
+   ],
+   "outputs": [
+    {
+     "cargo": "cotton_bales",
+     "rate_t_day": 25,
+     "cap_t": 150
+    },
+    {
+     "cargo": "edible_oil",
+     "rate_t_day": 10,
+     "cap_t": 60
+    }
+   ],
+   "inputs": [
+    {
+     "cargo": "soybean",
+     "demand_t_day": 20,
+     "cap_t": 160
+    },
+    {
+     "cargo": "fmcg_pallets",
+     "demand_t_day": 6,
+     "cap_t": 48
+    }
+   ]
+  },
+  {
+   "id": "dhule_textile",
+   "name_key": "MAP_SITE_DHULE_TEXTILE",
+   "place": "dhule",
+   "tags": [
+    "factory"
+   ],
+   "outputs": [
+    {
+     "cargo": "textiles",
+     "rate_t_day": 15,
+     "cap_t": 90
+    }
+   ],
+   "inputs": [
+    {
+     "cargo": "cotton_bales",
+     "demand_t_day": 25,
+     "cap_t": 200
+    },
+    {
+     "cargo": "edible_oil",
+     "demand_t_day": 4,
+     "cap_t": 32
+    }
+   ]
+  },
+  {
    "id": "hyderabad_pharma",
    "name_key": "MAP_SITE_HYDERABAD_PHARMA",
    "place": "hyderabad",

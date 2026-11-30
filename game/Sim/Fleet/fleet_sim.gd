@@ -25,6 +25,7 @@ const MEMO_FUEL: StringName = &"FIN_MEMO_FLEET_FUEL"
 const MEMO_TOLL: StringName = &"FIN_MEMO_FLEET_TOLL"
 const MEMO_REPAIR: StringName = &"FIN_MEMO_FLEET_ROADSIDE"
 const MEMO_SERVICE: StringName = &"FIN_MEMO_FLEET_SERVICE"
+const MEMO_UPKEEP: StringName = &"FIN_MEMO_FLEET_UPKEEP"
 const MEMO_REST: StringName = &"FIN_MEMO_FLEET_REST"
 const MEMO_CLAIM: StringName = &"FIN_MEMO_INSURANCE_CLAIM"
 const MEMO_FREIGHT: StringName = &"FIN_MEMO_FLEET_FREIGHT"
@@ -169,8 +170,10 @@ static func estimate(world: SimWorld, t: FleetTruck, d: Driver, c: Contract) -> 
 	var salary: int = 0
 	if d != null:
 		salary = int(roundf(float(d.daily_salary_paise()) * hours / 24.0)) + int(days) * BusinessRules.inr(BusinessData.shared().drivers()["bhatta_per_trip_day_inr"])
-	var vclass: StringName = ContractPricing.class_of_spec(t.build_spec(TruckCatalog.shared()), t.build_spec(TruckCatalog.shared()).is_tractor())
+	var vclass: StringName = truck_class(t)
 	var wear: int = int(roundf(km * float((cfg()["wear_inr_per_km"] as Dictionary).get(String(vclass), 3.0)) * 100.0))
+	for l3: Dictionary in legs:
+		wear += upkeep_paise(t, d, float(l3["km"]), _workshop_tier_at(world, StringName(l3["from"])))
 	var revenue: int = fleet_reward(world, c)
 	if c.toll_reimbursed:
 		for l2: Dictionary in legs:
@@ -184,6 +187,13 @@ static func estimate(world: SimWorld, t: FleetTruck, d: Driver, c: Contract) -> 
 	return {"legs": legs, "revenue": revenue, "contribution": contribution, "fuel_l": snappedf(fuel_l, 0.1), "fuel": fuel_paise, "tolls": tolls, "salary": salary,
 		"wear": wear, "cost": cost, "profit": revenue - cost, "hours": snappedf(hours, 0.1), "drive_h": snappedf(drive_h, 0.1),
 		"km": snappedf(km, 0.1), "empty_km": snappedf(empty_km, 0.1), "on_time": hours <= c.deadline_h, "key_account": is_key_account(world, c)}
+
+
+static func _workshop_tier_at(world: SimWorld, place: StringName) -> int:
+	for id: StringName in world.business.depots.ids():
+		if StringName(world.business.depots.get_depot(id)["place"]) == place:
+			return int(DepotRules.module_value(world, id, &"workshop"))
+	return 0
 
 
 ## Company invoice: contract rate, registered rate and key-account premium.
@@ -539,6 +549,23 @@ static func _post(out: Dictionary, account: StringName, amount: int, memo: Strin
 	(out["posts"] as Array).append([account, credit, amount, memo, dims, trip.id])
 
 
+## Running upkeep for `km` driven (Stage 6, A1): class rate × driver care ×
+## the depot workshop discount at the leg's start (tier 0-3).
+static func upkeep_paise(t: FleetTruck, d: Driver, km: float, workshop_tier: int = 0) -> int:
+	var c: Dictionary = cfg()
+	var rate: float = float((c["upkeep_inr_per_km"] as Dictionary).get(String(truck_class(t)), 3.0))
+	var care: float = d.care if d != null else 0.5
+	rate *= 1.0 + float(c["upkeep_care_slope"]) * (0.5 - care)
+	rate *= 1.0 - float(c["upkeep_workshop_disc_per_tier"]) * float(clampi(workshop_tier, 0, 3))
+	return int(roundf(km * rate * 100.0))
+
+
+## Contract vehicle class of a fleet truck (its built spec).
+static func truck_class(t: FleetTruck) -> StringName:
+	var spec: TruckSpec = t.build_spec(TruckCatalog.shared())
+	return ContractPricing.class_of_spec(spec, spec.is_tractor())
+
+
 ## Pays for the diesel burned on the finished leg and tops the tank up.
 static func _pay_fuel(trip: FleetTrip, t: FleetTruck, d: Driver, l: Dictionary, ctx: Dictionary, out: Dictionary) -> void:
 	var region: StringName = StringName(l["region"])
@@ -647,6 +674,9 @@ static func _accident(trip: FleetTrip, t: FleetTruck, d: Driver, c: Contract, lo
 
 static func _end_leg(trip: FleetTrip, t: FleetTruck, d: Driver, c: Contract, l: Dictionary, ctx: Dictionary, out: Dictionary, at: int) -> void:
 	_pay_fuel(trip, t, d, l, ctx, out)
+	var upkeep: int = upkeep_paise(t, d, float(l["km"]), int((ctx["workshop"] as Dictionary).get(StringName(l["from"]), 0)))
+	trip.repairs_paise += upkeep
+	_post(out, &"maintenance", upkeep, MEMO_UPKEEP, trip, d)
 	var toll: int = int(l["tolls_paise"])
 	if toll > 0:
 		trip.tolls_paise += toll
@@ -1025,23 +1055,26 @@ static func position(trip: FleetTrip) -> Dictionary:
 	if trip.leg < 0 or trip.leg >= trip.legs.size() or trip.wait_s > 0:
 		return {}
 	var l: Dictionary = trip.legs[trip.leg]
-	var r: RoadRoute = ContractRoutes.route(StringName(l["from"]), StringName(l["to"]), StringName(l.get("mode", "fastest")))
+	if trip.route_memo_leg != trip.leg:
+		trip.route_memo = ContractRoutes.route(StringName(l["from"]), StringName(l["to"]), StringName(l.get("mode", "fastest")))
+		trip.route_memo_leg = trip.leg
+	var r: RoadRoute = trip.route_memo
 	if r == null or not r.found or r.segments.is_empty():
 		return {}
 	var frac: float = clampf(trip.leg_s / maxf(float(l["drive_s"]), 1.0), 0.0, 1.0)
 	var target: float = r.real_km * frac
 	var net: RoadNetwork = RoadNetwork.shared()
-	var acc: float = 0.0
-	for i: int in r.segments.size():
-		var seg: RoadSegment = net.segments[r.segments[i]]
-		if acc + seg.real_km >= target or i == r.segments.size() - 1:
-			var f: float = clampf((target - acc) / maxf(seg.real_km, 0.001), 0.0, 1.0)
-			var fwd: bool = r.directions[i] > 0
-			return {"segment": seg.id, "s": seg.length * (f if fwd else 1.0 - f), "dir": r.directions[i],
-				"speed_ms": r.real_km * 1000.0 / maxf(float(l["drive_s"]), 1.0) / maxf(seg.econ_scale(), 1.0), "moving": true,
-				"route": r, "index": i}
-		acc += seg.real_km
-	return {}
+	# First segment whose end reaches the target (binary search on the
+	# route's running km), else the last one.
+	var cum: PackedFloat64Array = r.cumulative_km(net)
+	var i: int = mini(cum.bsearch(target, true), r.segments.size() - 1)
+	var acc: float = cum[i - 1] if i > 0 else 0.0
+	var seg: RoadSegment = net.segments[r.segments[i]]
+	var f: float = clampf((target - acc) / maxf(seg.real_km, 0.001), 0.0, 1.0)
+	var fwd: bool = r.directions[i] > 0
+	return {"segment": seg.id, "s": seg.length * (f if fwd else 1.0 - f), "dir": r.directions[i],
+		"speed_ms": r.real_km * 1000.0 / maxf(float(l["drive_s"]), 1.0) / maxf(seg.econ_scale(), 1.0), "moving": true,
+		"route": r, "index": i}
 
 
 ## Physical promotion (stage-0 §10): the company trucks driving within
@@ -1069,6 +1102,10 @@ static func promotion_candidates(world: SimWorld, focus: Vector2) -> Array[Dicti
 			found.append([d, String(tid), trip, pos])
 	found.sort_custom(func(x: Array, y: Array) -> bool:
 		return float(x[0]) < float(y[0]) or (float(x[0]) == float(y[0]) and String(x[1]) < String(y[1])))
+	# Company livery (business-economy.md: promoted trucks wear it): the
+	# owner's own truck colours, so repainting your truck repaints the fleet.
+	var owner: FleetTruck = world.fleet.active()
+	var livery: String = owner.paint_hex(TruckCatalog.shared()) if owner != null else ""
 	for f: Array in found.slice(0, int(cfg()["promotion_max"])):
 		var trip2: FleetTrip = f[2]
 		var pos2: Dictionary = f[3]
@@ -1077,7 +1114,10 @@ static func promotion_candidates(world: SimWorld, focus: Vector2) -> Array[Dicti
 		for j: int in range(int(pos2["index"]) + 1, r.segments.size()):
 			path.append([r.segments[j], r.directions[j]])
 		var t: FleetTruck = world.fleet.truck(trip2.truck)
+		var drv: Driver = world.business.driver(trip2.driver)
+		var paint: String = t.paint_hex(TruckCatalog.shared()) if t != null else "c4623a"
 		out.append({"truck": trip2.truck, "trip": trip2.id, "segment": int(pos2["segment"]), "s": float(pos2["s"]),
-			"dir": int(pos2["dir"]), "speed_ms": float(pos2["speed_ms"]), "path": path,
-			"paint": t.paint_hex(TruckCatalog.shared()) if t != null else "c4623a"})
+			"dir": int(pos2["dir"]), "speed_ms": float(pos2["speed_ms"]), "path": path, "paint": paint,
+			"livery": livery, "model": t.model if t != null else &"", "body": t.body_id if t != null else &"",
+			"driver": drv.name if drv != null else ""})
 	return out

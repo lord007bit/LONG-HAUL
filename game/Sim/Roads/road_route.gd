@@ -15,6 +15,22 @@ var game_m: float = 0.0
 var hours: float = 0.0
 ## Tolls, dhabas, fuel and sites passed, in travel order (RoadPoi).
 var pois: Array[RoadPoi] = []
+## Real km driven by the end of each segment (filled by cumulative_km()).
+var _cum_km: PackedFloat64Array = []
+
+
+## Running real-km total at the end of every segment, built once per route
+## (callers: the main thread only; FleetSim.position, promotion).
+func cumulative_km(net: RoadNetwork) -> PackedFloat64Array:
+	if _cum_km.size() != segments.size():
+		var cum: PackedFloat64Array = PackedFloat64Array()
+		cum.resize(segments.size())
+		var acc: float = 0.0
+		for i: int in segments.size():
+			acc += net.segments[segments[i]].real_km
+			cum[i] = acc
+		_cum_km = cum
+	return _cum_km
 
 
 func toll_plazas() -> Array[RoadPoi]:

@@ -87,3 +87,81 @@ func test_promoted_trucks_survive_mix_turnover_and_despawn() -> void:
 	for i: int in 40:
 		ts.step(0.05)
 	assert_eq(ts.fleet_agents().size(), 1, "only sync_fleet removes a promoted truck")
+
+
+## Stage 6 D2: a promoted truck wears the company livery (the owner's own
+## truck paint) and carries its model, body and driver's name into traffic.
+func test_promoted_truck_wears_the_company_livery() -> void:
+	var m: Array = _moving_company()
+	var w: SimWorld = m[0]
+	var t: FleetTruck = m[1]
+	var owner: FleetTruck = w.fleet.active()
+	assert_not_null(owner, "the owner drives a truck of their own")
+	t.paint = &"mustard"
+	owner.paint = &"ganga_blue"
+	var cands: Array[Dictionary] = FleetSim.promotion_candidates(w, _game_pos(m[2]))
+	var c: Dictionary = cands[0]
+	assert_eq(String(c["livery"]), owner.paint_hex(TruckCatalog.shared()), "company colours = the owner's paint")
+	assert_eq(StringName(c["model"]), &"lp1109")
+	assert_eq(StringName(c["body"]), t.body_id)
+	var d: Driver = w.business.driver_for_truck(t.id)
+	assert_eq(String(c["driver"]), d.name)
+	var ts: TrafficSim = _traffic()
+	ts.focus = _game_pos(m[2])
+	ts.sync_fleet(cands)
+	var a: TrafficAgent = ts.fleet_agents().values()[0]
+	assert_eq(a.color, Color(String(c["livery"])))
+	assert_eq(a.fleet_model, &"lp1109")
+	assert_eq(a.driver_name, d.name)
+
+
+func test_livery_visual_is_the_real_model_with_band_and_name_tags() -> void:
+	var dark: TruckVisual = FleetLivery.build(&"signa_3523", &"container", Color("1e4f9a"), "Imran Shaikh")
+	add_child(dark)
+	assert_true(dark.has_model_interior, "the production model, not the traffic kit truck")
+	var cab: MeshInstance3D = null
+	for n: Node in dark.find_children("*_cab", "MeshInstance3D", true, false):
+		cab = n
+	assert_eq((cab.material_override as StandardMaterial3D).albedo_color, Color("1e4f9a"), "cab in company colours")
+	for tag: String in ["L", "R"]:
+		var band: MeshInstance3D = dark.get_node(NodePath("LiveryBand_" + tag))
+		assert_eq((band.material_override as StandardMaterial3D).albedo_color, FleetLivery.BAND_ON_DARK, "light band on a dark livery")
+		var label: Label3D = dark.get_node(NodePath("NameTag_" + tag))
+		assert_eq(label.text, "Imran Shaikh", "driver name tag")
+		assert_gt(absf(label.position.x), 1.25, "on the outside of the cab door")
+	assert_eq(FleetLivery.band_color(Color("e8dcc0")), FleetLivery.BAND_ON_LIGHT, "dark band on a cream livery")
+	dark.free()
+	assert_null(FleetLivery.build(&"no_such_truck", &"", Color.RED, ""), "unknown models fall back to the kit truck")
+
+
+## TrafficSystem draws promoted trucks as livery models (not kit instances),
+## follows the agent, and frees the model when the truck leaves.
+func test_traffic_system_draws_promoted_trucks_in_livery() -> void:
+	var m: Array = _moving_company()
+	var w: SimWorld = m[0]
+	var here: Vector2 = _game_pos(m[2])
+	var ts: TrafficSim = _traffic()
+	var sys: TrafficSystem = TrafficSystem.new()
+	var streamer: WorldStreamer = WorldStreamer.new()
+	sys.setup(ts, streamer, WorldKit.new())
+	add_child(sys)
+	var p3: Vector3 = Vector3(here.x, 0.0, here.y)
+	ts.focus = here
+	ts.sync_fleet(FleetSim.promotion_candidates(w, here))
+	sys.advance(0.1, p3, Vector3.FORWARD, 0.0)
+	assert_eq(sys.fleet_visual_count(), 1, "one livery model for the one promoted truck")
+	var a: TrafficAgent = ts.fleet_agents().values()[0]
+	var v: Node3D = sys.get_children().filter(func(n: Node) -> bool: return n is TruckVisual)[0]
+	var at: Vector3 = a.game_transform(ts.network.segments[a.seg]).origin
+	assert_lt(Vector2(v.position.x, v.position.z).distance_to(Vector2(at.x, at.z)), 8.0, "drawn where the agent is")
+	var truck_mm: MultiMesh = null
+	if sys.has_node(^"Traffic_truck"):
+		truck_mm = (sys.get_node(^"Traffic_truck") as MultiMeshInstance3D).multimesh
+	if truck_mm != null:
+		for i: int in truck_mm.visible_instance_count:
+			assert_gt(truck_mm.get_instance_transform(i).origin.distance_to(v.position), 1.0, "not also drawn as a kit truck")
+	ts.sync_fleet([])
+	sys.advance(0.1, p3, Vector3.FORWARD, 0.0)
+	assert_eq(sys.fleet_visual_count(), 0, "the model goes when the truck leaves")
+	sys.free()
+	streamer.free()

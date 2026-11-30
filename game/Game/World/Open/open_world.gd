@@ -9,7 +9,7 @@ extends Node3D
 signal exit_requested
 signal notify(key: StringName, args: Dictionary)
 ## Asks AppRoot to leave the road for a career screen (garage, dealer, ...).
-signal screen_requested(id: StringName)
+signal screen_requested(id: StringName, params: Dictionary)
 
 enum Phase { LOADING_DATA, LOADING_TILES, PLAYING }
 
@@ -19,6 +19,13 @@ const SPAWN_ALONG: float = 140.0
 const ENV_REFRESH: float = 0.5
 const PROMOTE_EVERY: int = 4
 const ARRIVE_RADIUS: float = 250.0
+## Stage 6 C: a dock step runs once the truck has stood still in the yard for
+## this many environment checks (ENV_REFRESH each), so turning in slowly does
+## not unload before the player has reversed into the bay.
+const YARD_DWELL_CHECKS: int = 4
+const YARD_STILL_MPS: float = 0.3
+## Garage-key screen per yard role.
+const YARD_SCREENS: Dictionary = {&"workshop": [&"workshop", {}], &"dealer": [&"dealer", {}], &"depot": [&"business", {"tab": &"depots"}]}
 
 var phase: Phase = Phase.LOADING_DATA
 var network: RoadNetwork
@@ -36,14 +43,24 @@ var hud: DrivingHud
 var world_hud: WorldHud
 var perf: PerfHud
 var map_panel: WorldMapPanel
+## Stage 6 C: the yard the truck stands in ({} = none) and how it stands
+## (YardRules.stand).
+var yard_here: Dictionary = {}
+var yard_stand: Dictionary = {}
+var _yard_still: int = 0
 var router: RoadRouter
 var spawn_game: Transform3D
 var region: StringName = &"marathwada"
 var route: RoadRoute = null
 var route_place: StringName = &""
+## Limp-to-workshop guide after a breakdown without Roadside Rescue (Stage 6,
+## A5): {poi: RoadPoi, place, real_km}; the GPS route points at it and the
+## map highlights the workshop until the truck is repaired or arrives.
+var workshop_guide: Dictionary = {}
 ## Last town the truck entered (ArriveAt fires once per entry).
 var _last_town: StringName = &""
 var start_place: StringName = START_PLACE
+const RESCUE_SKILL: StringName = &"roadside_rescue"
 ## Theme for the HUD/map controls (the app's screen theme).
 var ui_theme: Theme = null
 ## Longest main-thread streaming slice seen while playing (hitch probe).
@@ -82,6 +99,17 @@ func _ready() -> void:
 	_add_ui(perf)
 	# Road network build + relief load take ~1-2 s: off the main thread.
 	_data_task = WorkerThreadPool.add_task(OpenWorld._load_data, false, "world data")
+	SimHost.sim_event.connect(_on_story_event)
+
+
+## Story events while driving become HUD toasts; a waiting conversation or a
+## new message adds the journal key hint (calls are taken when parked).
+func _on_story_event(e: SimEvent) -> void:
+	var list: Array[Array] = StoryViews.toasts(e)
+	for t: Array in list:
+		notify.emit(StringName(t[0]), t[1] as Dictionary)
+	if e.type == &"dialogue_opened" or e.type == &"message_received":
+		notify.emit(&"HUD_JOURNAL_HINT", {"key": OS.get_keycode_string(InputSetup.key_for(&"open_journal"))})
 
 
 func _add_ui(c: Control) -> void:
@@ -98,6 +126,8 @@ static func _load_data() -> void:
 
 func _exit_tree() -> void:
 	record_truck_use()
+	if SimHost.sim_event.is_connected(_on_story_event):
+		SimHost.sim_event.disconnect(_on_story_event)
 	if _data_task >= 0:
 		WorkerThreadPool.wait_for_task_completion(_data_task)
 		_data_task = -1
@@ -176,6 +206,7 @@ func _start_playing() -> void:
 	_last_town = start_place
 	if _driven_truck != &"":
 		career = CareerDrive.new(_driven_truck)
+		career.set_network(network)
 		career.apply_to_body(SimHost.world, truck)
 		truck.vehicle_event.connect(_on_vehicle_event)
 	TruckAudio.attach(truck)
@@ -276,6 +307,7 @@ func _refresh_environment() -> void:
 		_aid_ctx = aid_context(w, region, night)
 	world_hud.show_world(world_view_model(g2, w))
 	_check_arrival(g2)
+	_check_yard(g2)
 	if career != null and w != null and _driven_truck != &"":
 		_toasts(career.roadside(w, network, g2, truck.linear_velocity.length(), truck, region))
 
@@ -306,6 +338,7 @@ func world_view_model(g2: Vector2, w: SimWorld) -> Dictionary:
 	if route != null and route_place != &"":
 		vm["route_key"] = StringName(world_data.places[route_place]["name_key"])
 		vm["route_km"] = remaining_route_km(g2)
+		vm["route_workshop"] = not workshop_guide.is_empty() and StringName(workshop_guide["place"]) == route_place
 	return vm
 
 
@@ -371,9 +404,72 @@ func _check_arrival(g2: Vector2) -> void:
 	if route_place == &"":
 		return
 	if (world_data.places[route_place]["pos"] as Vector2).distance_to(g2) < ARRIVE_RADIUS:
-		notify.emit(&"HUD_WORLD_ROUTE_ARRIVED", {"place": StringName(world_data.places[route_place]["name_key"])})
+		if not workshop_guide.is_empty() and StringName(workshop_guide["place"]) == route_place:
+			notify.emit(&"HUD_ROADSIDE_WORKSHOP_ARRIVED", {"place": StringName(world_data.places[route_place]["name_key"]),
+				"key": OS.get_keycode_string(InputSetup.key_for(&"open_garage"))})
+			_clear_workshop_guide()
+		else:
+			notify.emit(&"HUD_WORLD_ROUTE_ARRIVED", {"place": StringName(world_data.places[route_place]["name_key"])})
 		route = null
 		route_place = &""
+
+
+## Stage 6 C: the yard the truck is in (workshop, dealer, depot plot, dock).
+## Entering one says what it offers; standing still in a dock yard runs the
+## contract steps waiting there, with `docked` when reversed into the bay.
+func _check_yard(g2: Vector2) -> void:
+	if career == null or _driven_truck == &"" or not SimHost.has_world():
+		return
+	var y: Dictionary = YardRules.yard_at(career.yards(), g2)
+	if y.is_empty():
+		yard_here = {}
+		return
+	var fwd3: Vector3 = truck.global_transform.basis.z
+	yard_stand = YardRules.stand(y, g2, Vector2(fwd3.x, fwd3.z), truck.spec.length_m * 0.5)
+	var w: SimWorld = SimHost.world
+	var waiting: bool = career.pending_docks(w).has(int(y["poi"]))
+	if yard_here.is_empty() or int(yard_here["poi"]) != int(y["poi"]):
+		yard_here = y
+		_yard_still = 0
+		_yard_hint(y, waiting)
+	if not waiting:
+		return
+	_yard_still = _yard_still + 1 if absf(truck.speed_ms()) < YARD_STILL_MPS else 0
+	if _yard_still >= YARD_DWELL_CHECKS:
+		_yard_still = 0
+		record_truck_use()
+		_toasts(career.at_yard(w, y, yard_stand, truck, region))
+		if career.pending_docks(w).is_empty():
+			map_panel.map_view.highlight_poi(-1)
+
+
+func _yard_hint(y: Dictionary, waiting: bool) -> void:
+	var key: String = OS.get_keycode_string(InputSetup.key_for(&"open_garage"))
+	var site: StringName = StringName(y["name_key"])
+	match StringName(y["role"]):
+		&"workshop":
+			notify.emit(&"HUD_YARD_WORKSHOP", {"key": key})
+		&"dealer":
+			notify.emit(&"HUD_YARD_DEALER", {"key": key})
+		&"depot":
+			var own: StringName = _company_depot_at(StringName(y["place"]))
+			if own != &"":
+				notify.emit(&"HUD_YARD_DEPOT_OWN", {"depot": StringName(BusinessData.shared().depot(own)["name_key"]), "key": key})
+			else:
+				notify.emit(&"HUD_YARD_DEPOT", {"key": key})
+		&"dock":
+			if waiting:
+				notify.emit(&"HUD_DOCK_REVERSE", {"site": site})
+
+
+## The company's depot (leased or owned) in a town, or &"".
+func _company_depot_at(place: StringName) -> StringName:
+	if not SimHost.has_world():
+		return &""
+	for id: StringName in BusinessData.shared().depot_ids():
+		if StringName(str(BusinessData.shared().depot(id).get("place", ""))) == place and SimHost.world.business.depots.has_depot(id):
+			return id
+	return &""
 
 
 ## Entering a town with a career truck: the wear so far is recorded and
@@ -390,6 +486,9 @@ func _check_town(g2: Vector2) -> void:
 	SimHost.execute(FleetCommands.ArriveAt.new(_driven_truck, here))
 	if career != null:
 		_toasts(career.arrive(SimHost.world, here, truck, region))
+		var docks: PackedInt32Array = career.pending_docks(SimHost.world, here)
+		if not docks.is_empty() and workshop_guide.is_empty():
+			map_panel.map_view.highlight_poi(docks[0])
 
 
 ## Roadside events: a failure on the road is reported to the Sim at once
@@ -399,7 +498,47 @@ func _on_vehicle_event(id: StringName) -> void:
 		return
 	record_truck_use()
 	var key: String = OS.get_keycode_string(InputSetup.key_for(&"roadside_fix"))
-	_toasts(career.on_failure(StringName(String(id).trim_prefix("failure_")), key))
+	_toasts(career.on_failure(StringName(String(id).trim_prefix("failure_")), key, SimHost.world,
+		OS.get_keycode_string(InputSetup.key_for(&"open_skills"))))
+	if career.needs_workshop(SimHost.world):
+		guide_to_workshop()
+
+
+## Breakdown without Roadside Rescue: route the GPS to the nearest workshop
+## by driving time and highlight it on the map (ServiceFinder). Returns the
+## guide ({} when none is reachable).
+func guide_to_workshop() -> Dictionary:
+	var gp: Vector3 = player_game_position()
+	var g2: Vector2 = Vector2(gp.x, gp.z)
+	var found: Dictionary = ServiceFinder.nearest(network, router, nearest_node(g2), g2)
+	if found.is_empty():
+		notify.emit(&"HUD_ROADSIDE_NO_WORKSHOP", {})
+		return {}
+	workshop_guide = found
+	route = found["route"]
+	route_place = StringName(found["place"])
+	map_panel.map_view.highlight_poi((found["poi"] as RoadPoi).id)
+	notify.emit(&"HUD_ROADSIDE_WORKSHOP_GPS", {"place": StringName(world_data.places[route_place]["name_key"]),
+		"km": maxi(1, roundi(float(found["real_km"])))})
+	return found
+
+
+func _clear_workshop_guide() -> void:
+	workshop_guide = {}
+	map_panel.map_view.highlight_poi(-1)
+
+
+## Photo mode (Stage 6 F): freezes the world and flies a free camera around
+## the truck; the HUD hides until it closes.
+func open_photo_mode() -> PhotoMode:
+	var hide: Array[Node] = [ui_layer]
+	var pm: PhotoMode = PhotoMode.new(truck, sky, camera, hide)
+	pm.ui_theme = ui_theme
+	add_child(pm)
+	pm.announce.connect(func(key: StringName, args: Dictionary) -> void: notify.emit(key, args))
+	pm.closed.connect(pm.queue_free)
+	pm.enter()
+	return pm
 
 
 func _toasts(list: Array) -> void:
@@ -530,18 +669,25 @@ func _unhandled_input(event: InputEvent) -> void:
 		reset_to_road()
 	elif event.is_action_pressed(&"toggle_perf_hud"):
 		perf.visible = not perf.visible
+	elif event.is_action_pressed(&"photo_mode"):
+		open_photo_mode()
+		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed(&"open_map"):
 		var gp: Vector3 = player_game_position()
 		var fwd: Vector3 = truck.global_transform.basis.z
+		if SimHost.has_world():
+			map_panel.map_view.set_story_targets(StoryViews.map_targets(SimHost.world))
 		map_panel.open_at(Vector2(gp.x, gp.z), atan2(fwd.x, -fwd.z), route.segments if route != null else PackedInt32Array())
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed(&"open_garage") and _driven_truck != &"":
-		# Stage 3 has one yard (Dharashiv); Stage 4 ties it to depots.
+		# In a workshop, dealer or depot yard the key opens that service
+		# (Stage 6 C); elsewhere it opens the garage.
 		record_truck_use()
 		_driven_truck = &""
-		screen_requested.emit(&"garage")
+		var pick: Array = YARD_SCREENS.get(yard_here.get("role", &""), [&"garage", {}])
+		screen_requested.emit(StringName(pick[0]), (pick[1] as Dictionary).duplicate())
 	elif _driven_truck != &"" and (event.is_action_pressed(&"open_jobs") or event.is_action_pressed(&"open_skills")
-			or event.is_action_pressed(&"open_profile")):
+			or event.is_action_pressed(&"open_profile") or event.is_action_pressed(&"open_journal")):
 		# Career screens: the truck parks where it stands (its town is the
 		# board shown) and the drive resumes from the yard with "Drive".
 		var target: StringName = &"job_board"
@@ -549,12 +695,21 @@ func _unhandled_input(event: InputEvent) -> void:
 			target = &"skills"
 		elif event.is_action_pressed(&"open_profile"):
 			target = &"profile"
+		elif event.is_action_pressed(&"open_journal"):
+			target = &"dialogue"
 		record_truck_use()
 		_driven_truck = &""
-		screen_requested.emit(target)
+		# After a breakdown without Roadside Rescue the skill tree opens on it.
+		var params: Dictionary = {"focus_skill": RESCUE_SKILL} if target == &"skills" and not workshop_guide.is_empty() else {}
+		screen_requested.emit(target, params)
 	elif event.is_action_pressed(&"roadside_fix") and career != null and SimHost.has_world():
 		record_truck_use()
 		_toasts(career.roadside_fix(SimHost.world, truck, truck.speed_ms()))
+		if career.needs_workshop(SimHost.world):
+			if workshop_guide.is_empty():
+				guide_to_workshop()
+		elif not workshop_guide.is_empty():
+			_clear_workshop_guide()
 	elif event.is_action_pressed(&"rest_stop") and career != null and SimHost.has_world():
 		var gp2: Vector3 = player_game_position()
 		record_truck_use()

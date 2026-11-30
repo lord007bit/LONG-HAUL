@@ -207,7 +207,7 @@ Round trip proven in the sandbox (bpy 5.3.0 → GLB → Godot 4.7.2 headless imp
 
 1. `tools/blender/export_glb.py --sample {milestone,truck_greybox,road_straight} <out.glb>` builds three scripted greybox assets and exports them with the §5.3 naming:
    - `game/Assets/Probes/milestone/prop_milestone.glb` (prop; exercises every collision/nav/noimp hint);
-   - `game/Assets/Trucks/truck_lp1109/truck_lp1109.glb` (truck_exterior; 4 materials, 7 surfaces);
+   - `game/Assets/Trucks/truck_lp1109/truck_lp1109.glb` (truck_exterior; 4 materials, 7 surfaces; replaced in Stage 6 by the production model, §5.3.7);
    - `game/Assets/Roads/road_nh2lane_straight20/road_nh2lane_straight20.glb` (road_kit; one merged `-col` deck mesh with crown camber, geometry markings and skirts: 162 tris, 2 materials, 2 surfaces, 512 px/m, plus a `surface` extra; meets §5.2.1).
 2. `tools/blender/validate_asset.py --all game/Assets` implements the §5.3.4 gate: naming, per-category triangle/material/texture budgets, power-of-two textures, surfaces (draw-call estimate), collision shape count and convex vertex count, VRAM estimate. For road pieces it also checks the §5.2.1 surface, embedded-texture, UV and texel-density limits. `tools/blender/test_validate_asset.py` proves it rejects 16 kinds of bad asset (9 general, 7 road-kit). Both run in `tools/test.sh`.
 3. `game/Tests/Unit/Assets/test_import_hints.gd` (9 tests) checks the imported scenes in Godot.
@@ -237,6 +237,21 @@ Round trip proven in the sandbox (bpy 5.3.0 → GLB → Godot 4.7.2 headless imp
 - **Plan B:** an allow-list change for download.blender.org (not needed now).
 - **Plan C:** author on the user's machine and commit the sources (still the route for real art; the sandbox route is for scripted greybox assets and validation).
 
+#### 5.3.7 Stage 6 production truck models
+
+`tools/blender/export_glb.py --truck all` builds every catalog truck with `tools/blender/truck_models.py`, straight from `game/Data/Vehicles/trucks.json`: dimensions, axle list, seat point, cab type (day, sleeper, high roof), dash (analogue or digital) and model year (round or rectangular lamps). Each model has:
+
+- a cab-over shell made of panels with real thickness, so the cab camera sees walls rather than culled back faces;
+- glazing, exterior trim (bumper with the yellow commercial plate, grille, lamps, mirrors, steps, mudguards, side and rear underrun guards with red and white retro-reflective tape);
+- the chassis (rails, crossmembers, fuel tank, battery box, air tanks, exhaust, axles and springs; catwalk and trailer lines on tractors);
+- a right-hand-drive interior (dashboard and binnacle, music system, column, pedals, driver seat and helper bench, gear lever, sleeper bunk, linings, the windscreen fringe).
+
+The roster is 4.7k–7.4k triangles per truck, with 3 materials (`M_paint_cab`, painted at run time; `M_truck_palette`, a 64 px palette with a matching ORM map in 8 px cells so the mips stay exact; and `M_glass_tint`, made transparent at run time) and 6 surfaces. `--preview p.png [--view cab]` renders a Cycles still for review without a display. `Tests/Unit/Assets/test_truck_models.gd` checks every model against its spec (length, front overhang, roof height, cab width, axle lines, tyre radius, track) and checks that the driver's view over the dashboard is clear.
+
+#### 5.3.8 Stage 6 yard buildings (Tier A)
+
+`tools/blender/export_glb.py --sample bld_yard_<role>` builds the building that stands behind each drive-in yard (`tools/blender/yard_buildings.py`, YardRules): **workshop** (an open two-bay motor garage with an inspection pit on the service bay, tyre stacks, oil drums, bench and tool board, office, painted fascia and a marigold toran), **dealer** (a glass-fronted showroom with a display cab and entrance canopy, brand-neutral fascia), **depot** (a transport company godown: corrugated cladding on a brick plinth, three rolling shutters with dock bumpers on the bay door, office windows, roof water tank) and **dock** (a freight shed with a raised 1.2 m loading dock: open door with seal, leveller lip, bumpers, hazard striping, dock light, goods on the platform). Freight sites and transport nagars share the dock shed. Each building is 22–24 m wide and 10.2 m deep, so its front wall sits on the bay's back line (`YardRules.BAY_BACK`) with the bay or dock door centred on it; 0.7k–2.6k triangles, one material (`M_yard_palette`: a 64 px palette plus ORM map, the truck palette scheme), one box collision hull. WorldTile hangs the site's name on the fascia (`YARD_SIGN_Y`). `--preview p.png` renders a Cycles still. Test: `test_yards.gd` (each role's building, fascia name, wall on the bay line).
+
 ## 6. Audio strategy
 
 | Category | Source | Notes |
@@ -248,7 +263,11 @@ Round trip proven in the sandbox (bpy 5.3.0 → GLB → Godot 4.7.2 headless imp
 | Music | **Original commissioned score** + royalty-free tracks with explicit game licences | **No film/commercial songs without a licence** |
 | Voice | **Open decision D-8:** human voice actors per language (preferred for main cast) vs. AI TTS (with consent-cleared voice licences) for barks and secondary lines | Credits and consent records |
 
-**Recorded engine sound slot (Stage 4).** Each truck can ship a bank of recorded engine loops in `game/Assets/Audio/Trucks/<truck id>/engine.json` (or at a path set in `trucks.json` `sound.recorded`). When a bank exists, `TruckAudio` plays it and the procedural `EngineSynth` keeps only the turbo, hiss, rumble and horn layers. With no bank (every truck today), the synth plays the engine. How to record, cut, name, import, license and check a bank: **[recorded-engine-sound-guide.md](recorded-engine-sound-guide.md)**. The procedural engine is a placeholder accepted at the Stage 3 review; final production audio must replace it, at least for the starter LP1109 first.
+**Recorded engine sound slot (Stage 4).** Each truck can ship a bank of recorded engine loops in `game/Assets/Audio/Trucks/<truck id>/engine.json` (or at a path set in `trucks.json` `sound.recorded`). When a bank exists, `TruckAudio` plays it and the procedural `EngineSynth` keeps only the turbo, hiss, rumble and horn layers. With no bank, the synth plays the engine. How to record, cut, name, import, license and check a bank: **[recorded-engine-sound-guide.md](recorded-engine-sound-guide.md)**. The procedural engine is a placeholder accepted at the Stage 3 review; final production audio must replace it, at least for the starter LP1109 first.
+
+**Rendered engine banks (Stage 6 E1).** No field recordings exist yet, so every roster truck ships a **rendered** bank in the recorded slot: `tools/audio/render_engine_banks.py` models each engine from its `trucks.json` data (firing pulses per cylinder count, exhaust pipe resonances, muffler, diesel knock, valvetrain and intake noise) and writes loops that follow the guide's rules (whole engine cycles, seamless, rpm steps at most 1.3x apart, one gain per bank; `--check` measures seams, firing frequency and levels). Each bank's `SOURCE.md` says "Rendered, not recorded". A field-recorded bank replaces a rendered one file for file; the LP1109 is still the first truck to record.
+
+**Original music and radio (Stage 6 E2).** Until a score is commissioned, the music is **composed and synthesised in-house** by `tools/audio/render_music.py`: additive sitar, tanpura, harmonium, tabla, dholki, tasha and dhol models playing seeded raga phrases over tala grooves. No samples, recordings or third-party melodies are used (`game/Assets/Audio/Music/SOURCE.md` lists every track). `MusicDirector` plays the title score on menus and an in-cab radio with three fictional stations (Hindi, Marathi, Dakhni/Urdu) and fictional RJs from `game/Data/Audio/radio.json`; RJ lines and station names are world text (WorldText.csv). Commissioned or licensed tracks can replace any file.
 
 ## 7. Licence compliance checklist (every acquisition)
 

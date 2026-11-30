@@ -34,6 +34,8 @@ var contracts: ContractState = ContractState.new()
 var story: StoryState = StoryState.new()
 ## Stage 5: the company (drivers, AI fleet trips, depots).
 var business: BusinessState = BusinessState.new()
+## Stage 6: world events (festivals, floods, fuel shocks, strikes).
+var events: WorldEventState = WorldEventState.new()
 var ids: Ids = Ids.new()
 var career_name_key: StringName = &""
 var event_log: Array[SimEvent] = []
@@ -76,6 +78,7 @@ func tick(seconds: int) -> Array[SimEvent]:
 	var hours_after: int = clock.game_seconds / SimClock.SECONDS_PER_HOUR
 	for _h: int in mini(hours_after - hours_before, 48):
 		weather.step_hour(clock, rng.stream(&"weather"))
+		events.apply_weather(self)
 		traffic.step_hour(rng.stream(&"traffic_macro"))
 	if hours_after != hours_before:
 		produced.append_array(contracts.hourly(self))
@@ -87,6 +90,8 @@ func tick(seconds: int) -> Array[SimEvent]:
 			economy.daily(self, d)
 			RpgRules.daily(self)
 			produced.append_array(BusinessRules.daily(self, d))
+			if story.started:
+				produced.append_array(events.daily(self, d))
 		produced.append(SimEvent.new(&"day_changed", clock.game_seconds, {"day": clock.day()}))
 	produced.append_array(_follow_ups(produced))
 	for e: SimEvent in produced:
@@ -137,6 +142,7 @@ func serialize() -> Dictionary:
 		"contracts": contracts.serialize(),
 		"story": story.serialize(),
 		"business": business.serialize(),
+		"events": events.serialize(),
 	})
 
 
@@ -157,6 +163,8 @@ static func deserialize(data: Dictionary) -> SimWorld:
 	w.contracts = ContractState.deserialize(data.get("contracts", {}))
 	w.story = StoryState.deserialize(data.get("story", {}))
 	w.business = BusinessState.deserialize(data.get("business", {}))
+	w.events = WorldEventState.deserialize(data.get("events", {}))
+	w.events.sync(w)
 	var from_version: int = int(data.get("version", 1))
 	if not data.has("economy"):
 		from_version = mini(from_version, int(data.get("migrated_from", 3)))

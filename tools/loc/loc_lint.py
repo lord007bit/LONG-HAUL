@@ -12,6 +12,8 @@ code base:
   * no empty English text (except META_ rows); no 'hi' column in MasterText
     before Stage L; WorldText 'hi' cells empty before Stage L
   * placeholders are {snake_case}; BBCode tags balanced; _max_length respected
+  * metadata: _context_note and _tone on every row; DLG_/MSG_ rows name a
+    character _speaker (char.<id>) that has a DLG_SPEAKER_ row
 Exit code 1 on any error. Usage: tools/loc/loc_lint.py [--strict] [--list-used]
 """
 from __future__ import annotations
@@ -34,7 +36,7 @@ WORLD_HEADER = ["keys", "en", "hi", "_context_note", "_max_length", "_translator
 KEY_RE = re.compile(r"^[A-Z][A-Z0-9]*(_[A-Z0-9]+)+$")
 DATA_KEY_RE = re.compile(r'"((?:MAP|WORLD|SIGN)_[A-Z0-9]+(?:_[A-Z0-9]+)*)"')
 VEH_KEY_RE = re.compile(r'"((?:VEH|CARGO|COS|SHOP|UPG)_[A-Z0-9]+(?:_[A-Z0-9]+)*)"')
-CAREER_KEY_RE = re.compile(r'"((?:RPG|ACH|CON|QST|DLG|CARGO|IND|ECO|STY)_[A-Z0-9]+(?:_[A-Z0-9]+)*)"')
+CAREER_KEY_RE = re.compile(r'"((?:RPG|ACH|CON|QST|DLG|CARGO|IND|ECO|STY|STORY|MSG|EVT|END|MAP)_[A-Z0-9]+(?:_[A-Z0-9]+)*)"')
 BIZ_KEY_RE = re.compile(r'"(BIZ_[A-Z0-9_]+)"')
 LITERAL_RE = re.compile(r'&"([A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+)"')
 PLACEHOLDER_RE = re.compile(r"\{([^{}]*)\}")
@@ -62,7 +64,9 @@ DYNAMIC = {
                            for e in n.get("effects", {})}
                           | {e.upper() for b in _career("progression.json")["backgrounds"] for e in b.get("perk", {})}),  # RpgViews.node_detail / background perks
     "DLG_SPEAKER_": sorted({nd["speaker"].upper() for d in _career("story.json")["dialogues"].values()
-                            for nd in d["nodes"].values()}),  # dialogue screen (story.json speakers)
+                            for nd in d["nodes"].values() if "speaker" in nd}
+                           | {m["from"].upper() for m in _career("story.json").get("messages", {}).values()}
+                           | {t.upper() for t in _career("story.json").get("rel_tracks", [])}),  # StoryViews (speakers, phone, relationships)
     "CON_VCLASS_": [v["id"].upper() for v in _career("economy.json")["vehicle_classes"]],  # ContractViews.detail
     "RES_BONUS_": ["NIGHT", "RAIN", "GHAT", "ZERO_DAMAGE", "EARLY", "REPEAT", "FIRST_CUSTOMER"],  # ContractViews.result (RpgRules.delivery_xp parts)
     "CON_ROUTE_": ["FASTEST", "SHORTEST", "CHEAPEST"],  # ContractViews.detail (DriveAids.planner_modes)
@@ -74,6 +78,7 @@ DYNAMIC = {
     "BIZ_DRIVER_": ["IDLE", "ON_TRIP", "TRAINING", "SUSPENDED"],
     "BIZ_CERT_": ["REEFER", "ODC", "TANKER"],
     "BIZ_LOAN_KIND_": ["TRUCK", "WORKING_CAPITAL", "DEPOT"],
+    "PHOTO_FILTER_": ["NONE", "WARM", "MONO", "FILM", "VIVID"],  # PhotoModePanel (PhotoMode.FILTERS)
     "HUD_SURFACE_": ["ASPHALT_DRY", "CONCRETE_DRY", "ASPHALT_WORN", "ASPHALT_WET", "GRAVEL", "EARTH_DRY", "MUD", "OIL"],  # TyreModel.SURFACE_MU
 }
 
@@ -125,6 +130,11 @@ def used_keys() -> dict[str, list[str]]:
     for p in sorted((GAME / "Data" / "Business").glob("*.json")):
         for n, line in enumerate(p.read_text(encoding="utf-8").splitlines(), 1):
             for m in BIZ_KEY_RE.finditer(line):
+                used.setdefault(m.group(1), []).append(f"{p.relative_to(ROOT)}:{n}")
+    # Audio data (radio stations, music tracks) stores world-text keys.
+    for p in sorted((GAME / "Data" / "Audio").glob("*.json")):
+        for n, line in enumerate(p.read_text(encoding="utf-8").splitlines(), 1):
+            for m in DATA_KEY_RE.finditer(line):
                 used.setdefault(m.group(1), []).append(f"{p.relative_to(ROOT)}:{n}")
     for prefix, suffixes in DYNAMIC.items():
         for s in suffixes:
@@ -185,6 +195,29 @@ def check_text(name: str, key: str, text: str, max_len: str, errors: list[str]) 
             errors.append(f"{name}: {key}: {len(visible)} chars > _max_length {max_len}")
 
 
+SPEAKER_RE = re.compile(r"char\.[a-z][a-z0-9_]*")
+SPOKEN_PREFIXES = ("DLG_", "MSG_")
+
+
+def check_metadata(where: str, key: str, d: dict, errors: list[str]) -> None:
+    """localization-architecture section 6: every row has a context note and a
+    tone; every dialogue line, choice, speaker name and phone message names its
+    character as `char.<id>`, and that character has a DLG_SPEAKER_ name row."""
+    if not d["_context_note"].strip():
+        errors.append(f"{where}: {key}: missing _context_note")
+    if not d["_tone"].strip():
+        errors.append(f"{where}: {key}: missing _tone")
+    if key.startswith(SPOKEN_PREFIXES):
+        sp = d["_speaker"].strip()
+        if not SPEAKER_RE.fullmatch(sp):
+            errors.append(f"{where}: {key}: _speaker '{sp}' must be a character ID like char.kulwant")
+        elif ("DLG_SPEAKER_" + sp[len("char."):].upper()) not in SPEAKER_KEYS:
+            errors.append(f"{where}: {key}: speaker {sp} has no DLG_SPEAKER_ name row")
+
+
+SPEAKER_KEYS: set[str] = set()
+
+
 def main() -> int:
     strict = "--strict" in sys.argv
     errors: list[str] = []
@@ -195,6 +228,8 @@ def main() -> int:
             print(k)
         return 0
     defined: dict[str, str] = {}
+    if MASTER.exists():
+        SPEAKER_KEYS.update(d["keys"] for d in read_table(MASTER, MASTER_HEADER, []) if d["keys"].startswith("DLG_SPEAKER_"))
     for path, header in ((MASTER, MASTER_HEADER), (WORLD, WORLD_HEADER)):
         if not path.exists():
             errors.append(f"missing {path.relative_to(ROOT)}")
@@ -218,6 +253,8 @@ def main() -> int:
             if d["en"] != d["en"].strip():
                 errors.append(f"{where}: {k} has leading/trailing whitespace")
             check_text(where, k, d["en"], d.get("_max_length", ""), errors)
+            if path == MASTER:
+                check_metadata(where, k, d, errors)
             if path == WORLD and d["hi"] and not STAGE_L:
                 errors.append(f"{where}: {k}: 'hi' must stay empty until INITIATE LOCALIZATION STAGE")
     if MASTER.exists():

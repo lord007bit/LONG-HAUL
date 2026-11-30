@@ -216,14 +216,15 @@ func test_staff_fleet_depot_and_loan_actions_run_through_simhost() -> void:
 	assert_null(w.fleet.truck(t1.id), "SellTruck ran")
 	s.refresh()
 	assert_eq(s.fleet_table.selected_source_index, -1, "a sold truck's selection is dropped")
-	# Finance: a working-capital loan needs revenue history; with none the button is off.
+	# Finance: a working-capital loan needs revenue history; with none the picker offers nothing.
 	_select_tab(s, &"finance")
-	assert_true(s.take_loan_button.disabled, "no revenue yet: no loan on offer")
-	w.ledger.post(&"cash", &"freight_income", 300_000_000, &"test", w.clock.game_seconds, &"FIN_MEMO_STARTING_CAPITAL")
-	s.refresh()
-	assert_false(s.take_loan_button.disabled, "revenue history opens a loan offer")
-	var loans0: int = w.fleet.loans.size()
 	s.take_loan_button.pressed.emit()
+	assert_true(s.loan_picker.visible and s.loan_picker.confirm_button.disabled, "no revenue yet: no loan on offer")
+	w.ledger.post(&"cash", &"freight_income", 300_000_000, &"test", w.clock.game_seconds, &"FIN_MEMO_STARTING_CAPITAL")
+	s.take_loan_button.pressed.emit()
+	s.loan_picker.max_button.pressed.emit()
+	var loans0: int = w.fleet.loans.size()
+	s.loan_picker.confirm_button.pressed.emit()
 	assert_eq(w.fleet.loans.size(), loans0 + 1, "TakeLoan ran")
 	s.refresh()
 	var li: int = -1

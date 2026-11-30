@@ -5,6 +5,11 @@ extends RefCounted
 ## ledger's daily index, so they cost O(days), not O(postings).
 
 
+const CERT_KEYS: Dictionary = {&"reefer": &"BIZ_CERT_REEFER", &"odc": &"BIZ_CERT_ODC", &"tanker": &"BIZ_CERT_TANKER"}
+const DRIVER_STATUS_KEYS: Dictionary = {&"idle": &"BIZ_DRIVER_IDLE", &"on_trip": &"BIZ_DRIVER_ON_TRIP",
+	&"training": &"BIZ_DRIVER_TRAINING", &"suspended": &"BIZ_DRIVER_SUSPENDED"}
+
+
 static func bd() -> BusinessData:
 	return BusinessData.shared()
 
@@ -17,8 +22,21 @@ static func model_key(model: StringName) -> StringName:
 	return StringName(TruckCatalog.shared().truck_data(model).get("name_key", ""))
 
 
+## Trait names repeat on every driver row; memoised per BusinessData.
+static var _trait_keys: Dictionary = {}
+static var _trait_src: Object = null
+
+
 static func trait_key(t: StringName) -> StringName:
-	return StringName(bd().trait_def(t).get("name_key", ""))
+	var src: BusinessData = bd()
+	if src != _trait_src:
+		_trait_keys.clear()
+		_trait_src = src
+	var k: Variant = _trait_keys.get(t)
+	if k == null:
+		k = StringName(src.trait_def(t).get("name_key", ""))
+		_trait_keys[t] = k
+	return k
 
 
 static func stage_key(stage: int) -> StringName:
@@ -149,11 +167,18 @@ static func truck_status(world: SimWorld, t: FleetTruck) -> StringName:
 static func fleet_rows(world: SimWorld) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var cat: TruckCatalog = TruckCatalog.shared()
+	var day: int = today(world)
+	var split: Array = VehicleCondition.weights_of(cat.components())   # once, not per truck
+	var comp_ids: Array[StringName] = split[0]
+	var comp_w: PackedFloat32Array = split[1]
+	# Model and place names repeat across hundreds of rows: look each up once.
+	var models: Dictionary = {}
+	var places: Dictionary = {}
 	for id: StringName in world.fleet.truck_ids():
 		var t: FleetTruck = world.fleet.truck(id)
 		var d: Driver = world.business.driver_for_truck(id)
 		var trip: FleetTrip = world.business.trip_for_truck(id)
-		var pl: Dictionary = pl_days(world, 30, &"truck", id)
+		var pl: Vector2i = world.ledger.day_income_expense(day - 29, day, &"truck", id)
 		var progress: int = 0
 		var to_key: StringName = &""
 		if trip != null and not trip.legs.is_empty():
@@ -165,27 +190,46 @@ static func fleet_rows(world: SimWorld) -> Array[Dictionary]:
 					done += float(trip.legs[i]["drive_s"])
 			done += trip.leg_s if trip.leg >= 0 else 0.0
 			progress = roundi(clampf(done / maxf(total, 1.0), 0.0, 1.0) * 100.0)
-			to_key = place_key(StringName(trip.legs[trip.legs.size() - 1]["to"]))
-		out.append({"id": id, "plate": t.plate, "model_key": model_key(t.model), "driver": d.name if d != null else "",
-			"driver_id": d.id if d != null else &"", "status_key": truck_status(world, t), "location_key": place_key(t.location),
-			"condition": roundi(t.condition.overall(cat.components()) * 100.0), "fuel_pct": roundi(t.fuel_l / maxf(t.tank_l(cat), 1.0) * 100.0),
-			"progress": progress, "to_key": to_key, "profit_30": int(pl["profit"]), "income_30": int(pl["income"]),
+			var to: StringName = StringName(trip.legs[trip.legs.size() - 1]["to"])
+			if not places.has(to):
+				places[to] = place_key(to)
+			to_key = places[to]
+		if not models.has(t.model):
+			models[t.model] = model_key(t.model)
+		if not places.has(t.location):
+			places[t.location] = place_key(t.location)
+		out.append({"id": id, "plate": t.plate, "model_key": models[t.model], "driver": d.name if d != null else "",
+			"driver_id": d.id if d != null else &"", "status_key": truck_status(world, t), "location_key": places[t.location],
+			"condition": roundi(t.condition.overall_weighted(comp_ids, comp_w) * 100.0), "fuel_pct": roundi(t.fuel_l / maxf(t.tank_l(cat), 1.0) * 100.0),
+			"progress": progress, "to_key": to_key, "profit_30": pl.x - pl.y, "income_30": pl.x,
 			"owner": id == world.fleet.active_truck, "odometer_km": roundi(t.condition.odometer_km)})
 	return out
 
 
 static func trip_rows(world: SimWorld) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
+	# The row's own trip gives the truck's status (truck_status would look the
+	# trip up again); wait-kind keys repeat, so build each once.
+	var wait_keys: Dictionary = {}
 	for id: StringName in world.business.trip_ids():
 		var trip: FleetTrip = world.business.trip(id)
 		var t: FleetTruck = world.fleet.truck(trip.truck)
 		var d: Driver = world.business.driver(trip.driver)
 		var c: Contract = world.business.contracts.get(trip.contract)
+		var status: StringName = &""
+		if t != null:
+			if trip.wait_s > 0:
+				if not wait_keys.has(trip.wait_kind):
+					wait_keys[trip.wait_kind] = StringName("BIZ_STATUS_" + String(trip.wait_kind).to_upper())
+				status = wait_keys[trip.wait_kind]
+			else:
+				status = &"BIZ_STATUS_DRIVING"
+		var no_legs: bool = trip.legs.is_empty()
 		out.append({"id": id, "plate": t.plate if t != null else "", "driver": d.name if d != null else "",
-			"from_key": place_key(StringName(trip.legs[0]["from"])) if not trip.legs.is_empty() else &"",
-			"to_key": place_key(StringName(trip.legs[trip.legs.size() - 1]["to"])) if not trip.legs.is_empty() else &"",
+			"from_key": &"" if no_legs else place_key(StringName(trip.legs[0]["from"])),
+			"to_key": &"" if no_legs else place_key(StringName(trip.legs[trip.legs.size() - 1]["to"])),
 			"cargo_key": ContractViews.cargo_key(c.cargo) if c != null else &"", "deadline_at": c.deadline_at if c != null else -1,
-			"status_key": truck_status(world, t) if t != null else &"", "km": roundi(trip.km), "incidents": trip.incidents.size(),
+			"status_key": status, "km": roundi(trip.km), "incidents": trip.incidents.size(),
 			"profit_est": trip.profit_est, "position": FleetSim.position(trip)})
 	return out
 
@@ -199,10 +243,10 @@ static func driver_card(world: SimWorld, d: Driver, reveal: bool = true) -> Dict
 			traits.append(trait_key(t))
 	var certs: Array[StringName] = []
 	for c: StringName in d.certs:
-		certs.append(StringName("BIZ_CERT_" + String(c).to_upper()))
+		certs.append(CERT_KEYS.get(c, StringName("BIZ_CERT_" + String(c).to_upper())))
 	var t: FleetTruck = world.fleet.truck(d.truck)
 	return {"id": d.id, "name": d.name, "age": d.age, "level": d.level, "stars": d.stars(), "morale": roundi(d.morale),
-		"fatigue": roundi(d.fatigue), "status_key": StringName("BIZ_DRIVER_" + String(d.status).to_upper()),
+		"fatigue": roundi(d.fatigue), "status_key": DRIVER_STATUS_KEYS.get(d.status, StringName("BIZ_DRIVER_" + String(d.status).to_upper())),
 		"truck": t.plate if t != null else "", "truck_id": d.truck, "salary": d.salary_month_paise, "expectation": d.expectation_month_paise,
 		"traits": traits, "certs": certs, "potential": roundi(d.potential * 100.0) if reveal else -1,
 		"skills": {"driving": roundi(d.driving * 100.0), "fuel": roundi(d.fuel_eff * 100.0), "care": roundi(d.care * 100.0),
@@ -214,11 +258,12 @@ static func driver_card(world: SimWorld, d: Driver, reveal: bool = true) -> Dict
 
 static func driver_rows(world: SimWorld) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
+	var day: int = today(world)
 	for id: StringName in world.business.driver_ids():
 		var d: Driver = world.business.driver(id)
 		var card: Dictionary = driver_card(world, d)
-		var pl: Dictionary = pl_days(world, 30, &"driver", id)
-		card["profit_30"] = int(pl["profit"])
+		var pl: Vector2i = world.ledger.day_income_expense(day - 29, day, &"driver", id)
+		card["profit_30"] = pl.x - pl.y
 		out.append(card)
 	return out
 
@@ -280,10 +325,17 @@ static func dispatchable(world: SimWorld) -> Array[Dictionary]:
 
 static func depot_rows(world: SimWorld) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
+	var day: int = today(world)
+	# Drivers based per depot, counted once (not one driver walk per depot).
+	var based: Dictionary = {}
+	for did: StringName in world.business.driver_ids():
+		var dep: StringName = world.business.driver(did).depot
+		based[dep] = int(based.get(dep, 0)) + 1
 	for id: StringName in bd().depot_ids():
 		var def: Dictionary = bd().depot(id)
 		var mine: Dictionary = world.business.depots.get_depot(id)
-		var pl: Dictionary = pl_days(world, 30, &"depot", id) if not mine.is_empty() else {"profit": 0, "income": 0, "expense": 0}
+		# 30-day profit from the ledger day index (same sum as pl_days).
+		var pl: Vector2i = world.ledger.day_income_expense(day - 29, day, &"depot", id) if not mine.is_empty() else Vector2i.ZERO
 		var state: StringName = &"BIZ_DEPOT_AVAILABLE"
 		if not mine.is_empty():
 			state = &"BIZ_DEPOT_OWNED" if bool(mine.get("owned", false)) else &"BIZ_DEPOT_LEASED"
@@ -295,7 +347,7 @@ static func depot_rows(world: SimWorld) -> Array[Dictionary]:
 			"daily_cost": DepotRules.daily_cost(world, id) if not mine.is_empty() else 0,
 			"storage_day": DepotRules.storage_revenue_day(world, id) if not mine.is_empty() else 0,
 			"capacity": int(DepotRules.module_value(world, id, &"parking")) if not mine.is_empty() else int(bd().module_value(&"parking", 0) * RpgRules.effect(world.profile, "depot_capacity_mul")),
-			"based": DepotRules.based_here(world, id), "profit_30": int(pl["profit"]), "book": int(mine.get("book", 0)),
+			"based": int(based.get(id, 0)), "profit_30": pl.x - pl.y, "book": int(mine.get("book", 0)),
 			"allowed": DepotRules.region_allowed(world, id)})
 	return out
 
@@ -386,25 +438,9 @@ static func loan_rows(world: SimWorld) -> Array[Dictionary]:
 	return out
 
 
-## Largest loan of `kind` the bank offers now (paise).
+## Largest loan of `kind` the bank offers now (paise; stepped, debt-capped).
 static func loan_limit(world: SimWorld, kind: StringName, depot_id: StringName = &"") -> int:
-	var spec: Dictionary = (bd().finance()["loans"] as Dictionary).get(String(kind), {})
-	if spec.is_empty() or not world.business.registered:
-		return 0
-	if kind == &"working_capital":
-		var outstanding: int = 0
-		for l: TruckLoan in world.fleet.loans.values():
-			if l.kind == &"working_capital":
-				outstanding += l.outstanding_paise
-		var month_rev: int = int(pl_days(world, SimClock.DAYS_PER_MONTH * 5)["income"]) / 5
-		var cap: int = mini(int(spec["max_inr"]) * 100, int(float(month_rev) * float(spec["max_revenue_months"])))
-		return maxi(cap - outstanding, 0)
-	if kind == &"depot":
-		var dep: Dictionary = world.business.depots.get_depot(depot_id)
-		if dep.is_empty() or not bool(dep.get("owned", false)) or DepotRules.loan_for_depot(world, depot_id) != null:
-			return 0
-		return int(float(dep.get("book", 0)) * float(spec["ltv"]) / 100.0) * 100
-	return 0
+	return BusinessLoans.limit(world, kind, depot_id)
 
 
 static func insurance_rows(world: SimWorld) -> Array[Dictionary]:

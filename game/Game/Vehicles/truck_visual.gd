@@ -6,7 +6,8 @@ extends Node3D
 ## (res://Assets/Trucks/truck_<id>/truck_<id>.glb, exported by
 ## tools/blender/export_glb.py from the same trucks.json) when it exists; the
 ## load body, fifth wheel and wheels are built here because they change with
-## the fitted body and animate. Placeholder art until the art pass.
+## the fitted body and animate. The models (Stage 6 D1, truck_models.py) also
+## carry the glazing and a full cab interior.
 ## Body frame: +Z forward, +X left, ground at y = -WheelRig.ORIGIN_HEIGHT.
 
 const DARK: Color = Color(0.10, 0.10, 0.11)
@@ -42,6 +43,14 @@ static func glb_path(id: StringName) -> String:
 var cab_eye: Vector3 = Vector3(-0.55, 1.0, 2.2)
 var steering_wheel: MeshInstance3D = null
 const STEERING_RATIO: float = 20.0      # hand-wheel turns per road-wheel angle (typical HCV)
+## Steering wheel ahead of the seat point, but never closer than this to the
+## front bumper (the N1 mini truck seats its driver right at the front).
+## tools/blender/truck_models.py builds the column and dashboard to the same rule.
+const WHEEL_FROM_SEAT_M: float = 0.42
+const WHEEL_MIN_BEHIND_FRONT_M: float = 0.26
+## The GLB carries its own interior (seats, dashboard, column); the greybox
+## boxes are only for trucks without a model.
+var has_model_interior: bool = false
 const WHEEL_TILT_RAD: float = deg_to_rad(65.0)
 
 
@@ -72,8 +81,13 @@ static func build(spec: TruckSpec, paint: Color = Color("c4623a")) -> TruckVisua
 				n.free()
 		for n: Node in inst.find_children("*", "MeshInstance3D", true, false):
 			var mi: MeshInstance3D = n
-			if String(mi.name).ends_with("_cab"):
+			var nm: String = String(mi.name)
+			if nm.ends_with("_cab"):
 				mi.material_override = mat(paint)
+			elif nm.ends_with("_glass"):
+				mi.material_override = glass_material()
+			elif nm.ends_with("_interior"):
+				v.has_model_interior = true
 		inst.position = Vector3(0, g, 0)               # GLB origin is ground level at mid-wheelbase
 		v.add_child(inst)
 		v._interior(spec, front_z, g)
@@ -87,18 +101,9 @@ static func build(spec: TruckSpec, paint: Color = Color("c4623a")) -> TruckVisua
 		for x: float in [0.45, -0.45]:
 			v._box(&"Rail", Vector3(0.1, 0.26, length - 0.4), Vector3(x, rail_y, front_z - 0.2 - (length - 0.4) * 0.5), DARK)
 		v._interior(spec, front_z, g)
-	# Fuel tank (left side, behind the cab).
-	var tank: MeshInstance3D = MeshInstance3D.new()
-	var cyl: CylinderMesh = CylinderMesh.new()
-	cyl.top_radius = 0.28
-	cyl.bottom_radius = 0.28
-	cyl.height = clampf(spec.fuel_tank_l / 300.0, 0.4, 1.4)
-	tank.mesh = cyl
-	tank.material_override = mat(STEEL)
-	tank.rotation = Vector3(PI / 2, 0, 0)
-	tank.position = Vector3(w * 0.5 - 0.35, g + spec.wheel_radius_m + 0.05, front_z - cab_len - 0.2 - cyl.height * 0.5)
-	tank.name = &"FuelTank"
-	v.add_child(tank)
+	# Fuel tank (left side, behind the cab); the models carry their own.
+	if not v.has_model_interior:
+		v._fuel_tank(spec, w, g, front_z, cab_len)
 	if spec.is_tractor():
 		var fw: Vector3 = Vector3(0, spec.fifth_wheel_height_m + g - 0.06, spec.wheelbase_m * 0.5 - spec.fifth_wheel_offset_m)
 		v._box(&"FifthWheel", Vector3(1.0, 0.12, 1.0), fw, DARK)
@@ -159,20 +164,57 @@ func _box(n: StringName, size: Vector3, pos: Vector3, c: Color) -> MeshInstance3
 	return mi
 
 
+func _fuel_tank(spec: TruckSpec, w: float, g: float, front_z: float, cab_len: float) -> void:
+	var tank: MeshInstance3D = MeshInstance3D.new()
+	var cyl: CylinderMesh = CylinderMesh.new()
+	cyl.top_radius = 0.28
+	cyl.bottom_radius = 0.28
+	cyl.height = clampf(spec.fuel_tank_l / 300.0, 0.4, 1.4)
+	tank.mesh = cyl
+	tank.material_override = mat(STEEL)
+	tank.rotation = Vector3(PI / 2, 0, 0)
+	tank.position = Vector3(w * 0.5 - 0.35, g + spec.wheel_radius_m + 0.05, front_z - cab_len - 0.2 - cyl.height * 0.5)
+	tank.name = &"FuelTank"
+	add_child(tank)
+
+
+static var _glass: StandardMaterial3D = null
+
+
+## Tinted, see-through glazing for the model's _glass mesh (glTF alpha is not
+## relied on), double-sided so the windscreen reads from the cab too.
+static func glass_material() -> StandardMaterial3D:
+	if _glass == null:
+		_glass = StandardMaterial3D.new()
+		_glass.albedo_color = Color(0.10, 0.14, 0.16, 0.22)
+		_glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_glass.roughness = 0.05
+		_glass.metallic = 0.3
+		_glass.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return _glass
+
+
+## Steering wheel hub in the visual's frame for a seat point `s`.
+static func wheel_position(spec: TruckSpec, s: Vector3, front_z: float) -> Vector3:
+	var behind: float = maxf(spec.seat_offset.z - WHEEL_FROM_SEAT_M, WHEEL_MIN_BEHIND_FRONT_M)
+	return Vector3(s.x, s.y - 0.12, front_z - behind)
+
+
 func _interior(spec: TruckSpec, front_z: float, g: float) -> void:
 	# Right-hand drive: the driver sits right of centre (-X).
 	var s: Vector3 = Vector3(-spec.seat_offset.x, g + spec.seat_offset.y, front_z - spec.seat_offset.z)
 	cab_eye = s + Vector3(0, 0.12, 0.05)
-	_box(&"Seat", Vector3(0.5, 0.12, 0.5), s + Vector3(0, -0.45, -0.1), DARK)
-	_box(&"SeatBack", Vector3(0.5, 0.6, 0.1), s + Vector3(0, -0.1, -0.38), DARK)
-	_box(&"Dashboard", Vector3(spec.width_m * 0.85, 0.3, 0.35), Vector3(0, s.y - 0.25, front_z - 0.35), DARK)
+	if not has_model_interior:
+		_box(&"Seat", Vector3(0.5, 0.12, 0.5), s + Vector3(0, -0.45, -0.1), DARK)
+		_box(&"SeatBack", Vector3(0.5, 0.6, 0.1), s + Vector3(0, -0.1, -0.38), DARK)
+		_box(&"Dashboard", Vector3(spec.width_m * 0.85, 0.3, 0.35), Vector3(0, s.y - 0.25, front_z - 0.35), DARK)
 	var wheel: MeshInstance3D = MeshInstance3D.new()
 	var torus: TorusMesh = TorusMesh.new()
 	torus.inner_radius = 0.2
 	torus.outer_radius = 0.24
 	wheel.mesh = torus
 	wheel.material_override = mat(DARK)
-	wheel.position = s + Vector3(0, -0.12, 0.42)
+	wheel.position = wheel_position(spec, s, front_z)
 	wheel.rotation = Vector3(deg_to_rad(65.0), 0, 0)
 	wheel.name = &"SteeringWheel"
 	add_child(wheel)

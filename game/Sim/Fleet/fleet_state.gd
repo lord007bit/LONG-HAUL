@@ -274,6 +274,9 @@ func refresh_listings(world: SimWorld, cat: TruckCatalog, dealer: StringName) ->
 	var ages: Array = f["used_age_years"]
 	var kmy: Array = f["km_per_year"]
 	var out: Array[Dictionary] = []
+	for kept: Variant in listings.get(dealer, []):
+		if (kept as Dictionary).has("story"):
+			out.append(kept as Dictionary)
 	var models: Array[StringName] = cat.ids()
 	for i: int in int(f["used_listings_per_dealer"]):
 		var model: StringName = models[rng.pick_index(models.size())]
@@ -293,6 +296,33 @@ func refresh_listings(world: SimWorld, cat: TruckCatalog, dealer: StringName) ->
 			"value": value, "price": FleetPricing.dealer_price_used(cat, value)})
 	listings[dealer] = out
 	listings_day[dealer] = world.clock.day()
+
+
+## Story listings (a truck the campaign sets aside for the player at a fixed
+## price) use listing numbers from here up, so they never clash with the
+## dealer's weekly stock, which keeps them through refreshes.
+const STORY_LISTING_BASE: int = 100
+
+
+## Adds a story listing once (by id). `d`: {dealer, model, age_years,
+## odometer_km, condition, price_inr[, body]}. False if already offered or sold.
+func add_story_listing(world: SimWorld, cat: TruckCatalog, id: String, d: Dictionary) -> bool:
+	var dealer: StringName = StringName(d["dealer"])
+	if not listings.has(dealer):
+		refresh_listings(world, cat, dealer)
+	var items: Array = listings[dealer]
+	var top: int = STORY_LISTING_BASE - 1
+	for it: Variant in items:
+		if String((it as Dictionary).get("story", "")) == id:
+			return false
+		top = maxi(top, int((it as Dictionary)["listing"]))
+	var model: StringName = StringName(d["model"])
+	var td: Dictionary = cat.truck_data(model)
+	var price: int = int(d["price_inr"]) * 100
+	items.append({"listing": top + 1, "model": String(model), "year": FleetPricing.year_at_day(world.clock.day()) - int(d["age_years"]),
+		"odometer_km": float(d["odometer_km"]), "condition": float(d["condition"]), "body": String(d.get("body", td.get("body", ""))),
+		"paint": String((cat.cosmetics()["paints"] as Array)[0]["id"]), "value": price, "price": price, "story": id})
+	return true
 
 
 ## A used truck built from a listing (condition spread across components).

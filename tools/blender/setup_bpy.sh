@@ -14,6 +14,7 @@ PY_TAG="v3.13.9"
 ZLIB_TAG="v1.3.1"
 BPY_VERSION="5.3.0"
 
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"   # before the cd below
 DIR="${BPY_BUILD_DIR:-/tmp/bpybuild}"
 JOBS="${JOBS:-$(nproc)}"
 PREFIX="$DIR/py313"
@@ -53,11 +54,11 @@ if ! "$PY" -c "import pip" >/dev/null 2>&1; then
 	"$PY" "$(ls wheels/pip-*.whl)/pip" install --no-index --find-links wheels pip
 fi
 "$PY" -m pip install --no-index --find-links wheels "bpy==${BPY_VERSION}" numpy
-"$(dirname "$0")/build_ctypes.sh" "$DIR"
+"$HERE/build_ctypes.sh" "$DIR"
 # Sandbox images without X11 client libraries: build abort-on-call stand-ins
 # (see build_x11_stubs.sh). Not needed on a desktop with Blender's deps.
 if ! "$PY" -c "import bpy" >/dev/null 2>&1; then
-	"$(dirname "$0")/build_x11_stubs.sh" "$DIR/x11stubs"
+	"$HERE/build_x11_stubs.sh" "$DIR/x11stubs"
 	export LD_LIBRARY_PATH="$DIR/x11stubs${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 	echo "X11_STUBS=$DIR/x11stubs (export LD_LIBRARY_PATH before running bpy)"
 fi

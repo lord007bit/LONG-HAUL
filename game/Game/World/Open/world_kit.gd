@@ -10,6 +10,11 @@ const PATHS: Dictionary = {
 	&"house": "res://Assets/Buildings/bld_house_flat/bld_house_flat.glb",
 	&"shop": "res://Assets/Buildings/bld_shop_row/bld_shop_row.glb",
 	&"dhaba": "res://Assets/Buildings/bld_dhaba/bld_dhaba.glb",
+	# Stage 6 G: Tier-A yard buildings (tools/blender/yard_buildings.py).
+	&"yard_workshop": "res://Assets/Buildings/bld_yard_workshop/bld_yard_workshop.glb",
+	&"yard_dealer": "res://Assets/Buildings/bld_yard_dealer/bld_yard_dealer.glb",
+	&"yard_depot": "res://Assets/Buildings/bld_yard_depot/bld_yard_depot.glb",
+	&"yard_dock": "res://Assets/Buildings/bld_yard_dock/bld_yard_dock.glb",
 	&"barrier": "res://Assets/Props/prop_crash_barrier/prop_crash_barrier.glb",
 	&"toll_booth": "res://Assets/Props/prop_toll_booth/prop_toll_booth.glb",
 	&"fuel_canopy": "res://Assets/Props/prop_fuel_canopy/prop_fuel_canopy.glb",

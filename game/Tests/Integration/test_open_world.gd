@@ -74,6 +74,39 @@ func test_route_through_map_and_arrival_distance() -> void:
 	assert_between(km, 40, 110, "Dharashiv-Solapur remaining real km (%d)" % km)
 
 
+func test_breakdown_without_rescue_guides_to_the_nearest_workshop() -> void:
+	var w: SimWorld = SimHost.world
+	w.profile.skills.erase(&"roadside_rescue")
+	var ft: FleetTruck = w.fleet.active()
+	var mode: StringName = VehicleCondition.failure_mode(&"engine")
+	ft.condition.failures[&"engine"] = mode
+	world.truck.condition.failures[&"engine"] = mode
+	var keys: Array[StringName] = []
+	var on_notify: Callable = func(k: StringName, _a: Dictionary) -> void: keys.append(k)
+	world.notify.connect(on_notify)
+	world._on_vehicle_event(StringName("failure_" + String(mode)))
+	world.notify.disconnect(on_notify)
+	assert_true(keys.has(&"HUD_ROADSIDE_NO_RESCUE"), "says why there is no rescue")
+	assert_true(keys.has(&"HUD_ROADSIDE_WORKSHOP_GPS"), "and that the GPS points at a workshop")
+	assert_false(world.workshop_guide.is_empty())
+	var poi: RoadPoi = world.workshop_guide["poi"]
+	assert_eq(poi.kind, &"workshop")
+	assert_eq(world.route_place, poi.place_id, "GPS route to the workshop town")
+	assert_eq(poi.place_id, &"dharashiv", "starting in Dharashiv, its own workshop is nearest")
+	assert_eq(world.map_panel.map_view.highlight_poi_id, poi.id, "workshop highlighted on the map")
+	var gp: Vector3 = world.player_game_position()
+	assert_true(bool(world.world_view_model(Vector2(gp.x, gp.z), w).get("route_workshop", false)), "HUD route row says Workshop")
+	# Repaired (a workshop or the skill): the guide clears on the next fix key.
+	ft.condition.failures.clear()
+	world.truck.condition.failures.clear()
+	var ev: InputEventAction = InputEventAction.new()
+	ev.action = &"roadside_fix"
+	ev.pressed = true
+	world._unhandled_input(ev)
+	assert_true(world.workshop_guide.is_empty(), "guide cleared once repaired")
+	assert_eq(world.map_panel.map_view.highlight_poi_id, -1)
+
+
 func test_monsoon_rain_wets_the_road() -> void:
 	var any_tile: WorldTile = world.streamer.tiles.values()[0]
 	any_tile.apply_wetness(true)
@@ -83,3 +116,27 @@ func test_monsoon_rain_wets_the_road() -> void:
 			wet += 1
 	assert_gt(wet, 0)
 	any_tile.apply_wetness(false)
+
+
+## Stage 6 F: the photo mode key freezes the world around the real truck,
+## the camera stays near it on the real terrain, and closing resumes play.
+func test_photo_mode_in_the_open_world() -> void:
+	var ev: InputEventAction = InputEventAction.new()
+	ev.action = &"photo_mode"
+	ev.pressed = true
+	world._unhandled_input(ev)
+	var pm: PhotoMode = world.get_node_or_null(^"PhotoMode") as PhotoMode
+	assert_not_null(pm, "the key opens photo mode")
+	if pm == null:
+		return
+	assert_true(get_tree().paused)
+	assert_false(world.ui_layer.visible, "HUD hidden")
+	var p: Vector3 = pm.constrain(world.truck.global_position + Vector3(0, -50, 0))
+	assert_gt(p.y, world.truck.global_position.y - 6.0, "not under the terrain")
+	pm.set_param(&"hour", 5.0)
+	pm.leave()
+	assert_false(get_tree().paused, "play resumes")
+	assert_true(world.ui_layer.visible)
+	assert_true(world.camera.current)
+	await wait_process_frames(2)
+	assert_null(world.get_node_or_null(^"PhotoMode"), "photo mode freed")

@@ -2,12 +2,17 @@
 """Add or update English rows in game/Data/Localization/MasterText.csv.
 
 Used by data generators (tools/career/gen_career_data.py) and for screen text
-row files. A row is (key, en, context, tone, max_length[, translator_note]).
+row files. A row is (key, en, context, tone, max_length[, translator_note[, speaker]]).
 Existing keys keep their position; new keys are appended in the given order.
 The CSV round-trips byte-identically (csv module, "\\n" line endings), so the
 diff only shows real changes.
 
     python3 tools/loc/upsert_rows.py rows.py     # rows.py defines ROWS = [...]
+
+A rows file may also define WORLD_ROWS = [(key, en, context, max_length[,
+translator_note])] for WorldText.csv (text heard or seen inside the world:
+signs, radio lines; decision D-13). Its 'hi' subtitle cells stay empty
+until Stage L.
 """
 from __future__ import annotations
 
@@ -19,6 +24,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 CSV_PATH = ROOT / "game" / "Data" / "Localization" / "MasterText.csv"
+WORLD_PATH = ROOT / "game" / "Data" / "Localization" / "WorldText.csv"
+WORLD_HEADER = ["keys", "en", "hi", "_context_note", "_max_length", "_translator_note"]
 HEADER = ["keys", "en", "_context_note", "_speaker", "_tone", "_max_length", "_translator_note"]
 
 
@@ -33,13 +40,14 @@ def upsert(rows: list[tuple], path: Path = CSV_PATH) -> tuple[int, int]:
     for r in rows:
         key, en, ctx, tone, max_len = r[0], r[1], r[2], r[3], r[4]
         note = r[5] if len(r) > 5 else ""
+        speaker = r[6] if len(r) > 6 else None
         if key in seen:
             raise SystemExit(f"duplicate key in input: {key}")
         seen.add(key)
-        new = [key, en, ctx, "", tone, str(max_len), note]
+        new = [key, en, ctx, speaker or "", tone, str(max_len), note]
         if key in index:
             old = table[index[key]]
-            merged = [key, en, ctx, old[3], tone, str(max_len), note or old[6]]
+            merged = [key, en, ctx, old[3] if speaker is None else speaker, tone, str(max_len), note or old[6]]
             if merged != old:
                 table[index[key]] = merged
                 updated += 1
@@ -53,9 +61,45 @@ def upsert(rows: list[tuple], path: Path = CSV_PATH) -> tuple[int, int]:
     return added, updated
 
 
+def upsert_world(rows: list[tuple], path: Path = WORLD_PATH) -> tuple[int, int]:
+    """Appends new rows and rewrites changed ones; untouched lines keep their
+    exact bytes (WorldText.csv is hand-edited, so its quoting is preserved)."""
+    raw = path.read_text(encoding="utf-8")
+    lines = raw.rstrip("\n").split("\n")
+    if next(csv.reader([lines[0]])) != WORLD_HEADER:
+        raise SystemExit(f"unexpected header {lines[0]}")
+    index = {next(csv.reader([l]))[0]: i for i, l in enumerate(lines) if l}
+
+    def fmt(row: list[str]) -> str:
+        out = io.StringIO()
+        csv.writer(out, lineterminator="").writerow(row)
+        return out.getvalue()
+
+    added = updated = 0
+    for r in rows:
+        key, en, ctx, max_len = r[0], r[1], r[2], r[3]
+        note = r[4] if len(r) > 4 else ""
+        if key in index:
+            old = next(csv.reader([lines[index[key]]]))
+            new = [key, en, old[2], ctx, str(max_len), note or old[5]]
+            if new != old:
+                lines[index[key]] = fmt(new)
+                updated += 1
+        else:
+            index[key] = len(lines)
+            lines.append(fmt([key, en, "", ctx, str(max_len), note]))
+            added += 1
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return added, updated
+
+
 if __name__ == "__main__":
     if len(sys.argv) != 2:
         raise SystemExit(__doc__)
-    rows = runpy.run_path(sys.argv[1])["ROWS"]
-    a, u = upsert(rows)
-    print(f"MasterText.csv: {a} added, {u} updated")
+    ns = runpy.run_path(sys.argv[1])
+    if "ROWS" in ns:
+        a, u = upsert(ns["ROWS"])
+        print(f"MasterText.csv: {a} added, {u} updated")
+    if "WORLD_ROWS" in ns:
+        a, u = upsert_world(ns["WORLD_ROWS"])
+        print(f"WorldText.csv: {a} added, {u} updated")

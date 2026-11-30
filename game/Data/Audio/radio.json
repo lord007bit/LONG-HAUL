@@ -1,0 +1,42 @@
+{
+	"version": 1,
+	"notes": "Stage 6 E2. Original music only (game-design-document.md: no film or commercial songs). Every track is rendered by tools/audio/render_music.py; stations are fictional, with fictional RJs. Text keys live in WorldText.csv (radio lines are world text, decision D-13).",
+	"score": {
+		"menu": "title_ghat_dawn"
+	},
+	"tracks": {
+		"title_ghat_dawn": {"file": "res://Assets/Audio/Music/title_ghat_dawn.ogg", "title_key": "WORLD_RADIO_TRACK_GHAT_DAWN"},
+		"sur_bhupali_raat": {"file": "res://Assets/Audio/Music/sur_bhupali_raat.ogg", "title_key": "WORLD_RADIO_TRACK_BHUPALI_RAAT"},
+		"sur_durga_sham": {"file": "res://Assets/Audio/Music/sur_durga_sham.ogg", "title_key": "WORLD_RADIO_TRACK_DURGA_SHAM"},
+		"sahyadri_jatra": {"file": "res://Assets/Audio/Music/sahyadri_jatra.ogg", "title_key": "WORLD_RADIO_TRACK_JATRA"},
+		"sahyadri_ghat_varta": {"file": "res://Assets/Audio/Music/sahyadri_ghat_varta.ogg", "title_key": "WORLD_RADIO_TRACK_GHAT_VARTA"},
+		"dakkhan_highway": {"file": "res://Assets/Audio/Music/dakkhan_highway.ogg", "title_key": "WORLD_RADIO_TRACK_DAKKHAN_HIGHWAY"},
+		"dakkhan_night_haul": {"file": "res://Assets/Audio/Music/dakkhan_night_haul.ogg", "title_key": "WORLD_RADIO_TRACK_NIGHT_HAUL"}
+	},
+	"stations": [
+		{
+			"id": "sur_sangam",
+			"name_key": "WORLD_RADIO_STATION_SUR_SANGAM",
+			"language": "hi",
+			"style": "Hindustani instrumental: sitar, tanpura, tabla",
+			"tracks": ["sur_bhupali_raat", "sur_durga_sham", "title_ghat_dawn"],
+			"rj_keys": ["WORLD_RADIO_SUR_SANGAM_RJ_01", "WORLD_RADIO_SUR_SANGAM_RJ_02", "WORLD_RADIO_SUR_SANGAM_RJ_03"]
+		},
+		{
+			"id": "sahyadri_lok",
+			"name_key": "WORLD_RADIO_STATION_SAHYADRI_LOK",
+			"language": "mr",
+			"style": "Marathi folk: harmonium, dholki, tasha",
+			"tracks": ["sahyadri_jatra", "sahyadri_ghat_varta"],
+			"rj_keys": ["WORLD_RADIO_SAHYADRI_LOK_RJ_01", "WORLD_RADIO_SAHYADRI_LOK_RJ_02", "WORLD_RADIO_SAHYADRI_LOK_RJ_03"]
+		},
+		{
+			"id": "dakkhan_express",
+			"name_key": "WORLD_RADIO_STATION_DAKKHAN_EXPRESS",
+			"language": "ur",
+			"style": "Deccan highway fusion: dhol, sitar, harmonium, bass",
+			"tracks": ["dakkhan_highway", "dakkhan_night_haul"],
+			"rj_keys": ["WORLD_RADIO_DAKKHAN_EXPRESS_RJ_01", "WORLD_RADIO_DAKKHAN_EXPRESS_RJ_02", "WORLD_RADIO_DAKKHAN_EXPRESS_RJ_03"]
+		}
+	]
+}

@@ -67,6 +67,12 @@
     ["freight_site", "nashik", "MAP_SITE_NASHIK_GRAPES"],
     ["freight_site", "pandharpur", "MAP_SITE_PANDHARPUR_JAGGERY"],
     ["freight_site", "beed", "MAP_SITE_BEED_COTTON"],
-    ["freight_site", "hyderabad", "MAP_SITE_HYDERABAD_PHARMA"]
+    ["freight_site", "hyderabad", "MAP_SITE_HYDERABAD_PHARMA"],
+    ["freight_site", "amravati", "MAP_SITE_AMRAVATI_COTTON"],
+    ["freight_site", "akola", "MAP_SITE_AKOLA_DAL_OIL"],
+    ["freight_site", "hinganghat", "MAP_SITE_HINGANGHAT_SPINNING"],
+    ["freight_site", "wardha", "MAP_SITE_WARDHA_STEEL"],
+    ["freight_site", "khamgaon", "MAP_SITE_KHAMGAON_MANDI"],
+    ["freight_site", "dhule", "MAP_SITE_DHULE_TEXTILE"]
   ]
 }

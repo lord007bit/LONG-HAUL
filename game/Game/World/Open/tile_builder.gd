@@ -29,6 +29,10 @@ const BARRIER_H: float = 0.8
 const VEG_TREES: int = 70
 const VEG_SHRUBS: int = 140
 const BUILDING_STEP: float = 26.0
+## Stage 6 C yards: apron grid step and lift above the terrain mesh.
+const YARD_STEP: float = 4.0
+const YARD_LIFT: float = 0.12
+const BAY_LINE_W: float = 0.2
 
 var net: RoadNetwork
 var relief: MacroRelief
@@ -36,6 +40,10 @@ var data: WorldData
 var tx: int
 var tz: int
 var origin: Vector2
+var _hs: PackedFloat32Array = []
+## Yards whose apron may reach into this tile (kept clear of trees and
+## frontage buildings).
+var _near_yards: Array[Dictionary] = []
 var _noise: FastNoiseLite
 var _salt: int = 0
 
@@ -70,6 +78,7 @@ static func is_relevant(network: RoadNetwork, macro_relief: MacroRelief, tile: V
 
 func build() -> Dictionary:
 	var pieces: Dictionary = _pieces_by_segment()
+	_near_yards = _yards_near(Rect2(origin, Vector2(TILE, TILE)).grow(80.0))
 	var out: Dictionary = {"tile": Vector2i(tx, tz)}
 	out["terrain"] = _terrain()
 	out["roads"] = _roads(pieces)
@@ -77,6 +86,7 @@ func build() -> Dictionary:
 	out["buildings"] = _buildings(pieces)
 	out["signs"] = _signs(pieces)
 	out["pois"] = _pois()
+	out["yards"] = _yards()
 	out["region"] = relief.region_at(origin + Vector2(TILE * 0.5, TILE * 0.5))
 	return out
 
@@ -162,7 +172,28 @@ func _terrain() -> Dictionary:
 				if Plane(verts[t[0]], verts[t[1]], verts[t[2]]).normal.y < 0.0:
 					t = PackedInt32Array([t[0], t[2], t[1]])
 				idx.append_array(t)
+	_hs = hs
 	return {"verts": verts, "normals": normals, "colors": colors, "indices": idx, "heights": hs}
+
+
+## Height of the terrain mesh (the triangles _terrain builds) at a world
+## point; ground_height outside this tile.
+func terrain_mesh_height(p: Vector2) -> float:
+	var l: Vector2 = (p - origin) / TERRAIN_STEP
+	var i: int = int(floorf(l.x))
+	var j: int = int(floorf(l.y))
+	if _hs.is_empty() or i < 0 or j < 0 or i >= TERRAIN_N - 1 or j >= TERRAIN_N - 1:
+		return ground_height(p)
+	var u: float = l.x - float(i)
+	var v: float = l.y - float(j)
+	var n: int = TERRAIN_N
+	var ha: float = _hs[j * n + i]
+	var hb: float = _hs[j * n + i + 1]
+	var hc: float = _hs[(j + 1) * n + i]
+	var hd: float = _hs[(j + 1) * n + i + 1]
+	if u >= v:   # triangle a-b-d
+		return ha + (hb - ha) * u + (hd - hb) * v
+	return ha + (hd - hc) * u + (hc - ha) * v   # triangle a-d-c
 
 
 static func soil_color(region: StringName) -> Color:
@@ -408,6 +439,10 @@ func _hash(i: int, salt: int) -> float:
 
 
 func _clear_of_roads(p: Vector2, margin: float) -> bool:
+	for y: Dictionary in _near_yards:
+		var l: Vector2 = YardRules.to_yard(y, p)
+		if absf(l.x) < YardRules.APRON_HALF_W + margin and l.y > YardRules.APRON_NEAR - margin and l.y < YardRules.BAY_BACK + margin:
+			return false
 	for code: int in net.pieces_near(p, margin + 15.0):
 		var s: RoadSegment = net.segments[RoadNetwork.code_segment(code)]
 		var i: int = RoadNetwork.code_piece(code)
@@ -598,3 +633,81 @@ func _pois() -> Array:
 			"forward": Vector3(fwd.x, 0, fwd.y), "face": Vector3(face.x, 0, face.y), "half_width": s.half_width(),
 			"lanes": s.lanes_per_dir, "lane_w": s.lane_w, "median_w": s.median_w})
 	return out
+
+
+# -------------------------------------------------------------------- yards
+
+## Stage 6 C: concrete aprons with a painted bay at workshop, dealer, depot
+## and freight yards whose POI lies in this tile (YardRules geometry). The
+## apron follows the terrain mesh (YARD_LIFT above it, sampled every
+## YARD_STEP) and is drivable (concrete collider).
+func _yards() -> Dictionary:
+	var apron: Dictionary = {"verts": PackedVector3Array(), "normals": PackedVector3Array(), "uvs": PackedVector2Array()}
+	var paint: Dictionary = {"verts": PackedVector3Array(), "normals": PackedVector3Array(), "uvs": PackedVector2Array()}
+	var rect: Rect2 = Rect2(origin, Vector2(TILE, TILE))
+	var count: int = 0
+	for poi: RoadPoi in net.pois:
+		if not rect.has_point(poi.pos):
+			continue
+		var y: Dictionary = YardRules.yard(net, poi)
+		if y.is_empty():
+			continue
+		count += 1
+		var nx: int = int(ceilf(2.0 * YardRules.APRON_HALF_W / YARD_STEP))
+		var nd: int = int(ceilf((YardRules.BAY_BACK - YardRules.APRON_NEAR) / YARD_STEP))
+		var grid: Array[Vector3] = []
+		for jd: int in nd + 1:
+			for ix: int in nx + 1:
+				var lx: float = lerpf(-YardRules.APRON_HALF_W, YardRules.APRON_HALF_W, float(ix) / float(nx))
+				var ld: float = lerpf(YardRules.APRON_NEAR, YardRules.BAY_BACK, float(jd) / float(nd))
+				grid.append(_yard_point(y, Vector2(lx, ld), _yard_lift(ld)))
+		for jd2: int in nd:
+			for ix2: int in nx:
+				var k: int = jd2 * (nx + 1) + ix2
+				var uv: Array[Vector2] = [Vector2(ix2, jd2) * 0.25, Vector2(ix2 + 1, jd2) * 0.25, Vector2(ix2 + 1, jd2 + 1) * 0.25, Vector2(ix2, jd2 + 1) * 0.25]
+				_quad(apron, grid[k], grid[k + 1], grid[k + nx + 2], grid[k + nx + 1], Vector3.UP, uv)
+		# Bay outline: two side lines and the dock-face line, painted.
+		var b0: float = YardRules.BAY_BACK - YardRules.BAY_LEN
+		var b1: float = YardRules.BAY_BACK - 0.3
+		var hw: float = YardRules.BAY_HALF_W
+		for seg: Array in [[Vector2(-hw, b0), Vector2(-hw, b1)], [Vector2(hw, b0), Vector2(hw, b1)], [Vector2(-hw, b1), Vector2(hw, b1)]]:
+			_yard_line(paint, y, seg[0], seg[1])
+	var col: PackedVector3Array = apron["verts"]
+	return {"count": count, "apron": apron, "paint": paint, "collision": col.duplicate()}
+
+
+## Lift above the ground at yard depth `ld`: flush with the carriageway on
+## the flattened shoulder (ground there is ROAD_SINK below the road), then a
+## driveway ramp down to YARD_LIFT over 8 m.
+static func _yard_lift(ld: float) -> float:
+	var e: float = ld + RoadsidePlanner.SETBACK_M   # metres from the road edge
+	return lerpf(ROAD_SINK + 0.02, YARD_LIFT, clampf((e - FLAT_MARGIN) / 8.0, 0.0, 1.0))
+
+
+func _yards_near(r: Rect2) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for poi: RoadPoi in net.pois:
+		if r.has_point(poi.pos):
+			var y: Dictionary = YardRules.yard(net, poi)
+			if not y.is_empty():
+				out.append(y)
+	return out
+
+
+func _yard_point(y: Dictionary, local: Vector2, lift: float) -> Vector3:
+	var g: Vector2 = YardRules.from_yard(y, local)
+	return _local(g, maxf(terrain_mesh_height(g), ground_height(g)) + lift)
+
+
+## A painted line on the apron, split every YARD_STEP so it follows it.
+func _yard_line(dst: Dictionary, y: Dictionary, a: Vector2, b: Vector2) -> void:
+	var dir: Vector2 = (b - a).normalized()
+	var side: Vector2 = Vector2(-dir.y, dir.x) * BAY_LINE_W * 0.5
+	var n: int = maxi(1, int(ceilf(a.distance_to(b) / YARD_STEP)))
+	for i: int in n:
+		var p0: Vector2 = a.lerp(b, float(i) / float(n))
+		var p1: Vector2 = a.lerp(b, float(i + 1) / float(n))
+		var l0: float = _yard_lift(p0.y) + PAINT_LIFT
+		var l1: float = _yard_lift(p1.y) + PAINT_LIFT
+		var uv: Array[Vector2] = [Vector2.ZERO, Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]
+		_quad(dst, _yard_point(y, p0 - side, l0), _yard_point(y, p0 + side, l0), _yard_point(y, p1 + side, l1), _yard_point(y, p1 - side, l1), Vector3.UP, uv)

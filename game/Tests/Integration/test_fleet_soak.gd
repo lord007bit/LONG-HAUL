@@ -9,6 +9,9 @@ extends GutTest
 const HOST_TICKS: int = 2 * 3600 * 10          # two real hours at SimHost's TICK_HZ
 const GAME_S_PER_TICK: int = 2                  # TIME_SCALE 20 / TICK_HZ 10
 const TRUCKS: int = 40
+## Operating-cost accounts (as tools/balance/fleet_probe.gd).
+const COSTS: Array[StringName] = [&"fuel", &"salaries", &"tolls", &"maintenance", &"food_rest", &"insurance", &"fines",
+	&"depot_costs", &"fees", &"interest", &"business_tax", &"training"]
 
 
 func _company() -> SimWorld:
@@ -45,6 +48,9 @@ func test_two_hour_soak_and_thirty_days() -> void:
 	var delivered_a: int = int(w.business.kpi_value("trips"))
 	var mid_obj: int = 0
 	var mid_post: int = 0
+	var cost0: Dictionary = {}
+	for acc: StringName in COSTS + [&"cash"] as Array[StringName]:
+		cost0[acc] = w.ledger.balance(acc)
 	for d: int in 30:
 		for h: int in 24:
 			w.tick(SimClock.SECONDS_PER_HOUR)
@@ -53,6 +59,16 @@ func test_two_hour_soak_and_thirty_days() -> void:
 			mid_obj = int(Performance.get_monitor(Performance.OBJECT_COUNT))
 			mid_post = w.ledger.posting_count() + _cached(w)
 	var delivered_b: int = int(w.business.kpi_value("trips"))
+	# Stage 6 A1: fleet maintenance is 10–15 % of operating cost (business-
+	# economy §10 rule of thumb; 8–17 % allowed for seed noise) and the
+	# company still makes money.
+	var total: int = 0
+	for acc2: StringName in COSTS:
+		total += w.ledger.balance(acc2) - int(cost0[acc2])
+	var maint: float = 100.0 * float(w.ledger.balance(&"maintenance") - int(cost0[&"maintenance"])) / float(maxi(total, 1))
+	gut.p("soak: maintenance %.1f %% of operating cost, cash %+d INR over 30 days" % [maint, (w.ledger.balance(&"cash") - int(cost0[&"cash"])) / 100])
+	assert_between(maint, 8.0, 17.0, "maintenance share of fleet operating cost")
+	assert_gt(w.ledger.balance(&"cash"), int(cost0[&"cash"]), "the fleet is profitable")
 	var objects1: int = int(Performance.get_monitor(Performance.OBJECT_COUNT))
 	gut.p("soak: %d host ticks in %d ms; trips %d -> %d; objects %d -> %d; postings %d; history %d; alerts %d" % [HOST_TICKS, host_ms,
 		delivered_a, delivered_b, objects0, objects1, w.ledger.posting_count(), w.business.history.size(), w.business.alerts.size()])

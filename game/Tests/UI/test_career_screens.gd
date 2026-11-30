@@ -182,6 +182,20 @@ func test_skill_tree_detail_and_learn() -> void:
 	assert_eq((s.canvas.nodes[avail] as SkillNode).rank, 1, "canvas node shows the rank")
 
 
+## Stage 6 (A5): after a breakdown without the skill, the open world opens
+## the skill tree on Roadside Rescue (navigation param focus_skill).
+func test_skill_tree_opens_on_a_focused_skill() -> void:
+	var s: SkillTreeScreen = SkillTreeScreen.create()
+	s.apply_params({"focus_skill": &"roadside_rescue"})
+	_host(s)
+	await wait_process_frames(2)
+	assert_eq(s.tree, &"mechanic", "the Mechanic tree tab")
+	assert_true((s.tab_flow.get_child(CareerData.shared().tree_ids().find(&"mechanic")) as LocButton).button_pressed)
+	assert_eq(s.selected, &"roadside_rescue", "Roadside Rescue selected")
+	assert_eq(s.detail_name.key, &"RPG_SKILL_ROADSIDE_RESCUE", "its detail shown")
+	assert_true((s.canvas.nodes[&"roadside_rescue"] as SkillNode).has_focus(), "and focused")
+
+
 ## Stage 5 made every Entrepreneur effect live (RpgRules.LATER_STAGE_EFFECTS
 ## is empty), so the detail panel must no longer flag fleet_empty_km_mul.
 func test_skill_detail_has_no_later_stage_effects_any_more() -> void:
@@ -206,7 +220,7 @@ func test_dialogue_advances_and_lists_quests() -> void:
 	var s: DialogueScreen = DialogueScreen.create()
 	_host(s)
 	await wait_process_frames(2)
-	assert_gt(s.quest_list.get_child_count(), 0, "chapter 1 quests listed")
+	assert_gt(s.list.get_child_count(), 0, "chapter 1 quests listed")
 	var guard: int = 0
 	while bool(StoryViews.dialogue_vm(w)["open"]) and guard < 20:
 		assert_true(s.dialogue_card.visible, "dialogue card shown while a dialogue is open")
@@ -219,3 +233,31 @@ func test_dialogue_advances_and_lists_quests() -> void:
 	assert_lt(guard, 20, "dialogue reaches its end")
 	assert_false(s.dialogue_card.visible, "card hidden when nothing is open")
 	assert_true(s.idle_label.visible, "idle note")
+
+
+func test_journal_tabs_show_people_phone_and_news() -> void:
+	var w: SimWorld = SimHost.world
+	w.story._effect(w, {"rel": {"datta": 5}})
+	w.story._effect(w, {"message": "ch3_client"})
+	w.story._effect(w, {"world_event": "diwali_rush"})
+	var s: DialogueScreen = DialogueScreen.create()
+	s.apply_params({"tab": &"people"})
+	_host(s)
+	await wait_process_frames(2)
+	assert_true(s.chapter_card.visible, "chapter card")
+	assert_gt(s.list.get_child_count(), 0, "people listed")
+	assert_true(s.unread_badge.visible, "unread messages badge")
+	s.tabs.select(3)
+	s._on_tab_changed(3, &"phone")
+	await wait_process_frames(2)
+	assert_eq(w.story.unread_messages(), 0, "opening the phone reads messages")
+	assert_false(s.unread_badge.visible)
+	assert_gt(s.list.get_child_count(), 0, "messages listed")
+	s._on_tab_changed(4, &"news")
+	await wait_process_frames(2)
+	assert_gt(s.list.get_child_count(), 0, "world event listed")
+	w.story._effect(w, {"ending": "merge"})
+	s.refresh()
+	assert_true(s.ending_card.visible, "ending card after the final choice")
+	assert_false(s.chapter_card.visible)
+	assert_gt(s.ending_body.get_child_count(), 0, "epilogue")

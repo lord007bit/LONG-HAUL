@@ -447,7 +447,8 @@ static func complete(world: SimWorld, c: Contract, report: Dictionary) -> Array[
 	world.contracts.archive(c)
 	var events: Array[SimEvent] = [SimEvent.new(&"contract_completed", now, {"contract": String(c.id), "payment": pay,
 		"xp": int(xp["xp"]), "on_time": bool(st["on_time"]), "damage": damage, "cargo": String(c.cargo),
-		"origin": String(c.origin), "origin_tag": _origin_tag(c), "dest": String(c.dest), "econ_km": c.econ_km})]
+		"origin": String(c.origin), "origin_tag": _origin_tag(c), "dest": String(c.dest), "econ_km": c.econ_km,
+		"tags": StoryState.contract_payload(c)["tags"], "origin_place": String(c.origin_place), "dest_place": String(c.dest_place)})]
 	events.append_array(RpgRules.add_xp(world, int(xp["xp"]), &"delivery"))
 	return events
 
