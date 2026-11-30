@@ -196,7 +196,7 @@ NODES = [
      {"aid_diff_lock": [1, 1], "unlock_mine": [0, 1]}, 4),
     ("heavy", "oversized", "Oversized Cargo", "Route envelope planner; ODC certification.", 2, 2, {},
      {"aid_route_envelope": [1, 1], "cert_odc": [0, 1]}, 4),
-    ("heavy", "specialized", "Specialized Transport", "Project cargo on modular trailers.", 1, 3, {},
+    ("heavy", "specialized", "Specialised Transport", "Project cargo on modular trailers.", 1, 3, {},
      {"unlock_project_cargo": [1]}, 4),
 
     ("logistics", "route_planning", "Route Planning", "Planner modes; exact toll and fuel estimates.", 2, 1, {},
@@ -209,7 +209,7 @@ NODES = [
      {"max_drops_add": [2, 5], "unlock_free_order": [0, 1]}, 4),
     ("logistics", "time_critical", "Time-Critical Freight", "Express contracts; one deadline extension per contract.", 2, 2, {"logistics": 6},
      {"unlock_express": [1, 1], "extensions_add": [0, 1]}, 4),
-    ("logistics", "logistics_optimization", "Logistics Optimization", "Part-load offers; fleet empty km lower.", 2, 2, {},
+    ("logistics", "logistics_optimization", "Logistics Optimisation", "Part-load offers; fleet empty km lower.", 2, 2, {},
      {"unlock_part_load": [1, 1], "fleet_empty_km_mul": [0.9, 0.8]}, 4),
     ("logistics", "customer_management", "Customer Management", "Two more recurring slots; trust decays half as fast.", 1, 3, {},
      {"recurring_slots_add": [2], "rel_decay_mul": [0.5]}, 4),

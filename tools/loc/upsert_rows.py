@@ -11,8 +11,13 @@ diff only shows real changes.
 
 A rows file may also define WORLD_ROWS = [(key, en, context, max_length[,
 translator_note])] for WorldText.csv (text heard or seen inside the world:
-signs, radio lines; decision D-13). Its 'hi' subtitle cells stay empty
-until Stage L.
+signs, radio lines; decision D-13).
+
+Stage L: both files carry a 'hi' column and a '_hi_src' column (a hash of the
+English the Hindi was translated from). Upserts never touch them: the Hindi is
+written by tools/loc/hindi.py. If an upsert changes the English, the stored
+hash no longer matches and loc_lint reports the Hindi as stale until it is
+re-translated.
 """
 from __future__ import annotations
 
@@ -25,8 +30,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 CSV_PATH = ROOT / "game" / "Data" / "Localization" / "MasterText.csv"
 WORLD_PATH = ROOT / "game" / "Data" / "Localization" / "WorldText.csv"
-WORLD_HEADER = ["keys", "en", "hi", "_context_note", "_max_length", "_translator_note"]
-HEADER = ["keys", "en", "_context_note", "_speaker", "_tone", "_max_length", "_translator_note"]
+WORLD_HEADER = ["keys", "en", "hi", "_context_note", "_max_length", "_translator_note", "_hi_src"]
+HEADER = ["keys", "en", "hi", "_context_note", "_speaker", "_tone", "_max_length", "_translator_note", "_hi_src"]
 
 
 def upsert(rows: list[tuple], path: Path = CSV_PATH) -> tuple[int, int]:
@@ -44,10 +49,10 @@ def upsert(rows: list[tuple], path: Path = CSV_PATH) -> tuple[int, int]:
         if key in seen:
             raise SystemExit(f"duplicate key in input: {key}")
         seen.add(key)
-        new = [key, en, ctx, speaker or "", tone, str(max_len), note]
+        new = [key, en, "", ctx, speaker or "", tone, str(max_len), note, ""]
         if key in index:
             old = table[index[key]]
-            merged = [key, en, ctx, old[3] if speaker is None else speaker, tone, str(max_len), note or old[6]]
+            merged = [key, en, old[2], ctx, old[4] if speaker is None else speaker, tone, str(max_len), note or old[7], old[8]]
             if merged != old:
                 table[index[key]] = merged
                 updated += 1
@@ -81,13 +86,13 @@ def upsert_world(rows: list[tuple], path: Path = WORLD_PATH) -> tuple[int, int]:
         note = r[4] if len(r) > 4 else ""
         if key in index:
             old = next(csv.reader([lines[index[key]]]))
-            new = [key, en, old[2], ctx, str(max_len), note or old[5]]
+            new = [key, en, old[2], ctx, str(max_len), note or old[5], old[6]]
             if new != old:
                 lines[index[key]] = fmt(new)
                 updated += 1
         else:
             index[key] = len(lines)
-            lines.append(fmt([key, en, "", ctx, str(max_len), note]))
+            lines.append(fmt([key, en, "", ctx, str(max_len), note, ""]))
             added += 1
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return added, updated

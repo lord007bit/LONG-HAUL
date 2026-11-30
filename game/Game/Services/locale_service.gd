@@ -12,8 +12,15 @@ const SOURCE_LOCALE: String = "en"
 const PSEUDO_LOCALE: String = "eo"
 const KEY_PATTERN: String = "^[A-Z][A-Z0-9]*(_[A-Z0-9]+)+$"
 
-## Locales with a complete, audited column. English only until Stage L.
-var available_languages: PackedStringArray = PackedStringArray(["en"])
+## Hindi (Stage L): Devanagari needs more room between lines than Latin
+## (matras above the headline, conjuncts below the baseline), so Label and
+## RichTextLabel line spacing grows by this many pixels while Hindi is active.
+const DEVANAGARI_EXTRA_LINE_SPACING: int = 3
+const LINE_SPACING_BASE: int = 3
+
+## Locales with a complete column (loc_lint enforces 100 % coverage, no stale
+## or broken Hindi). The order is the order in Settings > Language.
+var available_languages: PackedStringArray = PackedStringArray(["en", "hi"])
 var missing_keys: Dictionary = {}
 var _key_regex: RegEx = RegEx.new()
 var _pseudo: Translation = null
@@ -93,8 +100,27 @@ func set_language(code: String) -> bool:
 	if not available_languages.has(code):
 		return false
 	TranslationServer.set_locale(code)
+	apply_script_metrics(code)
 	language_changed.emit(code)
 	return true
+
+
+## Line spacing for the script of `code` on the project theme (every screen
+## uses it; see localization-architecture section 8).
+func apply_script_metrics(code: String) -> void:
+	var theme: Theme = ThemeDB.get_project_theme()
+	if theme == null:
+		return
+	var extra: int = DEVANAGARI_EXTRA_LINE_SPACING if code == "hi" else 0
+	theme.set_constant(&"line_spacing", &"Label", LINE_SPACING_BASE + extra)
+	theme.set_constant(&"line_separation", &"RichTextLabel", extra)
+
+
+## The language for a first launch: Hindi when the operating system's language
+## is Hindi, English otherwise.
+func default_language() -> String:
+	var os_lang: String = OS.get_locale_language()
+	return os_lang if available_languages.has(os_lang) else SOURCE_LOCALE
 
 
 ## Builds the pseudo-locale in memory from the English translation, protecting
@@ -109,6 +135,7 @@ func enable_pseudo_locale(expansion: float = 0.4) -> void:
 		TranslationServer.remove_translation(_pseudo)
 	_pseudo = Translation.new()
 	_pseudo.locale = PSEUDO_LOCALE
+	apply_script_metrics(SOURCE_LOCALE)
 	# Merge every English table (MasterText + WorldText) into one pseudo table.
 	for source: Translation in sources:
 		for msg: StringName in source.get_message_list():

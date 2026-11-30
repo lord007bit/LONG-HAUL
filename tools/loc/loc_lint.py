@@ -9,8 +9,12 @@ code base:
     data (game/Data/World/*.json), exists in the master file
                                                   -> error
   * keys in the file but never referenced         -> warning (or --strict error)
-  * no empty English text (except META_ rows); no 'hi' column in MasterText
-    before Stage L; WorldText 'hi' cells empty before Stage L
+  * no empty English text (except META_ rows)
+  * Hindi (Stage L, localization-architecture section 11): every active row
+    has a 'hi' cell (100 % coverage); '_hi_src' matches the current English
+    (else the Hindi is stale); the same {placeholders} and BBCode tags as the
+    English; Devanagari text, with Latin only for model codes and the
+    allowlist below (no unintended English in Hindi mode)
   * placeholders are {snake_case}; BBCode tags balanced; _max_length respected
   * metadata: _context_note and _tone on every row; DLG_/MSG_ rows name a
     character _speaker (char.<id>) that has a DLG_SPEAKER_ row
@@ -31,8 +35,8 @@ GAME = ROOT / "game"
 LOC = GAME / "Data" / "Localization"
 MASTER = LOC / "MasterText.csv"
 WORLD = LOC / "WorldText.csv"
-MASTER_HEADER = ["keys", "en", "_context_note", "_speaker", "_tone", "_max_length", "_translator_note"]
-WORLD_HEADER = ["keys", "en", "hi", "_context_note", "_max_length", "_translator_note"]
+MASTER_HEADER = ["keys", "en", "hi", "_context_note", "_speaker", "_tone", "_max_length", "_translator_note", "_hi_src"]
+WORLD_HEADER = ["keys", "en", "hi", "_context_note", "_max_length", "_translator_note", "_hi_src"]
 KEY_RE = re.compile(r"^[A-Z][A-Z0-9]*(_[A-Z0-9]+)+$")
 DATA_KEY_RE = re.compile(r'"((?:MAP|WORLD|SIGN)_[A-Z0-9]+(?:_[A-Z0-9]+)*)"')
 VEH_KEY_RE = re.compile(r'"((?:VEH|CARGO|COS|SHOP|UPG)_[A-Z0-9]+(?:_[A-Z0-9]+)*)"')
@@ -41,7 +45,63 @@ BIZ_KEY_RE = re.compile(r'"(BIZ_[A-Z0-9_]+)"')
 LITERAL_RE = re.compile(r'&"([A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+)"')
 PLACEHOLDER_RE = re.compile(r"\{([^{}]*)\}")
 TAG_RE = re.compile(r"\[(/?)([a-z_]+)(=[^\]]*)?\]")
-STAGE_L = os.environ.get("LH_STAGE_L") == "1"
+# Set only while a translation pass is in progress: missing 'hi' cells are
+# then warnings, not errors. The gate never sets it.
+HI_PARTIAL = os.environ.get("LH_HI_PARTIAL") == "1"
+DEVANAGARI_RE = re.compile(r"[\u0900-\u097F]")
+LATIN_WORD_RE = re.compile(r"[A-Za-z][A-Za-z0-9.+\-/]*")
+# Latin that may stay Latin in Hindi text (glossary.md, "Kept in Latin"): the
+# game's brand name and engineering codes/units that Indian Hindi media and
+# dashboards print in Latin. Tokens containing a digit (LP1109, 4x2, H4) are
+# always allowed.
+HI_LATIN_ALLOW = {"LONG", "HAUL", "English"}
+# Rows whose Hindi is intentionally identical to the English (no letters to
+# translate, or an autonym/brand).
+HI_SAME_ALLOWED_RE = re.compile(r"^[^A-Za-z]*$")
+
+
+def hi_hash(en: str) -> str:
+    """'_hi_src': the English a Hindi cell was translated from (short SHA-1)."""
+    import hashlib
+    return hashlib.sha1(en.encode("utf-8")).hexdigest()[:8]
+
+
+def _tags(text: str) -> list[str]:
+    return sorted(m.group(0) for m in TAG_RE.finditer(text))
+
+
+def _placeholders(text: str) -> list[str]:
+    return sorted(m.group(1) for m in PLACEHOLDER_RE.finditer(text))
+
+
+def check_hindi(where: str, key: str, d: dict, errors: list[str], warnings: list[str]) -> None:
+    en, hi = d["en"], d["hi"]
+    if not hi.strip():
+        (warnings if HI_PARTIAL else errors).append(f"{where}: {key}: no Hindi ('hi' is empty)")
+        return
+    if hi != hi.strip():
+        errors.append(f"{where}: {key}: Hindi has leading/trailing whitespace")
+    if d["_hi_src"] != hi_hash(en):
+        errors.append(f"{where}: {key}: Hindi is stale (English changed after translation; re-translate, then tools/loc/hindi.py apply)")
+    if _placeholders(hi) != _placeholders(en):
+        errors.append(f"{where}: {key}: Hindi placeholders {_placeholders(hi)} != English {_placeholders(en)}")
+    if _tags(hi) != _tags(en):
+        errors.append(f"{where}: {key}: Hindi BBCode tags {_tags(hi)} != English {_tags(en)}")
+    check_text(where + " [hi]", key, hi, "", errors)
+    visible = PLACEHOLDER_RE.sub(" ", TAG_RE.sub(" ", hi))
+    for w in LATIN_WORD_RE.findall(visible):
+        if any(ch.isdigit() for ch in w) or w in HI_LATIN_ALLOW:
+            continue
+        errors.append(f"{where}: {key}: Latin word '{w}' in Hindi (translate or transliterate it; see glossary.md)")
+        break
+    if not DEVANAGARI_RE.search(visible) and not HI_SAME_ALLOWED_RE.match(PLACEHOLDER_RE.sub("", en)) \
+            and key not in HI_SAME_KEYS:
+        errors.append(f"{where}: {key}: Hindi has no Devanagari text")
+
+
+# Hindi deliberately equal to the English: the brand name and the autonym in
+# the language list.
+HI_SAME_KEYS = {"UI_GAME_TITLE", "SET_LANGUAGE_NAME_EN", "SET_LANGUAGE_NAME_HI"}
 
 # Dynamic key families built at runtime as PREFIX + suffix.upper(). Keep in
 # sync with the code sites listed (the lint fails if a site's family is
@@ -52,7 +112,7 @@ def _career(name: str) -> dict:
 
 DYNAMIC = {
     "UI_COMMON_SEVERITY_": ["OK", "WARN", "ERROR", "INFO"],            # toast.gd, component_gallery.gd
-    "SET_LANGUAGE_NAME_": ["EN", "PSEUDO"],                             # settings_screen.gd
+    "SET_LANGUAGE_NAME_": ["EN", "HI", "PSEUDO"],                             # settings_screen.gd
     "SET_GRAPHICS_TIER_": ["LOW", "MEDIUM", "HIGH", "ULTRA"],           # SettingsService.GRAPHICS_TIERS
     "SET_AUDIO_": ["MASTER", "MUSIC", "SFX", "VOICE"],                           # SettingsService.AUDIO_BUSES
     "SET_ACTION_": [],  # filled from InputSetup.ACTIONS below (settings lists every action)
@@ -268,8 +328,7 @@ def main() -> int:
             check_text(where, k, d["en"], d.get("_max_length", ""), errors)
             if path == MASTER:
                 check_metadata(where, k, d, errors)
-            if path == WORLD and d["hi"] and not STAGE_L:
-                errors.append(f"{where}: {k}: 'hi' must stay empty until INITIATE LOCALIZATION STAGE")
+            check_hindi(where, k, d, errors, warnings)
     if MASTER.exists():
         first = MASTER.read_text(encoding="utf-8").splitlines()[1:2]
         if not first or not first[0].startswith("META_WORLD_TEXT_TABLE,"):

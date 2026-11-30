@@ -54,7 +54,7 @@ step "import"
 # scanned). Pass 2 runs warm and is scanned with no exceptions; anything the
 # filter hid that is really broken (fonts, theme, translations load at every
 # start) fails there.
-COLD_START_RE="Cannot open file 'res://(Data/Localization/[A-Za-z]+\.en\.translation|\.godot/imported/[^']+\.fontdata)'|Failed loading resource: res://(Data/Localization/[A-Za-z]+\.en\.translation|\.godot/imported/[^ ]+\.fontdata|Assets/Fonts/[A-Za-z-]+\.ttf|UI/Theme/long_haul_theme\.tres)\.?\s*$|long_haul_theme\.tres:[0-9]+ - Parse Error: \[ext_resource\] referenced non-existent resource at: res://Assets/Fonts/|Error loading custom project theme 'res://UI/Theme/long_haul_theme\.tres'"
+COLD_START_RE="Cannot open file 'res://(Data/Localization/[A-Za-z]+\.(en|hi)\.translation|\.godot/imported/[^']+\.fontdata)'|Failed loading resource: res://(Data/Localization/[A-Za-z]+\.(en|hi)\.translation|\.godot/imported/[^ ]+\.fontdata|Assets/Fonts/[A-Za-z-]+\.ttf|UI/Theme/long_haul_theme\.tres)\.?\s*$|long_haul_theme\.tres:[0-9]+ - Parse Error: \[ext_resource\] referenced non-existent resource at: res://Assets/Fonts/|Error loading custom project theme 'res://UI/Theme/long_haul_theme\.tres'"
 "$GODOT" --headless --path "$GAME" --import >"$OUT/import-bootstrap.log" 2>&1
 grep -vE "$COLD_START_RE" "$OUT/import-bootstrap.log" >"$OUT/import-bootstrap.filtered.log"
 scan "$OUT/import-bootstrap.filtered.log" || fail=1
