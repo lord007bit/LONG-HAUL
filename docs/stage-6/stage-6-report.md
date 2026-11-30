@@ -179,7 +179,8 @@ Stage 6 was pushed package by package to `arena/930926a0-long-haul`. CI on each 
 - A–B: green after the pin fix;
 - C: `46389212031` passed;
 - D: `46395313869` passed;
-- E + F/G/H (`f0a0313`): `46412278803` (result in the PR checks).
+- E + F/G/H (`f0a0313`): `46412278803`, cancelled because the next push replaced it;
+- I (`092dcfe`): push run `46413571050` passed, and PR #8 run `46413604249` passed.
 
 The pull request to `main` runs the same workflow on a cold checkout with the official 4.7.2 binary.
 
