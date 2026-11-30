@@ -149,11 +149,15 @@ static func truck_status(world: SimWorld, t: FleetTruck) -> StringName:
 static func fleet_rows(world: SimWorld) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var cat: TruckCatalog = TruckCatalog.shared()
+	var day: int = today(world)
+	var split: Array = VehicleCondition.weights_of(cat.components())   # once, not per truck
+	var comp_ids: Array[StringName] = split[0]
+	var comp_w: PackedFloat32Array = split[1]
 	for id: StringName in world.fleet.truck_ids():
 		var t: FleetTruck = world.fleet.truck(id)
 		var d: Driver = world.business.driver_for_truck(id)
 		var trip: FleetTrip = world.business.trip_for_truck(id)
-		var pl: Dictionary = pl_days(world, 30, &"truck", id)
+		var pl: Vector2i = world.ledger.day_income_expense(day - 29, day, &"truck", id)
 		var progress: int = 0
 		var to_key: StringName = &""
 		if trip != null and not trip.legs.is_empty():
@@ -168,8 +172,8 @@ static func fleet_rows(world: SimWorld) -> Array[Dictionary]:
 			to_key = place_key(StringName(trip.legs[trip.legs.size() - 1]["to"]))
 		out.append({"id": id, "plate": t.plate, "model_key": model_key(t.model), "driver": d.name if d != null else "",
 			"driver_id": d.id if d != null else &"", "status_key": truck_status(world, t), "location_key": place_key(t.location),
-			"condition": roundi(t.condition.overall(cat.components()) * 100.0), "fuel_pct": roundi(t.fuel_l / maxf(t.tank_l(cat), 1.0) * 100.0),
-			"progress": progress, "to_key": to_key, "profit_30": int(pl["profit"]), "income_30": int(pl["income"]),
+			"condition": roundi(t.condition.overall_weighted(comp_ids, comp_w) * 100.0), "fuel_pct": roundi(t.fuel_l / maxf(t.tank_l(cat), 1.0) * 100.0),
+			"progress": progress, "to_key": to_key, "profit_30": pl.x - pl.y, "income_30": pl.x,
 			"owner": id == world.fleet.active_truck, "odometer_km": roundi(t.condition.odometer_km)})
 	return out
 
@@ -214,11 +218,12 @@ static func driver_card(world: SimWorld, d: Driver, reveal: bool = true) -> Dict
 
 static func driver_rows(world: SimWorld) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
+	var day: int = today(world)
 	for id: StringName in world.business.driver_ids():
 		var d: Driver = world.business.driver(id)
 		var card: Dictionary = driver_card(world, d)
-		var pl: Dictionary = pl_days(world, 30, &"driver", id)
-		card["profit_30"] = int(pl["profit"])
+		var pl: Vector2i = world.ledger.day_income_expense(day - 29, day, &"driver", id)
+		card["profit_30"] = pl.x - pl.y
 		out.append(card)
 	return out
 

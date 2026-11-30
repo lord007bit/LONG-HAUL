@@ -52,6 +52,28 @@ func test_world_map_panel_routes_through_provider() -> void:
 		assert_false(pin2.visible)
 
 
+## Stage 6 B: towns the story points to get a ring and a quest line in
+## their tooltip; clearing the targets removes both.
+func test_world_map_marks_story_towns() -> void:
+	var view: WorldMapView = WorldMapView.create()
+	add_child_autofree(view)
+	view.setup(RoadNetwork.shared(), WorldData.shared())
+	var rows: Array[Dictionary] = [
+		{"place": &"solapur", "main": true, "lines": [{"key": &"MAP_PIN_STORY_PICKUP", "args": {"quest": &"MAP_CITY_SOLAPUR"}}] as Array[Dictionary]},
+		{"place": &"latur", "main": false, "lines": [{"key": &"MAP_PIN_STORY_LEAD", "args": {"quest": &"MAP_CITY_LATUR"}}] as Array[Dictionary]},
+	]
+	view.set_story_targets(rows)
+	assert_eq(view.story_places, {&"solapur": true, &"latur": false})
+	var pin: MapPin = view.city_pins[&"solapur"]
+	assert_eq(pin.detail_lines.size(), 1)
+	assert_eq(pin.detail_lines[0]["key"], &"MAP_PIN_STORY_PICKUP")
+	pin.show_tooltip()
+	assert_true(pin.is_tooltip_visible())
+	view.set_story_targets([] as Array[Dictionary])
+	assert_true(view.story_places.is_empty())
+	assert_eq(pin.detail_lines.size(), 0)
+
+
 func test_world_hud_renders_view_model() -> void:
 	var hud: WorldHud = WorldHud.create()
 	add_child_autofree(hud)

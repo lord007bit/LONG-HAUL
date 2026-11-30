@@ -47,7 +47,7 @@ func setup(p_data: Dictionary, kit: WorldKit) -> void:
 	region = data.get("region", &"")
 	name = "Tile_%d_%d" % [tile.x, tile.y]
 	_kit = kit
-	_steps = [_build_terrain, _build_roads, _build_vegetation, _build_buildings, _build_signs, _build_pois]
+	_steps = [_build_terrain, _build_roads, _build_vegetation, _build_buildings, _build_signs, _build_pois, _build_yards]
 
 
 ## Runs the next build step; returns true when the tile is complete.
@@ -326,6 +326,20 @@ static func toll_island_offsets(half_width: float, median_w: float) -> PackedFlo
 	if median_w >= KitDims.TOLL_ISLAND_W:
 		out.append(0.0)
 	return out
+
+
+## Stage 6 C: yard aprons (concrete, drivable) and bay markings.
+func _build_yards() -> void:
+	var y: Dictionary = data.get("yards", {})
+	if int(y.get("count", 0)) == 0:
+		return
+	var m: ArrayMesh = _mesh_from(y["apron"], _kit.materials[&"concrete"])
+	if m != null:
+		_instance(m, VIS_ROAD, false).name = "Yard_apron"
+	var m2: ArrayMesh = _mesh_from(y["paint"], _kit.materials[&"paint_yellow"])
+	if m2 != null:
+		_instance(m2, VIS_MARKING, false).name = "Yard_bays"
+	_collider(y["collision"], &"concrete_dry", "Yard_concrete")
 
 
 func _build_pois() -> void:

@@ -90,6 +90,27 @@ func test_start_activates_the_first_quest_and_locks_the_rest() -> void:
 	assert_eq(w.story.chapter, 1)
 
 
+## The map marks where the story wants the player: the first load waits on
+## the Dharashiv board, a main-quest pin with the quest named.
+func test_map_targets_point_to_the_first_load() -> void:
+	var w: SimWorld = _career(12)
+	_talk(w)
+	var rows: Array[Dictionary] = StoryViews.map_targets(w)
+	assert_false(rows.is_empty())
+	var home: Dictionary = {}
+	for r: Dictionary in rows:
+		if r["place"] == &"dharashiv":
+			home = r
+	assert_false(home.is_empty(), "Dharashiv is marked: %s" % [rows])
+	if home.is_empty():
+		return
+	assert_true(bool(home["main"]))
+	var keys: Array = []
+	for l: Dictionary in home["lines"]:
+		keys.append(l["key"])
+	assert_has(keys, &"MAP_PIN_STORY_PICKUP")
+
+
 func test_first_load_completes_the_first_quest_and_opens_chapter_one() -> void:
 	var w: SimWorld = _career(11)
 	_talk(w)
@@ -315,6 +336,21 @@ func test_story_load_fits_a_small_truck() -> void:
 		return
 	assert_lte(float(c.weight_kg), cap, "the load fits (%d kg on %.0f kg)" % [c.weight_kg, cap])
 	assert_gt(c.weight_kg, 0)
+	assert_eq(ContractRules.truck_problem(c, t), {}, "nothing stops this truck taking it")
+
+
+## A main-quest load never hangs on the body: the MalGaadi parcels (fragile)
+## go on the starter's open body, and a half-body truck gets the boxed-goods
+## fallback instead, which it can take.
+func test_main_story_load_fits_any_goods_body() -> void:
+	var w: SimWorld = _career(91)
+	_talk(w)
+	var t: FleetTruck = w.fleet.active()
+	var c: Contract = w.story.spawn_story_contract(w, &"malgaadi_run")
+	assert_eq(c.cargo, &"parcels", "the story's own cargo when the body takes it")
+	t.body_id = &"half_body"
+	c = w.story.spawn_story_contract(w, &"malgaadi_run")
+	assert_eq(c.cargo, &"fmcg_pallets", "fallback cargo for a half body")
 	assert_eq(ContractRules.truck_problem(c, t), {}, "nothing stops this truck taking it")
 
 

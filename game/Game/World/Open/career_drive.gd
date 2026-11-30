@@ -23,6 +23,48 @@ var truck_id: StringName = &""
 var tolls_by_contract: Dictionary = {}
 var drive_game_s: float = 0.0
 var _handled: Dictionary = {}    # poi id -> true until the truck leaves
+## Stage 6 C3: with a road network the pickup and delivery at an industry
+## with a freight-site dock happen in its yard (YardRules), not at the town
+## edge; reversing into the bay sets `docked` on the delivery. Null = the
+## Stage 4 town-edge behaviour (tests, autopilot).
+var network: RoadNetwork = null
+var _yards: Array[Dictionary] = []
+
+
+func set_network(p_network: RoadNetwork) -> void:
+	network = p_network
+	_yards = YardRules.yards(network) if network != null else [] as Array[Dictionary]
+
+
+func yards() -> Array[Dictionary]:
+	return _yards
+
+
+## The dock a contract step must be done at ({} = at the town edge).
+func step_dock(c: Contract, step: Dictionary) -> Dictionary:
+	if network == null:
+		return {}
+	var kind: StringName = StringName(step["kind"])
+	if kind != &"pickup" and kind != &"deliver":
+		return {}
+	var ind: Dictionary = CareerData.shared().industry(c.origin if kind == &"pickup" else c.dest)
+	return YardRules.dock_for(_yards, ind)
+
+
+## Docks this truck's contracts are waiting at (poi ids, sorted); `place`
+## limits them to one town.
+func pending_docks(w: SimWorld, place: StringName = &"") -> PackedInt32Array:
+	var ids: PackedInt32Array = []
+	for c: Contract in w.contracts.active_list():
+		if c.truck != truck_id:
+			continue
+		var y: Dictionary = step_dock(c, ContractViews.next_step(c))
+		if place != &"" and not y.is_empty() and y["place"] != place:
+			continue
+		if not y.is_empty() and not ids.has(int(y["poi"])):
+			ids.append(int(y["poi"]))
+	ids.sort()
+	return ids
 
 
 func _init(p_truck: StringName = &"") -> void:
@@ -217,7 +259,9 @@ func roadside_fix(w: SimWorld, body: TruckBody, speed_mps: float) -> Array:
 	return [[&"HUD_ROADSIDE_FIXED", {"part": FleetViews.component_key(TruckCatalog.shared(), comp), "minutes": minutes}]]
 
 
-## Contract steps at `place` for this truck (pickup, drop, delivery).
+## Contract steps at `place` for this truck (pickup, drop, delivery). A step
+## at an industry with a dock only tells the player where to go (the yard
+## runs it: at_yard).
 func arrive(w: SimWorld, place: StringName, body: TruckBody, region: StringName) -> Array:
 	var toasts: Array = []
 	for c: Contract in w.contracts.active_list():
@@ -226,26 +270,61 @@ func arrive(w: SimWorld, place: StringName, body: TruckBody, region: StringName)
 		var step: Dictionary = ContractViews.next_step(c)
 		if StringName(step["place"]) != place:
 			continue
-		match StringName(step["kind"]):
-			&"pickup":
-				var r: SimResult = SimHost.execute_timed(ContractCommands.PickUpCargo.new(c.id, place))
-				if r.ok:
-					tolls_by_contract[c.id] = 0
-					toasts.append([&"HUD_CARGO_LOADED", {"cargo": ContractViews.cargo_key(c.cargo), "kg": c.loaded_kg,
-						"to": ContractViews.place_key(c.dest_place)}])
-			&"drop":
-				var rd: SimResult = SimHost.execute_timed(ContractCommands.DropAtStop.new(c.id, place))
-				if rd.ok:
-					toasts.append([&"HUD_CARGO_DROPPED", {"place": ContractViews.place_key(place)}])
-			&"deliver":
-				var dmg: float = body.cargo.damage if body != null and body.cargo != null else 0.0
-				var report: Dictionary = {"damage": snappedf(dmg, 0.0001), "tolls_paid": int(tolls_by_contract.get(c.id, 0)),
-					"docked": false, "rain": w.weather.rain_intensity(region) > 0.0, "ghat_clean": dmg < 0.02}
-				var rr: SimResult = SimHost.execute(ContractCommands.DeliverContract.new(c.id, place, report))
-				if rr.ok:
-					tolls_by_contract.erase(c.id)
-					var p: Dictionary = rr.events[0].payload
-					toasts.append([&"JOB_TOAST_DELIVERED", {"amount": {"money": int(p.get("payment", 0))}, "xp": int(p.get("xp", 0))}])
+		var dock: Dictionary = step_dock(c, step)
+		if not dock.is_empty():
+			toasts.append([&"HUD_DOCK_GO_LOAD" if StringName(step["kind"]) == &"pickup" else &"HUD_DOCK_GO_UNLOAD",
+				{"site": StringName(dock["name_key"])}])
+			continue
+		toasts.append_array(_run_step(w, c, step, place, body, region, false))
 	if not toasts.is_empty():
 		apply_to_body(w, body)
+	return toasts
+
+
+## The truck stands still in a yard (`stand` from YardRules.stand): runs the
+## pickup or delivery of every contract waiting at this dock. A delivery
+## reports `docked` when the truck is reversed into the bay.
+func at_yard(w: SimWorld, yard: Dictionary, stand: Dictionary, body: TruckBody, region: StringName) -> Array:
+	var toasts: Array = []
+	if yard.get("role", &"") != &"dock":
+		return toasts
+	for c: Contract in w.contracts.active_list():
+		if c.truck != truck_id:
+			continue
+		var step: Dictionary = ContractViews.next_step(c)
+		var dock: Dictionary = step_dock(c, step)
+		if dock.is_empty() or int(dock["poi"]) != int(yard["poi"]):
+			continue
+		var docked: bool = StringName(step["kind"]) == &"deliver" and bool(stand.get("docked", false))
+		if docked:
+			toasts.append([&"HUD_DOCK_DOCKED", {}])
+		toasts.append_array(_run_step(w, c, step, StringName(step["place"]), body, region, docked))
+	if not toasts.is_empty():
+		apply_to_body(w, body)
+	return toasts
+
+
+## One contract step through SimHost (pickup, drop or delivery); toasts.
+func _run_step(w: SimWorld, c: Contract, step: Dictionary, place: StringName, body: TruckBody, region: StringName, docked: bool) -> Array:
+	var toasts: Array = []
+	match StringName(step["kind"]):
+		&"pickup":
+			var r: SimResult = SimHost.execute_timed(ContractCommands.PickUpCargo.new(c.id, place))
+			if r.ok:
+				tolls_by_contract[c.id] = 0
+				toasts.append([&"HUD_CARGO_LOADED", {"cargo": ContractViews.cargo_key(c.cargo), "kg": c.loaded_kg,
+					"to": ContractViews.place_key(c.dest_place)}])
+		&"drop":
+			var rd: SimResult = SimHost.execute_timed(ContractCommands.DropAtStop.new(c.id, place))
+			if rd.ok:
+				toasts.append([&"HUD_CARGO_DROPPED", {"place": ContractViews.place_key(place)}])
+		&"deliver":
+			var dmg: float = body.cargo.damage if body != null and body.cargo != null else 0.0
+			var report: Dictionary = {"damage": snappedf(dmg, 0.0001), "tolls_paid": int(tolls_by_contract.get(c.id, 0)),
+				"docked": docked, "rain": w.weather.rain_intensity(region) > 0.0, "ghat_clean": dmg < 0.02}
+			var rr: SimResult = SimHost.execute(ContractCommands.DeliverContract.new(c.id, place, report))
+			if rr.ok:
+				tolls_by_contract.erase(c.id)
+				var p: Dictionary = rr.events[0].payload
+				toasts.append([&"JOB_TOAST_DELIVERED", {"amount": {"money": int(p.get("payment", 0))}, "xp": int(p.get("xp", 0))}])
 	return toasts

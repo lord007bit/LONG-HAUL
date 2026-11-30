@@ -63,6 +63,49 @@ func test_pickup_loads_real_cargo_and_delivery_pays() -> void:
 	assert_eq(StringName(t2[t2.size() - 1][0]), &"JOB_TOAST_DELIVERED", "delivery toast")
 
 
+## Stage 6 C3: with the road network the pickup and delivery happen at the
+## industries' docks: entering the town says where to go, standing in the
+## right yard runs the step, and a delivery reversed into the bay is docked
+## (the Precision bonus is paid when the skill gives one).
+func test_docks_run_pickup_and_docked_delivery() -> void:
+	var w: SimWorld = SimHost.world
+	drive.set_network(RoadNetwork.shared())
+	w.profile.skills[&"reverse_park"] = 2   # Reverse Parking rank 2: +5 % for docking
+	var c: Contract = _accept_first()
+	assert_not_null(c, "a contract")
+	if c == null:
+		return
+	var t: Array = drive.arrive(w, c.origin_place, body, &"marathwada")
+	assert_eq(c.state, Contract.ACCEPTED, "not loaded at the town edge")
+	assert_eq(StringName(t[0][0]), &"HUD_DOCK_GO_LOAD")
+	var pickup: Dictionary = drive.step_dock(c, ContractViews.next_step(c))
+	assert_false(pickup.is_empty(), "the shipper has a dock")
+	assert_eq(drive.pending_docks(w), PackedInt32Array([int(pickup["poi"])]))
+	assert_eq(drive.pending_docks(w, &"no_such_town").size(), 0)
+	# Another yard does nothing.
+	for y: Dictionary in drive.yards():
+		if y["role"] == &"dock" and int(y["poi"]) != int(pickup["poi"]):
+			assert_eq(drive.at_yard(w, y, {"docked": true}, body, &"marathwada").size(), 0, "wrong dock")
+			break
+	var tl: Array = drive.at_yard(w, pickup, {"docked": false, "in_yard": true}, body, &"marathwada")
+	assert_eq(c.state, Contract.IN_TRANSIT, "loaded at the dock")
+	assert_eq(StringName(tl[0][0]), &"HUD_CARGO_LOADED")
+	for d: StringName in c.drops:
+		drive.arrive(w, d, body, &"marathwada")
+	var t2: Array = drive.arrive(w, c.dest_place, body, &"marathwada")
+	assert_not_null(w.contracts.get_active(c.id), "not delivered at the town edge")
+	assert_eq(StringName(t2[t2.size() - 1][0]), &"HUD_DOCK_GO_UNLOAD")
+	var dest: Dictionary = drive.step_dock(c, ContractViews.next_step(c))
+	var cash0: int = w.ledger.balance(&"cash")
+	var t3: Array = drive.at_yard(w, dest, {"docked": true, "in_yard": true}, body, &"marathwada")
+	assert_null(w.contracts.get_active(c.id), "delivered at the dock")
+	assert_gt(w.ledger.balance(&"cash"), cash0, "paid")
+	assert_eq(StringName(t3[0][0]), &"HUD_DOCK_DOCKED")
+	assert_eq(StringName(t3[t3.size() - 1][0]), &"JOB_TOAST_DELIVERED")
+	var res: Dictionary = w.contracts.history.back().result if not w.contracts.history.is_empty() else {}
+	assert_gt(float(res.get("dock", 0.0)), 0.0, "docking bonus applied: %s" % [res])
+
+
 func test_arrival_elsewhere_does_nothing() -> void:
 	var c: Contract = _accept_first()
 	var other: StringName = c.dest_place if c.dest_place != c.origin_place else &"latur"

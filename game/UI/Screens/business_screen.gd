@@ -237,6 +237,14 @@ func _picked(key: StringName) -> StringName:
 	return id
 
 
+## params.tab: open on that tab (e.g. "depots" from a depot yard).
+func apply_params(params: Dictionary) -> void:
+	var want: StringName = StringName(params.get("tab", ""))
+	for i: int in TABS.size():
+		if TABS[i]["id"] == want:
+			tabs.select(i)
+
+
 func _ready() -> void:
 	FleetUi.ensure_career()
 	SimHost.sim_event.connect(_on_sim_event)

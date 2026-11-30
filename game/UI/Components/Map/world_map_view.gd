@@ -37,6 +37,9 @@ var poi_pins: Array[MapPin] = []
 var highlight_poi_id: int = -1
 var _highlight_pin: MapPin = null
 var marker: LocationMarker
+## Towns the story points to: place id -> true for a main quest (accent ring),
+## false for side stories only (info ring). Set by set_story_targets.
+var story_places: Dictionary = {}
 var _dragging: bool = false
 var _polylines: Array = []  # [PackedVector2Array game pts, class, seg id]
 
@@ -111,6 +114,25 @@ func highlight_poi(poi_id: int) -> void:
 	_layout()
 
 
+## Story rings on city pins and a quest line per target in their tooltips.
+## targets: StoryViews.map_targets rows {place, main, lines}.
+func set_story_targets(targets: Array[Dictionary]) -> void:
+	story_places.clear()
+	for id: StringName in city_pins:
+		var pin: MapPin = city_pins[id]
+		pin.configure(pin.pin_id, pin.pin_type, pin.name_key, [])
+	for tg: Dictionary in targets:
+		var place: StringName = StringName(tg["place"])
+		if not city_pins.has(place):
+			continue
+		story_places[place] = bool(tg["main"])
+		var pin2: MapPin = city_pins[place]
+		var lines: Array[Dictionary] = []
+		lines.assign(tg["lines"])
+		pin2.configure(pin2.pin_id, pin2.pin_type, pin2.name_key, lines)
+	queue_redraw()
+
+
 func set_route(segments: PackedInt32Array) -> void:
 	route_segments = segments
 	queue_redraw()
@@ -178,6 +200,10 @@ func _draw() -> void:
 		if on_route.has(int(e[2])):
 			draw_polyline(scr, ThemeFactory.color(self, &"info"), w + 4.0, true)
 		draw_polyline(scr, col, w, true)
+	for place: StringName in story_places:
+		var sc: Vector2 = to_screen(world_data.places[place]["pos"])
+		var col2: Color = ThemeFactory.color(self, &"accent" if bool(story_places[place]) else &"info")
+		draw_arc(sc, 16.0, 0.0, TAU, 32, col2, 2.5, true)
 	if _highlight_pin != null:
 		var c: Vector2 = to_screen(_highlight_pin.get_meta(&"game_pos"))
 		draw_arc(c, 18.0, 0.0, TAU, 32, ThemeFactory.color(self, &"accent"), 3.0, true)

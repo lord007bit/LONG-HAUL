@@ -4320,7 +4320,8 @@
    "dest": "bhiwandi_warehouse",
    "cargo": "parcels",
    "cargo_options": [
-    "parcels"
+    "parcels",
+    "fmcg_pallets"
    ],
    "weight_frac": 0.7,
    "tags": [
@@ -4366,7 +4367,8 @@
    "cargo": "pharma",
    "cargo_options": [
     "pharma",
-    "parcels"
+    "parcels",
+    "relief_kits"
    ],
    "weight_frac": 0.6,
    "tags": [
@@ -4453,7 +4455,8 @@
    "cargo": "pharma",
    "cargo_options": [
     "pharma",
-    "parcels"
+    "parcels",
+    "relief_kits"
    ],
    "weight_frac": 0.7,
    "tags": [

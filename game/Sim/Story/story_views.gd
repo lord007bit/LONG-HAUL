@@ -91,6 +91,27 @@ static func quests_vm(world: SimWorld, kind: String = "") -> Array[Dictionary]:
 
 
 ## Chapter header: {chapter, title_key, subtitle_key, main_done, main_total}.
+## Story pins for the world map: one entry per town the story points to,
+## {place, main (any main-quest target there), lines [{key, args}]} with a
+## tooltip line per quest ("Story load: …" for a waiting story contract,
+## "Story: …" for a lead to trigger in town). Sorted by place id.
+static func map_targets(world: SimWorld) -> Array[Dictionary]:
+	var by_place: Dictionary = {}
+	for tg: Dictionary in world.story.targets(world):
+		var place: String = String(tg["place"])
+		var qd: Dictionary = cd().quest(StringName(tg["quest"]))
+		var e: Dictionary = by_place.get(place, {"place": StringName(place), "main": false, "lines": [] as Array[Dictionary]})
+		if String(qd.get("kind", "main")) == "main":
+			e["main"] = true
+		var key: StringName = &"MAP_PIN_STORY_PICKUP" if String(tg["kind"]) == "pickup" else &"MAP_PIN_STORY_LEAD"
+		(e["lines"] as Array[Dictionary]).append({"key": key, "args": {"quest": StringName(qd["title_key"])}})
+		by_place[place] = e
+	var out: Array[Dictionary] = []
+	for place: String in SimSort.by_text_strings(by_place.keys()):
+		out.append(by_place[place])
+	return out
+
+
 static func chapter_vm(world: SimWorld) -> Dictionary:
 	var n: int = maxi(world.story.chapter, 1)
 	var ch: Dictionary = StoryState.chapter_def(n)

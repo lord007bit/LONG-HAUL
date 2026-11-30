@@ -14,6 +14,8 @@ ROWS = [
     # condition reasons (StoryRules.unmet)
     ("STORY_REQ_LEVEL", "Needs level {level}", "Why a story choice or quest is locked: driver level", "neutral", 40),
     ("STORY_REQ_STORY", "Your story has gone another way", "Why a story choice is locked: earlier choices or story progress", "neutral", 50),
+    ("MAP_PIN_STORY_PICKUP", "Story load: {quest}", "World map town tooltip: a story contract waits on this town's job board; quest = quest title", "neutral", 60),
+    ("MAP_PIN_STORY_LEAD", "Story: {quest}", "World map town tooltip: a story quest starts when you visit this town; quest = quest title", "neutral", 60),
     ("DLR_ROLE_YEAR_HELD", "{role} · {year} · Set aside for you", "Dealer: a used truck the story reserved for the player at a fair price", "warm", 70),
     ("STORY_REQ_CASH", "Needs {amount} in cash", "Why a story choice is locked: it costs money the player does not have; {amount} is formatted money", "neutral", 60),
     ("STORY_REQ_INTEGRITY", "Your record on the road is not clean enough", "Why a story choice is locked: hidden integrity too low. Do not name the hidden stat.", "neutral", 60),

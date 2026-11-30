@@ -43,7 +43,9 @@ def main() -> int:
     story = json.loads((DATA / "Career" / "story.json").read_text(encoding="utf-8"))
     econ = json.loads((DATA / "Career" / "economy.json").read_text(encoding="utf-8"))
     places = {r[0] for r in json.loads((DATA / "World" / "places.json").read_text(encoding="utf-8"))["places"]}
-    cargo = {c["id"] for c in json.loads((DATA / "Vehicles" / "cargo.json").read_text(encoding="utf-8"))["cargo"]}
+    cargo_rows = json.loads((DATA / "Vehicles" / "cargo.json").read_text(encoding="utf-8"))["cargo"]
+    cargo = {c["id"] for c in cargo_rows}
+    cargo_class = {c["id"]: c["class"] for c in cargo_rows}
     trucks = {t["id"] for t in json.loads((DATA / "Vehicles" / "trucks.json").read_text(encoding="utf-8"))["trucks"]}
     industries = {i["id"] for i in econ["industries"]} | set(story.get("story_sites", {}))
     errors: list[str] = []
@@ -235,6 +237,16 @@ def main() -> int:
                 err(f"story contract {sid}: unknown cargo {c}")
         if s["origin"] == s["dest"]:
             err(f"story contract {sid}: origin == dest")
+    # A main quest must not hang on the truck's body: its contract needs one
+    # cargo an ordinary goods body takes (open, half body or container), as
+    # the last option if the story wants something special first.
+    for qid, q in quests.items():
+        if q.get("kind") != "main":
+            continue
+        for o in q.get("objectives", []):
+            s = contracts.get(o.get("story", ""))
+            if s and not {cargo_class.get(c) for c in s.get("cargo_options", [s["cargo"]])} & {"secured_rigid", "bulk"}:
+                err(f"{qid}: story contract {o['story']} has no cargo for an ordinary body (add a secured_rigid/bulk option)")
     for sid, s in story.get("story_sites", {}).items():
         if s["place"] not in places:
             err(f"story site {sid}: unknown place {s['place']}")

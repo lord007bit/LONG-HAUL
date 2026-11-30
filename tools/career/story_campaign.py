@@ -405,7 +405,7 @@ def build(row) -> dict:
              [("patil", "Sensible. A load is waiting for you at Solapur transport nagar. My people will look after you.")]),
         ]},
     ])
-    sc("malgaadi_run", "tn_pune", "bhiwandi_warehouse", "parcels", 0.7, 1.15)
+    sc("malgaadi_run", "tn_pune", "bhiwandi_warehouse", ["parcels", "fmcg_pallets"], 0.7, 1.15)
     sc("broker_run", "tn_solapur", "latur_dal_mill", ["fmcg_pallets", "grain_bags"], 0.8, 1.3)
     quest("ch2_ustad", 2, "main", "The Old Companion", "A stranger at Sunanda-tai's dhaba near Solapur is asking for Datta's child. Open the job board in Solapur.",
           [obj("dialogue_finished", "Meet Ustad-ji at Sahyadri Dhaba", where={"dialogue": "ch2_ustad"}, oid=O("ch2_ustad"))],
@@ -455,7 +455,7 @@ def build(row) -> dict:
         ("player", "You will get a call from me at every stop."),
         ("lakshmi", "Good. Prove it, and there is more work."),
     ])
-    sc("thanda_safar", "hyderabad_pharma", "tn_pune", ["pharma", "parcels"], 0.6, 1.4, deadline_mul=1.8)
+    sc("thanda_safar", "hyderabad_pharma", "tn_pune", ["pharma", "parcels", "relief_kits"], 0.6, 1.4, deadline_mul=1.8)
     D("ch3_sathi", 3, [
         ("anwar", "Datta-bhau's first truck is rusting behind his stall. The old Purana Sathi. I can make her run again."),
         ("anwar", "Original parts are in the Solapur bazaar, if you know whom to ask. Bring them to the stall and we start."),
@@ -616,7 +616,7 @@ def build(row) -> dict:
         ("lakshmi", "Your Pune run was the only one without a single complaint. I want a regular account: Hyderabad to Nagpur."),
         ("lakshmi", "Do this one perfectly and the contract is yours."),
     ])
-    sc("lakshmi_account", "hyderabad_pharma", "tn_nagpur", ["pharma", "parcels"], 0.7, 1.35)
+    sc("lakshmi_account", "hyderabad_pharma", "tn_nagpur", ["pharma", "parcels", "relief_kits"], 0.7, 1.35)
     D("ch5_ramesh", 5, [
         ("ramesh", "Namaskara. Many Maharashtra transporters come here and shout in Hindi and expect us to smile. You greeted my munshi first. Good."),
         ("ramesh", "Cotton for Solapur's mills. Load it carefully: my name goes with it."),

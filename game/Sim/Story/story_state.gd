@@ -340,6 +340,25 @@ func targets(world: SimWorld) -> Array[Dictionary]:
 				var c: Contract = world.contracts.find(StringName(have[sid]))
 				if c != null and c.state == Contract.OFFERED and c.expires_at > world.clock.game_seconds:
 					into.append({"quest": String(id), "place": String(c.origin_place), "kind": "pickup", "contract": String(c.id)})
+	# Story loads a dialogue placed for a quest that any delivery advances
+	# (e.g. the first load): shown for that quest.
+	var generic: String = ""
+	var listed: Dictionary = {}
+	for tg: Dictionary in main + side:
+		if tg.has("contract"):
+			listed[tg["contract"]] = true
+	for id2: StringName in cd().quest_ids():
+		if generic == "" and String((quests.get(String(id2), {}) as Dictionary).get("state", "")) == ACTIVE:
+			for o: Variant in cd().quest(id2).get("objectives", []):
+				var od: Dictionary = o
+				if String(od.get("event", "")) == "contract_completed" and String(od.get("story", "")) == "" and (od.get("match", {}) as Dictionary).is_empty():
+					generic = String(id2)
+	if generic != "":
+		for place: String in SimSort.by_text_strings(world.contracts.boards.keys()):
+			for c2: Contract in (world.contracts.boards.get(StringName(place), {}) as Dictionary).get("offers", []):
+				if c2.has_tag(&"story") and c2.state == Contract.OFFERED and not listed.has(String(c2.id)) \
+						and c2.expires_at > world.clock.game_seconds:
+					main.append({"quest": generic, "place": String(c2.origin_place), "kind": "pickup", "contract": String(c2.id)})
 	main.append_array(side)
 	return main
 

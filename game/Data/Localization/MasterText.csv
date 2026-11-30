@@ -2336,3 +2336,13 @@ DLR_ROLE_YEAR_HELD,{role} · {year} · Set aside for you,Dealer: a used truck th
 MSG_CH4_SISTER_TRUCK,"Bhau, the Dharashiv dealer has an old 1109, same year as your Sathi's sister. Engine is honest, I checked it myself. He will hold it at four lakh twenty for you.",Phone message from Anwar Shaikh,Anwar Shaikh,playful,220,"Mechanic, Solapur transport nagar. Dakhini flavour, playful, honest about engines. Fictional messenger app; short, chatty. Original fiction; real places as settings, fictional companies. Keep the register plain and warm (story-characters section 6)."
 GAR_PAY_ARREARS,Pay overdue EMI ({amount}),Garage / business finance button: pay a missed loan instalment now; amount is money. Three missed instalments and the bank takes the truck.,,urgent,36,
 ERR_FLEET_NO_ARREARS,Nothing is overdue on this loan.,Error toast: Pay overdue EMI pressed with no missed instalment,,neutral,60,
+MAP_PIN_STORY_PICKUP,Story load: {quest},World map town tooltip: a story contract waits on this town's job board; quest = quest title,,neutral,60,
+MAP_PIN_STORY_LEAD,Story: {quest},World map town tooltip: a story quest starts when you visit this town; quest = quest title,,neutral,60,
+HUD_YARD_WORKSHOP,Workshop yard. Press {key} to take the truck in.,Driving HUD toast on entering a workshop yard; key = garage key,,neutral,70,
+HUD_YARD_DEALER,Dealer yard. Press {key} to look at trucks.,Driving HUD toast on entering a truck dealer's yard; key = garage key,,neutral,70,
+HUD_YARD_DEPOT,Depot plot for lease or sale. Press {key} for depots.,Driving HUD toast on entering a depot plot's yard; key = garage key (opens the business screen on the depots tab),,neutral,70,
+HUD_DOCK_GO_LOAD,Load at {site}: drive into its yard and stop.,Driving HUD toast on entering the pickup town; site = the shipper's site name,,neutral,80,
+HUD_DOCK_GO_UNLOAD,Unload at {site}: drive into its yard. Reverse into the marked bay for the docking bonus.,Driving HUD toast on entering the delivery town; site = the consignee's site name,,neutral,110,
+HUD_DOCK_REVERSE,{site}: reverse into the yellow bay and stop.,Driving HUD toast on entering the dock yard where cargo is waiting to be loaded or unloaded,,neutral,80,
+HUD_DOCK_DOCKED,Docked square at the bay.,Driving HUD toast: the truck was reversed squarely into the dock bay when it unloaded (docking bonus),,warm,50,
+HUD_YARD_DEPOT_OWN,Your depot: {depot}. Press {key} to manage it.,"Driving HUD toast on entering the yard of the company's own (leased or bought) depot; depot = depot name, key = garage key",,warm,80,
