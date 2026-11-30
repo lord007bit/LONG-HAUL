@@ -59,7 +59,7 @@ Earlier gate runs on this branch failed. Each failure was fixed before the run a
 | Stage 5 §8.5 | Greybox fleet trucks, no 3D depots | **Closed** (C, D2, G) |
 | Stage 5 §8.13 | Fixed-amount loan button | **Closed** (A4) |
 | Stage 3 condition | Replace greybox trucks, screen-only workshop/dealer and synth engine | **Closed**: production models (D1), drive-in yards with their own buildings (C, G), and an engine bank for every truck (E1). The rendered banks are a stand-in for field recordings (§7, §8.2) |
-| business-economy §11 | **Protected original truck** (the starter rule) | **Not implemented; carried over** (§8.1) |
+| business-economy §11 | **Protected original truck** (the starter rule) | **Closed in the follow-up** (§13): the bank never auto-repossesses the original or last truck |
 
 ## 3. Key decisions taken in this stage
 
@@ -80,7 +80,7 @@ Earlier gate runs on this branch failed. Each failure was fixed before the run a
 
 | Item | Result |
 |---|---|
-| **The campaign is completable** | **Test**: `test_campaign_autopilot` plays to each of the three endings (merger with Mehta Cargo Movers, the drivers' co-op, acquiring Patil Roadlines). It asserts no soft-lock and that the last truck is never lost. Probe (`tools/balance/campaign_probe.gd`, six runs, two per ending), real hours to each ending: merge 67/128, co-op 103/125, Patil 83/61. All seeds finish; the longest is 128 h |
+| **The campaign is completable** | **Test**: `test_campaign_autopilot` plays to each of the three endings (merger with Mehta Cargo Movers, the drivers' co-op, acquiring Patil Roadlines). It asserts no soft-lock and that the last truck is never lost. Probe (`tools/balance/campaign_probe.gd`, six runs, two per ending), real hours to each ending after the follow-up (§13): merge 96/88 (seeds 4242/4343), co-op 116/59 (4242/4343), Patil 79/92 (4242/4444). All seeds finish with no rescue and no lost truck; the longest is 116 h (cap 140) |
 | **Quest-state tests** | **Test**: conditions, choices, relationship and integrity effects, chapter advance, messages, world events, endings (`test_story_campaign.gd`) |
 | **Zero missing or hard-coded strings** | **Test**: `loc_lint` 0/0 (all keys in code, scenes and data exist); `hardcoded_lint` 0; the crawler finds no raw keys on the Stage 6 screens, in English or pseudo |
 | **Pseudo-locale on all new screens** | **Test**: journal (5 tabs plus the ending card), photo mode panel, business screen (6 tabs, including the loan picker) at +40 % and 2× in the overflow detector; journal and photo panel in the crawler |
@@ -132,16 +132,12 @@ Stage 6 rows carry more (upkeep, story drivers, loans), and the 2-core runner is
 
 ## 8. Disclosures: shortfalls, placeholders and known gaps
 
-1. **The protected-original-truck rule (business-economy §11) is not implemented.** Three missed EMIs still repossess any truck, including the starter truck. Mitigations shipped in B:
-   - **Pay overdue EMI** (garage and finance tab) clears the arrears and resets the count;
-   - the CampaignBot never loses its last truck, which is checked in a test.
-
-   It is carried over to Stage 7 unless you want it before Stage L.
+1. **The protected-original-truck rule** is now implemented (§13).
 2. **The engine banks are rendered, not recorded** (§7). They follow each engine's firing rhythm and load, but they are a stand-in until field recordings exist.
-3. **The music is synthesised.** The style is right and the material is original, but a human performance will sound better. The radio has RJ text lines (toasts) but **no RJ voices**: voice production D-8 is open, and all dialogue is text-only.
-4. **Dialogue has no voice acting** (D-8).
+3. **The music is synthesised.** The style is right and the material is original, but a human performance will sound better.
+4. **Dialogue and RJ lines have no recordings yet** (D-8). The game now has a voice slot and a recording pipeline (§13): 254 lines across 25 speakers are ready to record, 0 are recorded. Until files exist, every line stays text-only.
 5. **Cultural review is self-review only.** D-9 (regional and language reviewers) must still sign off. Open points are listed in `cultural-self-review.md`.
-6. **Roadside and accident repairs still post without a cash check.** Cash can go negative; the player recovers through a loan or a sale.
+6. **Cash can no longer go negative** (§13): essentials draw on an overdraft line instead.
 7. **Photo mode** covers free camera, time of day and filters (ui-ux-plan). It has no in-game photo gallery: files go to `user://photos/`, and the toast gives the full path. Photo mode is only in the open world, not in the verification area.
 8. **Yard buildings and other Tier-A content.** Each yard gets its role building, but dhabas, fuel stations and toll plazas still use the Stage 2 kit. Hero set-pieces (story-location interiors, unique signage per site beyond the fascia name) are not built. world-geography §6 calls for "raises Tier-A presentation"; this stage did the service and freight yards only.
 9. **Headless audio.** Godot 4.7.2's `AudioServer::finish()` never frees playbacks that are still playing at quit, so any stream playing at exit leaks (engine source, `servers/audio/audio_server.cpp`). Two workarounds:
@@ -167,8 +163,8 @@ Stage 6 rows carry more (upkeep, story drivers, loans), and the 2-core runner is
 | ID | Question |
 |---|---|
 | **Stage 6 approval** | Approve Stage 6 as delivered? Stage L starts only on your trigger (`INITIATE LOCALIZATION STAGE`) |
-| §8.1 | Protected original truck: implement before Stage L, or leave it to Stage 7? |
-| §8.2–8.4 | Accept rendered engine banks, synthesised music and text-only dialogue until recordings, a composer or voices are available (D-8, D-11)? |
+| §13 | Accept the overdraft line numbers (limit 20 % of annualised turnover, 14 % APR, 7 grace days) and the slower campaign pace that follows from them? |
+| §8.2–8.4 | Accept rendered engine banks, synthesised music and text-only dialogue until recordings, a composer or voices are available (D-8, D-11)? Recording can start from `voice-recording-guide.md` |
 | **D-9** | Who reviews the Marathi, Dakhni and pilgrimage content (`cultural-self-review.md` open points)? Stage 0 makes this a Stage 6 sign-off condition |
 | §8.8 | Is the yard-only Tier-A pass enough for now, or should dhabas, fuel stations and story set-pieces get their own buildings before Stage 7? |
 | D-2, D-8, D-11, D-12, D-14 | Still open |
@@ -191,6 +187,29 @@ The pull request to `main` runs the same workflow on a cold checkout with the of
 - The production trucks and yard buildings in the game's own lighting (stills were Cycles renders), and the fascia signs' readability at distance.
 - The journal, loan picker and photo panel by eye at your resolution, with mouse, keyboard and gamepad.
 - Quit by window close with music playing (§8.9).
+
+## 13. Follow-up: bank credit and the voice slot
+
+Two follow-ups requested after the first report.
+
+**Gate on the follow-up code:** GUT **541/541** (54,551 asserts; +27 since §1), 259 scripts compiled, 2433 keys with `loc_lint` 0/0, the new voice-line lint 0 errors, every other lint 0, envelope bench 23/23, and a clean smoke run. The first full run failed only on `deprecated_api_lint`: a new `VoiceLines.resolve()` shared a name with a deprecated engine method. It was renamed `file_for()`, and the lints and smoke run were repeated clean.
+
+**Bank credit (business-economy §11, "Stage 6 status (follow-up)").**
+- **Overdraft line** (`Sim/Business/credit_line.gd`). Cash never stays negative: a shortfall is drawn on an `overdraft` liability, and incoming cash repays it first. The limit starts at ₹50k and is recomputed daily as 20 % of annualised 30-day turnover (cap ₹50 lakh). Interest 14 %, +400 bp on the part over the limit; after 7 days over the limit the excess becomes a 12-month working-capital loan. The garage, dealer, job board, workshop and business screens show cash and the line.
+- **Essentials vs discretionary.** Fuel, tolls, food and rest, repairs, **servicing** and overdue EMIs may use the unused limit. Trucks, upgrades, body changes, customisation, depots, hiring, training and story purchases need real cash.
+- **Protected truck.** After three missed EMIs the bank first sells other trucks with equity (most equity first, at 85 % of trade-in) and never auto-repossesses the original or last truck. That loan is held instead, and the owner picks **Pay arrears**, **Restructure** (+6 months, +200 bp) or **Surrender**. Other financed trucks are still repossessed.
+- **Save version 6**, with a v5→v6 migration that marks `veh.000001` as the original truck.
+- **Notices** (`finance_notices.gd`): toasts and business alerts for draws, over-limit days, conversion, bank sales and restructuring (36 new text rows).
+- **Campaign pacing.** The first build of this follow-up left the autopilot stuck in chapter 5 on one seed: cash sat at 0 while any overdraft was drawn, so every discretionary step failed, and blocking servicing on the line led to costly breakdowns. Fixes: servicing counts as an essential, a term loan may always refinance the overdraft (the part that repays the line adds no debt, so it does not use debt-cap room), and the bot borrows for story spending it cannot put on the line. All three endings now finish on two seeds each (§4). They take longer than before (merge 67 → 96 h on seed 4242) because a company in overdraft now has to pay it down before it grows, where it used to run negative cash.
+- **Tests:** `test_credit_line.gd` (15), plus additions to `test_fleet`, `test_ledger`, `test_fleet_screens` and `test_business_screen`.
+
+**Voice slot (D-8 groundwork).**
+- `Game/Audio/voice_lines.gd` plays a recording for a dialogue or RJ line when one exists: first `user://voice/<lang>/<KEY>.<ext>`, then `res://Assets/Audio/Voice/<lang>/…`, in ogg, wav or mp3, with a fallback language. The text is always shown as the subtitle, and music ducks by 9 dB while a line plays. A **Voice** volume slider was added to Settings.
+- `Assets/Audio/Voice/voice.json` sets per-speaker gain; `SOURCE.md` logs recording sessions.
+- `tools/audio/voice_lines.py` has three modes: `check` (in the gate: every file matches a real key, a known language and a supported format), `coverage`, and `script` (a per-speaker recording script with translator notes).
+- `docs/production/voice-recording-guide.md` covers casting, the script, recording specs, file naming, delivery and QA.
+- Player choices, speaker names, phone messages and UI text are not voiced.
+- **Tests:** `test_voice_lines.gd` (8), plus additions to `test_career_screens` and `test_music_director`.
 
 ## How to reproduce
 

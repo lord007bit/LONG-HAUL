@@ -568,7 +568,19 @@
   "restructure": {
    "tenure_add_months": 6,
    "apr_add_bp": 200
-  }
+  },
+  "overdraft": {
+   "base_limit_inr": 50000,
+   "turnover_share": 0.2,
+   "max_limit_inr": 5000000,
+   "apr_bp": 1400,
+   "over_limit_add_bp": 400,
+   "grace_days": 7,
+   "term_months": 12,
+   "conversion_add_bp": 300,
+   "step_inr": 5000
+  },
+  "forced_sale_share": 0.85
  },
  "depots": [
   {

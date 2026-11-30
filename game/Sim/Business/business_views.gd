@@ -74,7 +74,8 @@ static func dashboard(world: SimWorld) -> Dictionary:
 		var a: Dictionary = b.alerts[i]
 		alerts.append({"key": StringName("BIZ_ALERT_" + String(a["kind"]).to_upper()), "args": _alert_args(world, a["args"]), "at": int(a["at"])})
 	return {"registered": b.registered, "stage": b.stage, "stage_key": stage_key(b.stage), "next_stage": next_stage(world),
-		"cash": world.ledger.balance(&"cash"), "profit_7": int(pl7["profit"]), "profit_30": int(pl30["profit"]),
+		"cash": world.ledger.balance(&"cash"), "overdraft": CreditLine.drawn(world), "od_limit": world.credit.limit_paise,
+		"profit_7": int(pl7["profit"]), "profit_30": int(pl30["profit"]),
 		"income_7": int(pl7["income"]), "expense_7": int(pl7["expense"]), "rep": roundi(b.business_rep),
 		"capacity": BusinessRules.management_capacity(world), "drivers": b.drivers.size(), "trucks": world.fleet.trucks.size(),
 		"on_trip": on_trip, "idle": idle, "depots": b.depots.depots.size(), "alerts": alerts, "kpi": kpis(world),
@@ -93,6 +94,15 @@ static func _alert_args(world: SimWorld, args: Dictionary) -> Dictionary:
 		out["plate"] = t.plate if t != null else String(args["truck"])
 	if args.has("cost"):
 		out["amount"] = {"money": int(args["cost"])}
+	if args.has("plate"):
+		out["plate"] = String(args["plate"])
+	# Bank notices (FinanceNotices): money and counts.
+	for k: String in ["amount", "drawn", "limit", "emi", "proceeds"]:
+		if args.has(k):
+			out[k] = {"money": int(args[k])}
+	for k2: String in ["days_left", "months", "count"]:
+		if args.has(k2):
+			out[k2] = int(args[k2])
 	return out
 
 
@@ -144,7 +154,7 @@ static func cashflow_forecast(world: SimWorld) -> Dictionary:
 	var depot: int = 0
 	for id2: StringName in world.business.depots.ids():
 		depot += (DepotRules.daily_cost(world, id2) - DepotRules.storage_revenue_day(world, id2)) * SimClock.DAYS_PER_MONTH
-	var cash: int = world.ledger.balance(&"cash")
+	var cash: int = CreditLine.net_cash(world)
 	return {"emi": emi, "salaries": sal, "depots": depot, "after": cash - emi - sal - depot,
 		"days_to_month_end": SimClock.DAYS_PER_MONTH - world.clock.day() % SimClock.DAYS_PER_MONTH}
 
@@ -419,9 +429,10 @@ static func balance_sheet(world: SimWorld) -> Dictionary:
 	var depots: int = world.ledger.balance(&"depot_property")
 	var recv: int = world.ledger.balance(&"receivables")
 	var loans: int = world.ledger.balance(&"loans")
+	var od: int = CreditLine.drawn(world)
 	var assets: int = cash + vehicles + depots + recv
 	return {"cash": cash, "vehicles": vehicles, "depots": depots, "receivables": recv, "assets": assets, "loans": loans,
-		"liabilities": loans, "equity": assets - loans}
+		"overdraft": od, "liabilities": loans + od, "equity": assets - loans - od}
 
 
 static func loan_rows(world: SimWorld) -> Array[Dictionary]:

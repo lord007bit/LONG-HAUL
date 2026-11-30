@@ -25,6 +25,8 @@ var missed: int = 0
 var arrears_paise: int = 0
 var paid_paise: int = 0
 var interest_paid_paise: int = 0
+## Times the bank rescheduled this loan (FleetCommands.RestructureLoan).
+var restructures: int = 0
 ## Accrued since the last bill (not yet in the ledger).
 var accrued_interest_paise: int = 0
 var accrued_instalment_paise: int = 0
@@ -62,6 +64,8 @@ func serialize() -> Dictionary:
 	if kind != &"truck":
 		out["kind"] = String(kind)
 		out["depot"] = String(depot_id)
+	if restructures > 0:
+		out["restructures"] = restructures
 	return out
 
 
@@ -101,4 +105,5 @@ static func deserialize(d: Dictionary) -> TruckLoan:
 	l._instalment_carry = int(d.get("inst_carry", 0))
 	l.kind = StringName(d.get("kind", "truck"))
 	l.depot_id = StringName(d.get("depot", ""))
+	l.restructures = int(d.get("restructures", 0))
 	return l

@@ -31,6 +31,8 @@ const TABS: Array[StringName] = [&"main", &"side", &"people", &"phone", &"news"]
 @export var list: VBoxContainer
 
 var tab: StringName = &"main"
+## Line key last sent to VoiceLines (each node's recording plays once).
+var _voiced: StringName = &""
 
 
 static func create() -> DialogueScreen:
@@ -57,6 +59,8 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	if _voiced != &"":
+		VoiceLines.hush()
 	if SimHost.sim_event.is_connected(_on_sim_event):
 		SimHost.sim_event.disconnect(_on_sim_event)
 	if SimHost.command_failed.is_connected(_on_command_failed):
@@ -112,9 +116,16 @@ func _show_dialogue(w: SimWorld) -> void:
 	idle_label.visible = not open
 	FleetUi.clear(choice_flow)
 	if not open:
+		if _voiced != &"":
+			VoiceLines.hush()
+			_voiced = &""
 		return
 	speaker_label.set_key(d["speaker_key"])
 	line_label.set_key(d["line_key"])
+	# A recorded line plays once per node; the label is its subtitle.
+	if StringName(d["line_key"]) != _voiced:
+		_voiced = StringName(d["line_key"])
+		VoiceLines.say(_voiced, StringName(d.get("speaker", "")))
 	var choices: Array = d["choices"]
 	continue_button.visible = choices.is_empty()
 	continue_button.set_key(&"STY_ACTION_END" if bool(d["ends"]) else &"STY_ACTION_CONTINUE")

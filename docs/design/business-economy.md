@@ -137,4 +137,45 @@ Rule of thumb for an owner-driver truck: fuel ≈ 50–60% of operating cost, dr
 
 - Bankruptcy pressure (negative cash, missed EMIs) triggers warnings, then restructuring options (sell assets, refinance at worse terms, a family loan story event), and only then repossession.
 - **The player can never lose their original truck to repossession without an explicit confirmation**; it is the emotional anchor. Instead, other assets are liquidated first.
-- *Stage 6 status:* missed EMIs show in the garage and on the finance tab, and **Pay overdue EMI** (`FleetCommands.PayArrears`, garage and finance tab) clears the arrears and resets the bank's three-strikes count. A working-capital loan (A4) or selling another truck covers a cash shortfall. The protected-original-truck rule (a confirmation step, with the bank taking other assets first) is **not implemented yet**: three missed instalments still repossess any truck, including the starter (`test_fleet.gd`). It is carried over to the next stage.
+- *Stage 6 status (follow-up, implemented):* the rules above are in the game.
+
+  **Cash never goes negative: the bank's cash-credit (overdraft) line**
+
+  Who has it: every owner (`CreditLine`, `game/Sim/Business/credit_line.gd`). Indian transport operators run a CC/OD account for the same reason.
+
+  - **What draws on it:** costs the owner cannot stop once a truck is on the road. Roadside and accident repairs, fines, tolls, wages and similar bills post to cash as before. After every command and every tick, `settle()` moves any shortfall onto the `overdraft` liability, and positive cash repays the line first (the sweep).
+  - **The limit:** `finance.overdraft` in `business.json`.
+    - Base ₹50,000.
+    - Recomputed daily as 20 % of annualised 30-day turnover.
+    - Capped at ₹50 lakh.
+  - **Interest:** 14 % a year, posted daily on the amount drawn. The part over the limit pays +4 %.
+  - **Over the limit:** the bank warns, and after **7 days in a row** it converts the excess into a working-capital term loan (12 months, +3 %). That is restructuring before any asset is touched.
+  - **What may use it:** essentials may use the unused limit:
+    - roadside and workshop repairs, and servicing;
+    - diesel;
+    - rest stops;
+    - overdue EMIs and EMI auto-debit;
+    - penalties for failed or cancelled deliveries;
+    - selling a truck or depot to get out of debt.
+  - **What needs real cash:** discretionary spending (trucks, upgrades, body changes, customisation, depots, hiring, training, story purchases). Servicing stays on the essential side on purpose: blocking it while in overdraft would cause breakdowns that cost more (a debt spiral).
+  - **Where the owner sees it:**
+    - the header shows "Overdraft: drawn of limit" in place of cash;
+    - the finance tab has an **Overdraft used** card;
+    - the balance sheet counts the overdraft in liabilities;
+    - the bank's notices are dashboard alerts and driving toasts (`FinanceNotices`).
+
+  **The original truck is protected**
+
+  `FleetState.original_truck` is the starter truck; v5 saves migrate it to `veh.000001`. The only truck left is protected too.
+
+  When the bank's three-strikes limit is reached on a loan:
+
+  1. **A truck's own loan** (not protected): the bank repossesses that truck. It is the loan's collateral.
+  2. **The protected truck's loan, or a business loan:** `BankRecovery` first sells other trucks that have equity (most equity first, so fewest trucks go) at 85 % of trade-in, to raise the arrears. It never sells the active, original or protected truck.
+  3. **Still short:** the bank **holds** (`repossession_held`). The owner then chooses:
+     - **Pay overdue EMI**;
+     - **Restructure loan** (`FleetCommands.RestructureLoan`): +6 months, +2 % APR, arrears added back to the balance; the confirm dialog shows the new terms;
+     - **Hand truck to the bank** (`FleetCommands.SurrenderTruck`): a danger confirm dialog; this is the explicit confirmation the rule requires.
+  4. **Depot mortgages:** the depot is seized as before.
+
+  **Tests:** `test_credit_line.gd`, `test_fleet.gd`, `test_fleet_screens.gd`, `test_business_screen.gd`.

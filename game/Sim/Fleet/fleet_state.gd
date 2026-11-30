@@ -23,6 +23,9 @@ var loans: Dictionary = {}           # StringName id -> TruckLoan
 var active_truck: StringName = &""
 var listings: Dictionary = {}        # StringName dealer -> Array[Dictionary]
 var listings_day: Dictionary = {}    # StringName dealer -> int day generated
+## The career's first truck (business-economy §11: the emotional anchor).
+## The bank never repossesses it without the owner's explicit consent.
+var original_truck: StringName = &""
 
 
 func truck(id: StringName) -> FleetTruck:
@@ -38,6 +41,20 @@ func truck_ids() -> Array[StringName]:
 
 func active() -> FleetTruck:
 	return truck(active_truck)
+
+
+## Trucks the bank will not take without the owner's consent: the original
+## truck, and whichever truck is the last one left (losing it would leave
+## the owner-driver with no way to earn).
+func is_protected(truck_id: StringName) -> bool:
+	return truck_id != &"" and trucks.has(truck_id) and (truck_id == original_truck or trucks.size() == 1)
+
+
+## True while a protected truck's loan is past the repossession limit: the
+## bank is waiting for the owner to pay, restructure or hand the truck over.
+func repossession_held(l: TruckLoan) -> bool:
+	return l != null and l.kind == &"truck" and l.missed >= int(TruckCatalog.shared().finance()["repossess_after_missed"]) \
+		and is_protected(l.truck_id)
 
 
 func loan_for(truck_id: StringName) -> TruckLoan:
@@ -227,7 +244,8 @@ func _bill(world: SimWorld, cat: TruckCatalog, l: TruckLoan) -> Array[SimEvent]:
 	l.accrued_instalment_paise = 0
 	if bill <= 0:
 		return events
-	if world.ledger.balance(&"cash") >= bill:
+	# The EMI is auto-debited: cash first, then the cash-credit line's headroom.
+	if world.credit.available(world) >= bill:
 		world.ledger.post(&"loans", &"cash", bill, l.id if l.truck_id == &"" else l.truck_id, world.clock.game_seconds,
 			&"FIN_MEMO_EMI_PAYMENT", l.dims())
 		l.outstanding_paise -= bill
@@ -245,22 +263,59 @@ func _bill(world: SimWorld, cat: TruckCatalog, l: TruckLoan) -> Array[SimEvent]:
 	l.missed += 1
 	l.arrears_paise = bill
 	var penalty: int = int(cat.finance()["missed_emi_penalty_inr"]) * 100
-	post(world, &"fines", &"loans", penalty, l.truck_id, &"FIN_MEMO_EMI_PENALTY", l.truck_id)
+	# Business loans have no truck: the loan itself is the cause.
+	post(world, &"fines", &"loans", penalty, l.id if l.truck_id == &"" else l.truck_id, &"FIN_MEMO_EMI_PENALTY", l.truck_id)
 	l.outstanding_paise += penalty
 	var limit: int = int(cat.finance()["repossess_after_missed"])
 	events.append(SimEvent.new(&"emi_missed", now, {"truck": String(l.truck_id), "count": l.missed, "limit": limit, "amount": bill,
 		"kind": String(l.kind)}))
-	if l.kind != &"truck":
-		# Business loans: the bank seizes a mortgaged depot; a working-capital
-		# loan keeps accruing penalties (no asset is pledged).
-		if l.missed >= limit and l.kind == &"depot":
-			events.append_array(DepotRules.seize(world, l))
+	if l.missed < limit:
 		return events
-	if l.missed >= limit:
-		var t2: FleetTruck = truck(l.truck_id)
-		if t2 != null:
-			dispose(world, t2, 0, true)
-			events.append(SimEvent.new(&"truck_repossessed", now, {"truck": String(t2.id), "plate": t2.plate}))
+	if l.kind == &"depot":
+		# The bank seizes the mortgaged depot.
+		events.append_array(DepotRules.seize(world, l))
+		return events
+	if l.kind != &"truck" or is_protected(l.truck_id):
+		# No pledged asset the bank may take (a working-capital loan) or a
+		# protected truck (business-economy §11): other trucks are sold first
+		# to clear the arrears; a protected truck then waits for the owner's
+		# decision (pay, restructure, or hand it over) instead of being taken.
+		events.append_array(BankRecovery.raise(world, l.arrears_paise, l.truck_id))
+		if world.credit.available(world) >= l.arrears_paise:
+			events.append_array(pay_arrears(world, l))
+		elif l.kind == &"truck":
+			var tp: FleetTruck = truck(l.truck_id)
+			events.append(SimEvent.new(&"repossession_held", now, {"truck": String(l.truck_id), "plate": tp.plate if tp != null else "",
+				"loan": String(l.id), "amount": l.arrears_paise}))
+		return events
+	var t2: FleetTruck = truck(l.truck_id)
+	if t2 != null:
+		dispose(world, t2, 0, true)
+		events.append(SimEvent.new(&"truck_repossessed", now, {"truck": String(t2.id), "plate": t2.plate}))
+	return events
+
+
+## Pays a loan's arrears (cash first, then the credit line's headroom; the
+## caller checks the funds). Clears the missed count, so the bank's
+## three-strikes clock starts again.
+func pay_arrears(world: SimWorld, l: TruckLoan) -> Array[SimEvent]:
+	var events: Array[SimEvent] = []
+	var amount: int = mini(l.arrears_paise, l.outstanding_paise)
+	if amount > 0:
+		world.ledger.post(&"loans", &"cash", amount, l.id if l.truck_id == &"" else l.truck_id, world.clock.game_seconds,
+			&"FIN_MEMO_EMI_PAYMENT", l.dims())
+	l.outstanding_paise -= amount
+	l.paid_paise += amount
+	l.arrears_paise = 0
+	l.missed = 0
+	events.append(SimEvent.new(&"arrears_paid", world.clock.game_seconds,
+		{"truck": String(l.truck_id), "loan": String(l.id), "amount": amount, "kind": String(l.kind)}))
+	if l.outstanding_paise <= 0:
+		var t: FleetTruck = truck(l.truck_id)
+		if t != null:
+			t.loan_id = &""
+		loans.erase(l.id)
+		events.append(SimEvent.new(&"loan_closed", world.clock.game_seconds, {"truck": String(l.truck_id)}))
 	return events
 
 
@@ -354,7 +409,8 @@ func serialize() -> Dictionary:
 	var lday: Dictionary = {}
 	for k: StringName in listings_day.keys():
 		lday[String(k)] = int(listings_day[k])
-	return {"trucks": ts, "loans": ls, "active": String(active_truck), "listings": lst, "listings_day": lday}
+	return {"trucks": ts, "loans": ls, "active": String(active_truck), "listings": lst, "listings_day": lday,
+		"original": String(original_truck)}
 
 
 static func deserialize(d: Dictionary) -> FleetState:
@@ -366,6 +422,7 @@ static func deserialize(d: Dictionary) -> FleetState:
 		var l: TruckLoan = TruckLoan.deserialize(ld as Dictionary)
 		f.loans[l.id] = l
 	f.active_truck = StringName(d.get("active", ""))
+	f.original_truck = StringName(d.get("original", ""))
 	var lst: Dictionary = d.get("listings", {})
 	for k: String in lst:
 		var arr: Array[Dictionary] = []

@@ -242,3 +242,55 @@ func test_workshop_diy_repair_costs_parts_and_time() -> void:
 	assert_lte(t.condition.get_c(&"brakes"), RpgRules.diy_quality(p) + 0.001, "capped by DIY quality")
 	assert_lt(w.ledger.balance(&"cash"), cash0, "parts paid")
 	assert_gt(w.clock.game_seconds, t0, "your own time passed")
+
+
+# --- Stage 6 follow-up: overdraft and the bank holding the original truck -------
+
+## Drains cash, puts an unavoidable cost on the bank's line, then lets three
+## EMIs go unpaid so the bank holds the (protected) starter truck.
+func _bank_holds_the_truck() -> TruckLoan:
+	var w: SimWorld = SimHost.world
+	assert_true(w.execute(LedgerCommands.RecordExpense.new(&"food_rest", w.ledger.balance(&"cash"), &"test_drain")).ok)
+	w.ledger.post(&"maintenance", &"cash", w.credit.limit_paise, &"test_drain", w.clock.game_seconds)
+	w.credit.settle(w)
+	for i: int in SimClock.DAYS_PER_MONTH * 3 + 1:
+		w.tick(SimClock.SECONDS_PER_DAY)
+	var l: TruckLoan = w.fleet.loan_for(w.fleet.original_truck)
+	assert_true(w.fleet.repossession_held(l), "the bank holds the starter truck")
+	return l
+
+
+func test_garage_header_shows_the_overdraft_and_restructure_keeps_the_truck() -> void:
+	var l: TruckLoan = _bank_holds_the_truck()
+	var w: SimWorld = SimHost.world
+	var g: GarageScreen = GarageScreen.create()
+	_host(g)
+	await wait_process_frames(2)
+	assert_eq(g.cash_label.key, &"GAR_CASH_OVERDRAFT", "the header shows the line in use")
+	assert_not_null(g.restructure_button, "restructure offered")
+	assert_not_null(g.surrender_button, "surrender offered while the bank holds the truck")
+	g.restructure_button.pressed.emit()
+	assert_true(g.confirm.visible, "restructure asks first")
+	assert_gt(g.confirm.consequence_box.get_child_count(), 4, "new terms shown before agreeing")
+	g.confirm.confirm_button.pressed.emit()
+	await wait_process_frames(1)
+	assert_eq(l.missed, 0, "restructured")
+	assert_eq(l.restructures, 1)
+	assert_true(w.fleet.trucks.has(w.fleet.original_truck), "truck kept")
+
+
+func test_garage_surrender_needs_confirmation() -> void:
+	_bank_holds_the_truck()
+	var w: SimWorld = SimHost.world
+	var tid: StringName = w.fleet.original_truck
+	var g: GarageScreen = GarageScreen.create()
+	_host(g)
+	await wait_process_frames(2)
+	g.surrender_button.pressed.emit()
+	assert_true(g.confirm.visible)
+	assert_true(g.confirm.danger, "a danger confirm")
+	assert_true(w.fleet.trucks.has(tid), "nothing happens before confirming")
+	g.confirm.confirm_button.pressed.emit()
+	await wait_process_frames(1)
+	assert_false(w.fleet.trucks.has(tid), "handed over with consent")
+	assert_eq(w.ledger.trial_balance_difference(), 0)

@@ -106,6 +106,7 @@ func _ready() -> void:
 ## new message adds the journal key hint (calls are taken when parked).
 func _on_story_event(e: SimEvent) -> void:
 	var list: Array[Array] = StoryViews.toasts(e)
+	list.append_array(FinanceNotices.toasts(SimHost.world, e))
 	for t: Array in list:
 		notify.emit(StringName(t[0]), t[1] as Dictionary)
 	if e.type == &"dialogue_opened" or e.type == &"message_received":

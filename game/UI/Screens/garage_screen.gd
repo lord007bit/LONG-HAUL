@@ -29,6 +29,13 @@ const UPGRADE_COLUMNS: Array[Dictionary] = [
 @export var own_rows: VBoxContainer
 ## "Pay overdue EMI" (runtime, shown only while a missed instalment is unpaid).
 var arrears_button: LocButton = null
+## Loan in arrears: restructure (worse terms, keep the truck) and, while the
+## bank holds a protected truck, hand it over (business-economy §11).
+var restructure_button: LocButton = null
+var surrender_button: LocButton = null
+@export var confirm: ConfirmPanel
+var _pending: StringName = &""
+var _pending_id: StringName = &""
 @export var condition_flow: HFlowContainer
 @export var upgrade_table: DataTable
 @export var upgrade_preview: VBoxContainer
@@ -85,7 +92,7 @@ func truck() -> FleetTruck:
 func refresh() -> void:
 	var w: SimWorld = SimHost.world
 	var cat: TruckCatalog = TruckCatalog.shared()
-	cash_label.set_key(&"GAR_CASH", {"amount": {"money": FleetUi.cash(w)}})
+	FleetUi.set_cash_label(cash_label, w)
 	if w.fleet.truck(selected_truck) == null:
 		selected_truck = w.fleet.active_truck
 	fleet_list.clear_items()
@@ -125,6 +132,21 @@ func refresh() -> void:
 		own_rows.add_child(arrears_button)
 	else:
 		arrears_button = null
+	restructure_button = null
+	surrender_button = null
+	if loan != null and loan.missed > 0:
+		var lid2: StringName = loan.id
+		restructure_button = LocButton.create(&"GAR_RESTRUCTURE_LOAN", &"ButtonSecondary")
+		restructure_button.pressed.connect(func() -> void: ask_restructure(lid2))
+		own_rows.add_child(restructure_button)
+		if w.fleet.repossession_held(loan):
+			var held: LocLabel = LocLabel.create(&"GAR_REPO_HELD", {"plate": t.plate}, &"LabelCaption")
+			held.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			own_rows.add_child(held)
+			var tid: StringName = t.id
+			surrender_button = LocButton.create(&"GAR_SURRENDER_TRUCK", &"ButtonDanger")
+			surrender_button.pressed.connect(func() -> void: ask_surrender(tid))
+			own_rows.add_child(surrender_button)
 	for c: Dictionary in FleetViews.condition_rows(cat, t):
 		var m: ProgressMeter = ProgressMeter.create(StringName(c["key"]), 100.0)
 		m.custom_minimum_size = Vector2(220, 0)
@@ -231,3 +253,46 @@ func _on_sim_event(e: SimEvent) -> void:
 
 func _on_command_failed(key: StringName, args: Dictionary) -> void:
 	notify.emit(key, args, StatusBadge.Status.ERROR)
+
+
+## Restructuring shows the new terms before the owner agrees.
+func ask_restructure(loan_id: StringName) -> void:
+	var w: SimWorld = SimHost.world
+	var l: TruckLoan = w.fleet.loans.get(loan_id)
+	if l == null:
+		return
+	_pending = &"restructure"
+	_pending_id = loan_id
+	confirm.title_key = &"GAR_CONFIRM_RESTRUCTURE_TITLE"
+	confirm.body_key = &"GAR_CONFIRM_RESTRUCTURE_BODY"
+	confirm.danger = false
+	FleetUi.clear(confirm.consequence_box)
+	FleetUi.add_rows(confirm.consequence_box, FleetViews.restructure_rows(w, l))
+	confirm.open()
+
+
+## Handing a truck to the bank is the one explicit consent the bank needs.
+func ask_surrender(truck_id: StringName) -> void:
+	var w: SimWorld = SimHost.world
+	var t: FleetTruck = w.fleet.truck(truck_id)
+	if t == null:
+		return
+	_pending = &"surrender"
+	_pending_id = truck_id
+	confirm.title_key = &"GAR_CONFIRM_SURRENDER_TITLE"
+	confirm.body_key = &"GAR_CONFIRM_SURRENDER_BODY"
+	confirm.danger = true
+	FleetUi.clear(confirm.consequence_box)
+	var l: TruckLoan = w.fleet.loan_for(truck_id)
+	FleetUi.add_rows(confirm.consequence_box, [{"label_key": &"GAR_OWN_LOAN_OUTSTANDING", "money": l.payoff_paise() if l != null else 0},
+		{"label_key": &"GAR_SURRENDER_YOU_RECEIVE", "money": 0}])
+	confirm.open()
+
+
+func _on_confirmed() -> void:
+	match _pending:
+		&"restructure":
+			SimHost.execute(FleetCommands.RestructureLoan.new(_pending_id))
+		&"surrender":
+			SimHost.execute(FleetCommands.SurrenderTruck.new(_pending_id))
+	_pending = &""

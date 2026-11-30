@@ -26,6 +26,8 @@ const GENERAL_BODIES: Array[String] = ["open_highside", "half_body", "container"
 ## Cash on top of overdue instalments the bot wants after a missed EMI
 ## (a fuel float so the next bill is not missed too).
 const RESCUE_BUFFER: int = 3000000
+## Overdraft (paise) worth refinancing with a working-capital loan.
+const OD_REFINANCE_MIN: int = 5_000_000
 
 var policy: Dictionary = {}
 var ending_goal: StringName = &"merge"
@@ -159,8 +161,9 @@ func _active(q: String) -> bool:
 	return world.story.quest_state(StringName(q)) == StoryState.ACTIVE
 
 
+## Cash net of the overdraft: what the bot really has to spend.
 func _cash() -> int:
-	return world.ledger.balance(&"cash")
+	return CreditLine.net_cash(world)
 
 
 ## Cash a growth purchase must leave behind: the CareerBot reserve plus
@@ -213,6 +216,7 @@ func _grow() -> void:
 	if _active("ch5_academy"):
 		for d: Driver in world.business.drivers.values():
 			if d.status == Driver.IDLE and world.business.trip_for_truck(d.truck) == null:
+				_fund(BusinessRules.course_cost(world, COURSE))
 				if world.execute(BusinessCommands.TrainDriver.new(d.id, COURSE)).ok:
 					break
 	_assign_drivers()
@@ -235,13 +239,20 @@ func _rescue() -> void:
 	# bank's three-strikes count).
 	for l: Variant in world.fleet.loans.values():
 		var tl: TruckLoan = l
-		if tl.arrears_paise > 0 and _cash() >= tl.arrears_paise:
+		if tl.arrears_paise > 0 and world.credit.available(world) >= tl.arrears_paise:
 			world.execute(FleetCommands.PayArrears.new(tl.id))
+		elif world.fleet.repossession_held(tl):
+			# The bank is waiting for a decision on the original truck: keep
+			# it on worse terms (business-economy §11).
+			world.execute(FleetCommands.RestructureLoan.new(tl.id))
 	var owed: int = 0
 	for l: Variant in world.fleet.loans.values():
 		if (l as TruckLoan).missed > 0:
 			owed += (l as TruckLoan).arrears_paise + (l as TruckLoan).emi_paise
-	if owed == 0 or _cash() >= owed + RESCUE_BUFFER:
+	if owed == 0:
+		_refinance_overdraft()
+		return
+	if _cash() >= owed + RESCUE_BUFFER:
 		return
 	# First a working-capital loan (cash for the arrears and a fuel float),
 	# then, if the bank says no, a truck sale.
@@ -264,6 +275,33 @@ func _rescue() -> void:
 			return
 
 
+## A company living on the bank's overdraft swaps it for a cheaper-to-plan
+## 12-month working-capital loan (as an owner refinances a CC account that
+## has turned into hard-core borrowing), so growth decisions see real cash.
+func _refinance_overdraft() -> void:
+	var od: int = CreditLine.drawn(world)
+	if od < OD_REFINANCE_MIN or _cash() >= 0 or not world.business.registered:
+		return
+	var step_p: int = 500000
+	var top: int = BusinessLoans.limit(world, &"working_capital") / step_p * step_p
+	var amount: int = mini(int(ceil(float(od + 2 * RESCUE_BUFFER) / float(step_p))) * step_p, top)
+	if amount >= OD_REFINANCE_MIN and world.execute(BusinessCommands.TakeLoan.new(&"working_capital", amount, 12)).ok:
+		loans_taken += 1
+
+
+## Story spending the company cannot put on the overdraft (training, a
+## depot lease): borrow working capital for it when the cash is not there.
+func _fund(amount: int) -> void:
+	if world.ledger.balance(&"cash") >= amount + CASH_RESERVE or not world.business.registered:
+		return
+	var step_p: int = 500000
+	var need: int = amount + CASH_RESERVE + CreditLine.drawn(world) - world.ledger.balance(&"cash")
+	var top: int = BusinessLoans.limit(world, &"working_capital") / step_p * step_p
+	var loan: int = mini(maxi(int(ceil(float(need) / float(step_p))) * step_p, BusinessLoans.min_paise(&"working_capital")), top)
+	if loan > 0 and world.execute(BusinessCommands.TakeLoan.new(&"working_capital", loan, 12)).ok:
+		loans_taken += 1
+
+
 ## Leases the cheapest depot the company may open.
 func _lease_depot() -> void:
 	var best: StringName = &""
@@ -277,7 +315,9 @@ func _lease_depot() -> void:
 	# A lease is a small running cost (no loan): the basic reserve and a
 	# second month in hand are enough.
 	var month: int = DepotRules.lease_day_paise(best) * SimClock.DAYS_PER_MONTH
-	if _cash() - month >= CASH_RESERVE + month:
+	if _cash() - month < CASH_RESERVE + month:
+		_fund(2 * month)
+	if _cash() - month >= CASH_RESERVE + month or world.ledger.balance(&"cash") >= 2 * month + CASH_RESERVE:
 		world.execute(BusinessCommands.AcquireDepot.new(best, false))
 
 

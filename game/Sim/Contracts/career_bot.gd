@@ -247,7 +247,7 @@ func _maintain() -> void:
 		real_s += REAL_S_WORKSHOP
 	if t.condition.overall() < SERVICE_BELOW:
 		var cost: int = FleetCommands.full_service_cost(world, cat, WORKSHOP_TIER)
-		if world.ledger.balance(&"cash") - cost >= CASH_RESERVE:
+		if world.credit.available(world) - cost >= CASH_RESERVE:    # servicing may use the bank's line
 			if world.execute(FleetCommands.FullService.new(t.id, WORKSHOP_TIER)).ok:
 				real_s += REAL_S_WORKSHOP
 

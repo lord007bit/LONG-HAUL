@@ -9,7 +9,7 @@ const DEFAULT_PATH: String = "user://settings.cfg"
 const UI_SCALE_MIN: float = 0.75
 const UI_SCALE_MAX: float = 2.0
 const GRAPHICS_TIERS: PackedStringArray = ["low", "medium", "high", "ultra"]
-const AUDIO_BUSES: PackedStringArray = ["Master", "Music", "SFX"]
+const AUDIO_BUSES: PackedStringArray = ["Master", "Music", "SFX", "Voice"]
 
 var path: String = DEFAULT_PATH
 var _cfg: ConfigFile = ConfigFile.new()
@@ -26,7 +26,7 @@ func defaults() -> Dictionary:
 		"general": {"language": "en", "ui_scale": 1.0},
 		"graphics": {"tier": "medium"},
 		# radio_station: the in-cab radio's tuned station or "off" (MusicDirector).
-		"audio": {"Master": 0.8, "Music": 0.6, "SFX": 0.8, "radio_station": "sur_sangam"},
+		"audio": {"Master": 0.8, "Music": 0.6, "SFX": 0.8, "Voice": 0.9, "radio_station": "sur_sangam"},
 	}
 
 

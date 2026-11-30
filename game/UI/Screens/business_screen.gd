@@ -169,6 +169,14 @@ const INSURANCE_COLUMNS: Array[Dictionary] = [
 @export var repay_info_label: LocLabel
 @export var insurance_table: DataTable
 @export var insurance_button: LocButton
+## Stage 6 follow-up: the bank's cash-credit line and the way out of arrears
+## (business-economy §11).
+@export var stat_overdraft: StatCard
+@export var restructure_button: LocButton
+@export var surrender_button: LocButton
+@export var confirm: ConfirmPanel
+var _pending: StringName = &""
+var _pending_id: StringName = &""
 
 var tab: StringName = &"dashboard"
 ## Row lists of the tables whose rows carry actions (also read by tests).
@@ -392,6 +400,8 @@ func _refresh_finance(w: SimWorld) -> void:
 	var bs: Dictionary = BusinessViews.balance_sheet(w)
 	stat_assets.set_stat(&"FMT_MONEY_VALUE", {"amount": {"money_compact": int(bs["assets"])}}, 0, true, false)
 	stat_loans.set_stat(&"FMT_MONEY_VALUE", {"amount": {"money_compact": int(bs["loans"])}}, 0, false, false)
+	stat_overdraft.set_stat(&"BIZ_OVERDRAFT_OF_LIMIT", {"drawn": {"money_compact": int(bs["overdraft"])},
+		"limit": {"money_compact": w.credit.limit_paise}}, 0, false, false)
 	stat_equity.set_stat(&"FMT_MONEY_VALUE", {"amount": {"money_compact": int(bs["equity"])}}, 0, true, false)
 	stat_tax.set_stat(&"FMT_MONEY_VALUE", {"amount": {"money_compact": int(BusinessViews.tax_view(w)["estimate"])}}, 0, false, false)
 	pl_table.set_rows((BusinessViews.pl_rows(w, 30)["rows"] as Array[Dictionary]))
@@ -523,6 +533,8 @@ func _on_close_depot_pressed() -> void:
 func _show_payoff(w: SimWorld) -> void:
 	var l: TruckLoan = w.fleet.loans.get(_sel.get(&"loan", &""))
 	arrears_button.visible = l != null and l.arrears_paise > 0
+	restructure_button.visible = l != null and l.missed > 0
+	surrender_button.visible = l != null and l.truck_id != &"" and w.fleet.repossession_held(l)
 	if l != null and l.arrears_paise > 0:
 		arrears_button.set_key(&"GAR_PAY_ARREARS", {"amount": {"money": l.arrears_paise}})
 	if l == null:
@@ -557,6 +569,46 @@ func _on_arrears_pressed() -> void:
 	var id: StringName = _picked(&"loan")
 	if id != &"":
 		SimHost.execute(FleetCommands.PayArrears.new(id))
+
+
+func _on_restructure_pressed() -> void:
+	var w: SimWorld = SimHost.world
+	var l: TruckLoan = w.fleet.loans.get(_picked(&"loan"))
+	if l == null:
+		return
+	_pending = &"restructure"
+	_pending_id = l.id
+	confirm.title_key = &"GAR_CONFIRM_RESTRUCTURE_TITLE"
+	confirm.body_key = &"GAR_CONFIRM_RESTRUCTURE_BODY"
+	confirm.danger = false
+	FleetUi.clear(confirm.consequence_box)
+	FleetUi.add_rows(confirm.consequence_box, FleetViews.restructure_rows(w, l))
+	confirm.open()
+
+
+func _on_surrender_pressed() -> void:
+	var w: SimWorld = SimHost.world
+	var l: TruckLoan = w.fleet.loans.get(_picked(&"loan"))
+	if l == null or l.truck_id == &"":
+		return
+	_pending = &"surrender"
+	_pending_id = l.truck_id
+	confirm.title_key = &"GAR_CONFIRM_SURRENDER_TITLE"
+	confirm.body_key = &"GAR_CONFIRM_SURRENDER_BODY"
+	confirm.danger = true
+	FleetUi.clear(confirm.consequence_box)
+	FleetUi.add_rows(confirm.consequence_box, [{"label_key": &"GAR_OWN_LOAN_OUTSTANDING", "money": l.payoff_paise()},
+		{"label_key": &"GAR_SURRENDER_YOU_RECEIVE", "money": 0}])
+	confirm.open()
+
+
+func _on_confirmed() -> void:
+	match _pending:
+		&"restructure":
+			SimHost.execute(FleetCommands.RestructureLoan.new(_pending_id))
+		&"surrender":
+			SimHost.execute(FleetCommands.SurrenderTruck.new(_pending_id))
+	_pending = &""
 
 
 func _on_insurance_pressed() -> void:

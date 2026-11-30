@@ -31,7 +31,9 @@ static func fail(world: SimWorld, c: Contract, reason: StringName) -> Array[SimE
 	var p: RpgProfile = world.profile
 	var rep: Dictionary = cd().progression["reputation"]["deltas"]
 	var fee: int = ContractPricing.round_paise(int(float(c.reward) * float(cd().contracts["cancel_fee"])))
-	fee = mini(fee, maxi(world.ledger.balance(&"cash"), 0))
+	# A failed delivery's penalty is owed: the bank's line may pay it (up to
+	# its headroom), so a broke owner is not simply let off.
+	fee = mini(fee, maxi(world.credit.available(world), 0))
 	if fee > 0:
 		world.ledger.post(&"fines", &"cash", fee, c.id, world.clock.game_seconds, &"FIN_MEMO_CONTRACT_PENALTY",
 			{"customer": c.customer(), "truck": c.truck} if c.truck != &"" else {"customer": c.customer()})
@@ -192,7 +194,7 @@ class CancelContract extends SimCommand:
 		if c.state != Contract.ACCEPTED:
 			return SimResult.failure(&"ERR_CON_CANNOT_CANCEL")
 		var fee: int = ContractPricing.round_paise(int(float(c.reward) * float(ContractCommands.cd().contracts["cancel_fee"])))
-		if world.ledger.balance(&"cash") < fee:
+		if world.credit.available(world) < fee:    # the cancellation fee is owed either way
 			return SimResult.failure(&"ERR_LEDGER_INSUFFICIENT_FUNDS", {"amount": {"money": fee}})
 		world.ledger.post(&"fines", &"cash", fee, c.id, world.clock.game_seconds, &"FIN_MEMO_CONTRACT_PENALTY", {"customer": c.customer(), "truck": c.truck})
 		var rep: Dictionary = ContractCommands.cd().progression["reputation"]["deltas"]

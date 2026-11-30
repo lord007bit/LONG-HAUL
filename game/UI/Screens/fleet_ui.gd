@@ -67,3 +67,13 @@ static func add_rows(box: Node, rows: Array[Dictionary]) -> void:
 
 static func cash(world: SimWorld) -> int:
 	return world.ledger.balance(&"cash")
+
+
+## Header cash label: cash in hand, or the drawn overdraft against its limit
+## while the bank's line is in use (business-economy §11).
+static func set_cash_label(label: LocLabel, world: SimWorld) -> void:
+	var drawn: int = CreditLine.drawn(world)
+	if drawn > 0:
+		label.set_key(&"GAR_CASH_OVERDRAFT", {"drawn": {"money": drawn}, "limit": {"money": world.credit.limit_paise}})
+	else:
+		label.set_key(&"GAR_CASH", {"amount": {"money": cash(world)}})

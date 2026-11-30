@@ -106,3 +106,9 @@ This file tracks the work packages; the final account is `stage-6-report.md`.
 ## I. Gate, report, PR
 
 - **I done.** Full gate on the final code: exit 0, ALL CHECKS PASSED. GUT 514/514 (54,140 asserts), 253 scripts, 66 UI scenes, 34 assets, 2396 keys, all lints 0, envelope bench 23/23, smoke clean. The 500-truck views all read under 10 ms (fleet 9.80, trips 9.38, drivers 8.26, depots 1.38 ms). Report: `docs/stage-6/stage-6-report.md`. The PR to `main` is open.
+
+## Follow-up (after the first report)
+
+- **Bank credit done (Impl + Test).** Overdraft line, essentials vs discretionary spending, the protected original/last truck with pay, restructure or surrender, bank sales of equity trucks, finance notices, save v6. A campaign regression (autopilot stuck in chapter 5) was fixed: servicing is essential, a term loan can always refinance the overdraft, and the bot borrows for story spending.
+- **Voice slot done (Impl + Test).** `VoiceLines` playback with subtitles and music ducking, a Voice slider, the `voice_lines.py` check/coverage/script tool in the gate, and the recording guide. 0/254 lines recorded.
+- Report: `stage-6-report.md` §13.

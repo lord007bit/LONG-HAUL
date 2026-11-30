@@ -12,7 +12,10 @@ extends RefCounted
 ## half-full stockpiles, the story started and every tank full.
 ## v5 (Stage 5): the company (drivers, fleet trips, depots, tax periods) and
 ## the business accounts. v4 saves load as an unregistered stage-1 company.
-const SAVE_VERSION: int = 5
+## v6 (Stage 6 follow-up): the bank's cash-credit line and the protected
+## original truck. v5 saves get a fresh line (limit from their ledger) and
+## their first truck, if still owned, as the original.
+const SAVE_VERSION: int = 6
 ## Guard against runaway event cascades in post-processing.
 const MAX_FOLLOW_UPS: int = 200
 ## Upper bound of game days processed by one tick() call (long sleeps).
@@ -36,6 +39,8 @@ var story: StoryState = StoryState.new()
 var business: BusinessState = BusinessState.new()
 ## Stage 6: world events (festivals, floods, fuel shocks, strikes).
 var events: WorldEventState = WorldEventState.new()
+## Stage 6 follow-up: the cash-credit (overdraft) line.
+var credit: CreditLine = CreditLine.new()
 var ids: Ids = Ids.new()
 var career_name_key: StringName = &""
 var event_log: Array[SimEvent] = []
@@ -55,6 +60,7 @@ func _init(seed_value: int = 0, start_seconds: int = 0) -> void:
 	economy.init_stock()
 	economy.last_day = clock.day()
 	RpgRules.seed_home(profile, &"dharashiv")
+	credit.recompute_limit(self)
 
 
 ## The single entry point for state changes.
@@ -62,6 +68,7 @@ func execute(cmd: SimCommand) -> SimResult:
 	var result: SimResult = cmd.apply(self)
 	if result.ok:
 		business.quantize()
+		result.events.append_array(credit.settle(self))
 		result.events.append_array(_follow_ups(result.events))
 		for e: SimEvent in result.events:
 			_log(e)
@@ -92,7 +99,10 @@ func tick(seconds: int) -> Array[SimEvent]:
 			produced.append_array(BusinessRules.daily(self, d))
 			if story.started:
 				produced.append_array(events.daily(self, d))
+			produced.append_array(credit.settle(self))
+			produced.append_array(credit.daily(self, d))
 		produced.append(SimEvent.new(&"day_changed", clock.game_seconds, {"day": clock.day()}))
+	produced.append_array(credit.settle(self))
 	produced.append_array(_follow_ups(produced))
 	for e: SimEvent in produced:
 		_log(e)
@@ -111,6 +121,7 @@ func _follow_ups(events: Array[SimEvent]) -> Array[SimEvent]:
 		var e: SimEvent = pending.pop_front()
 		if e.type == &"loan_closed":
 			profile.add_stat("loans_closed", 1.0)
+		FinanceNotices.observe(self, e)
 		var more: Array[SimEvent] = story.observe(self, e)
 		out.append_array(more)
 		pending.append_array(more)
@@ -143,6 +154,7 @@ func serialize() -> Dictionary:
 		"story": story.serialize(),
 		"business": business.serialize(),
 		"events": events.serialize(),
+		"credit": credit.serialize(),
 	})
 
 
@@ -165,11 +177,14 @@ static func deserialize(data: Dictionary) -> SimWorld:
 	w.business = BusinessState.deserialize(data.get("business", {}))
 	w.events = WorldEventState.deserialize(data.get("events", {}))
 	w.events.sync(w)
+	w.credit = CreditLine.deserialize(data.get("credit", {}))
 	var from_version: int = int(data.get("version", 1))
 	if not data.has("economy"):
 		from_version = mini(from_version, int(data.get("migrated_from", 3)))
 	if not data.has("business"):
 		from_version = mini(from_version, 4)
+	if not data.has("credit"):
+		from_version = mini(from_version, 5)
 	migrate(w, from_version)
 	return w
 
@@ -195,6 +210,16 @@ static func migrate(w: SimWorld, from_version: int) -> void:
 	if from_version < 5:
 		w.business = BusinessState.new()
 		w.business.tax_period_start = w.clock.day() * SimClock.SECONDS_PER_DAY
+	# v5 -> v6: the cash-credit line (limit from the ledger; any negative
+	# cash a v5 save carries is drawn on it) and the original truck (the
+	# first vehicle id, if still owned).
+	if from_version < 6:
+		w.credit = CreditLine.new()
+		w.credit.recompute_limit(w)
+		w.credit.settle(w)
+		var first: StringName = StringName("veh." + "1".pad_zeros(Ids.DIGITS))
+		if w.fleet.original_truck == &"" and w.fleet.trucks.has(first):
+			w.fleet.original_truck = first
 
 
 ## Canonical hash of all authoritative state (sorted keys, so dictionary

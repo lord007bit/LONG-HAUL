@@ -80,7 +80,7 @@ func rows() -> Array[Dictionary]:
 func refresh() -> void:
 	var w: SimWorld = SimHost.world
 	var cat: TruckCatalog = TruckCatalog.shared()
-	cash_label.set_key(&"GAR_CASH", {"amount": {"money": FleetUi.cash(w)}})
+	FleetUi.set_cash_label(cash_label, w)
 	var r: Array[Dictionary] = rows()
 	table.set_rows(r)
 	if selected.is_empty() or not _still_listed(r):

@@ -7,8 +7,9 @@
 [ext_resource type="PackedScene" path="res://UI/Components/Business/truck_preview.tscn" id="5"]
 [ext_resource type="PackedScene" path="res://UI/Components/Data/data_table.tscn" id="6"]
 [ext_resource type="PackedScene" path="res://UI/Components/General/dropdown.tscn" id="7"]
+[ext_resource type="PackedScene" path="res://UI/Components/General/confirm_panel.tscn" id="8"]
 
-[node name="GarageScreen" type="MarginContainer" node_paths=PackedStringArray("cash_label", "dealer_button", "workshop_button", "drive_button", "back_button", "fleet_list", "name_label", "plate_label", "preview", "spec_rows", "own_rows", "condition_flow", "upgrade_table", "upgrade_preview", "fit_button", "paint_drop", "paint_button", "decal_drop", "decal_button", "accessory_drop", "accessory_button", "customise_cost")]
+[node name="GarageScreen" type="MarginContainer" node_paths=PackedStringArray("cash_label", "dealer_button", "workshop_button", "drive_button", "back_button", "fleet_list", "name_label", "plate_label", "preview", "spec_rows", "own_rows", "condition_flow", "upgrade_table", "upgrade_preview", "fit_button", "paint_drop", "paint_button", "decal_drop", "decal_button", "accessory_drop", "accessory_button", "customise_cost", "confirm")]
 script = ExtResource("1")
 layout_mode = 3
 anchors_preset = 15
@@ -28,6 +29,7 @@ plate_label = NodePath("BodyScroll/Root/Top/PreviewCard/VBox/Plate")
 preview = NodePath("BodyScroll/Root/Top/PreviewCard/VBox/Preview")
 spec_rows = NodePath("BodyScroll/Root/Top/SpecCard/VBox/SpecRows")
 own_rows = NodePath("BodyScroll/Root/Top/SpecCard/VBox/OwnRows")
+confirm = NodePath("Confirm")
 condition_flow = NodePath("BodyScroll/Root/ConditionCard/VBox/ConditionFlow")
 upgrade_table = NodePath("BodyScroll/Root/UpgradeCard/VBox/UpgradeBody/UpgradeTable")
 upgrade_preview = NodePath("BodyScroll/Root/UpgradeCard/VBox/UpgradeBody/UpgradeSide/UpgradePreview")
@@ -286,6 +288,13 @@ key = &"GAR_ACTION_ACCESSORY"
 layout_mode = 2
 theme_type_variation = &"LabelCaption"
 
+[node name="Confirm" parent="." instance=ExtResource("8")]
+layout_mode = 2
+visible = false
+size_flags_horizontal = 4
+size_flags_vertical = 4
+custom_minimum_size = Vector2(460, 0)
+
 [connection signal="pressed" from="BodyScroll/Root/Head/Dealer" to="." method="_on_dealer_pressed"]
 [connection signal="pressed" from="BodyScroll/Root/Head/Workshop" to="." method="_on_workshop_pressed"]
 [connection signal="pressed" from="BodyScroll/Root/Head/Company" to="." method="_on_company_pressed"]
@@ -299,3 +308,4 @@ theme_type_variation = &"LabelCaption"
 [connection signal="pressed" from="BodyScroll/Root/CustomiseCard/VBox/Row/DecalApply" to="." method="_on_decal_pressed"]
 [connection signal="value_changed" from="BodyScroll/Root/CustomiseCard/VBox/Row/AccessoryDrop" to="." method="_on_accessory_changed"]
 [connection signal="pressed" from="BodyScroll/Root/CustomiseCard/VBox/Row/AccessoryApply" to="." method="_on_accessory_pressed"]
+[connection signal="confirmed" from="Confirm" to="." method="_on_confirmed"]

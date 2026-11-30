@@ -65,14 +65,17 @@ static func kind_limit(world: SimWorld, kind: StringName, depot_id: StringName =
 static func debt_room(world: SimWorld) -> int:
 	var bs: Dictionary = BusinessViews.balance_sheet(world)
 	var cap: float = float(bd().finance().get("max_debt_to_assets", 0.7))
-	var room: float = (cap * float(bs["assets"]) - float(bs["loans"])) / maxf(1.0 - cap, 0.01)
+	var room: float = (cap * float(bs["assets"]) - float(bs["liabilities"])) / maxf(1.0 - cap, 0.01)
 	return maxi(int(room), 0)
 
 
 ## The bank's offer now: the lower of the kind limit and the debt-cap room,
-## rounded down to the step. 0 when that is below the minimum.
+## rounded down to the step. 0 when that is below the minimum. A new loan
+## first repays the overdraft (CreditLine sweep), and that part adds no
+## debt, so it does not use debt-cap room: refinancing the line into a term
+## loan is always possible up to the kind limit.
 static func limit(world: SimWorld, kind: StringName, depot_id: StringName = &"") -> int:
-	var raw: int = mini(kind_limit(world, kind, depot_id), debt_room(world))
+	var raw: int = mini(kind_limit(world, kind, depot_id), debt_room(world) + CreditLine.drawn(world))
 	var stepped: int = raw / step_paise(kind) * step_paise(kind)
 	return stepped if stepped >= min_paise(kind) else 0
 
