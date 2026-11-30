@@ -1363,7 +1363,7 @@ PRF_REST_HINT,"Resting passes time. On the road, stop and press Z: a meal at a d
 PRF_REST_OPTION,"{rest}: {minutes} min, {amount}","{rest}: {minutes} मि, {amount}",Rest button; rest = translated rest name,,neutral,40,,6761e98b
 PRF_TOAST_RESTED,Rested. Fatigue now {value}.,आराम हो गया। थकान अब {value}।,Toast,,neutral,40,,7719fbcd
 PRF_BACKGROUND_HEADING,Choose your background,अपनी पृष्ठभूमि चुनें,Section heading,,neutral,30,,2f9aa3a0
-PRF_BACKGROUND_HINT,You can change it until your first contract. Hover for the perk.,पहले कॉन्ट्रैक्ट तक इसे बदल सकते हैं। फ़ायदा देखने के लिए माउस ऊपर रखें।,Background card hint,,neutral,90,,6601f255
+PRF_BACKGROUND_HINT,You can change it until your first contract. Hover for the perk.,पहले कॉन्ट्रैक्ट तक इसे बदला जा सकता है। फ़ायदा देखने के लिए माउस ऊपर रखें।,Background card hint,,neutral,90,,6601f255
 PRF_ATTRIBUTES_HEADING,Attributes,ख़ूबियाँ,Section heading,,neutral,20,,a6652617
 PRF_ACTION_COMMIT,Confirm {count} points,{count} पॉइंट पक्के करें,Button,,neutral,22,,6868b871
 PRF_STATS_HEADING,Career,करियर,Section heading,,neutral,20,,348f0bfe
@@ -1455,7 +1455,7 @@ BIZ_COURSE_GHAT_DESC,Safer and quicker on ghats.,घाट पर ज़्य�
 BIZ_COURSE_REEFER,Reefer certificate,रीफ़र सर्टिफ़िकेट,Driver training course,,neutral,32,,8efce715
 BIZ_COURSE_REEFER_DESC,Allows cold-chain and pharma jobs.,कोल्ड-चेन और दवाओं के काम मिलते हैं।,Training course effect,,neutral,80,,ec0397b6
 BIZ_COURSE_ODC,ODC certificate,ओडीसी सर्टिफ़िकेट,Driver training course,,neutral,32,,8b6eb3dd
-BIZ_COURSE_ODC_DESC,Allows over-dimensional cargo.,बड़े आकार का माल ढो सकते हैं।,Training course effect,,neutral,80,,e9fbf51d
+BIZ_COURSE_ODC_DESC,Allows over-dimensional cargo.,बड़े आकार का माल ढोने की इजाज़त।,Training course effect,,neutral,80,,e9fbf51d
 BIZ_COURSE_TANKER,Hazmat tanker certificate,ख़तरनाक माल टैंकर सर्टिफ़िकेट,Driver training course,,neutral,32,,4f7e2373
 BIZ_COURSE_TANKER_DESC,Allows tanker jobs.,टैंकर के काम मिलते हैं।,Training course effect,,neutral,80,,09553a6e
 BIZ_INSURANCE_COMPREHENSIVE,Comprehensive,कॉम्प्रिहेंसिव,Vehicle insurance policy type,,neutral,24,,0ba756de
@@ -1826,7 +1826,7 @@ QST_CH1_PATIL_OFFER_DESC,Bhaskar Patil of Patil Roadlines wants you for a regula
 QST_CH1_TULJAPUR_YATRA_OBJ,Deliver the festival supplies to Tuljapur,त्योहार का सामान तुलजापुर पहुँचाएँ,Quest objective (journal),,neutral,70,,4222198e
 QST_CH1_TULJAPUR_YATRA_TITLE,Tuljapur Yatra,तुलजापुर यात्रा,Quest title,,neutral,40,,330fca88
 QST_CH1_TULJAPUR_YATRA_DESC,The temple kitchen at Tuljapur needs supplies before the Navratri road closures. Deliver early and with care.,नवरात्रि में सड़कें बंद होने से पहले तुलजापुर के मंदिर की रसोई को सामान चाहिए। जल्दी और सँभालकर पहुँचाएँ।,Quest summary (journal),,neutral,240,"Original fiction; real places as settings, fictional companies. Keep the register plain and warm (story-characters section 6).",6bb0ea2f
-QST_CH1_THE_EMI_DESC,The lender wants the month's EMI. Pay it and you can register as an owner-operator.,"बैंक को इस महीने की ईएमआई चाहिए। भर दें, तो आप मालिक-ड्राइवर के रूप में रजिस्टर कर सकते हैं।",Quest summary (journal),,neutral,240,"Original fiction; real places as settings, fictional companies. Keep the register plain and warm (story-characters section 6).",8ce5d07d
+QST_CH1_THE_EMI_DESC,The lender wants the month's EMI. Pay it and you can register as an owner-operator.,"बैंक को इस महीने की ईएमआई चाहिए। भर दें, तो मालिक-ड्राइवर के रूप में रजिस्ट्रेशन हो सकता है।",Quest summary (journal),,neutral,240,"Original fiction; real places as settings, fictional companies. Keep the register plain and warm (story-characters section 6).",8ce5d07d
 DLG_CH02_USTAD_001,"Sit, sit. Chai is coming. That Sardarji in the corner has been asking about you all morning.","बैठो, बैठो। चाय आ रही है। कोने वाले सरदारजी सुबह से तुम्हारे बारे में पूछ रहे हैं।",Chapter 2 dialogue; speaker Sunanda-tai,char.sunanda,warm,200,"Owner of Sahyadri Dhaba on NH65. Motherly and sharp. 'Tai' = elder sister (respectful). Original fiction; real places as settings, fictional companies. Keep the register plain and warm (story-characters section 6).",6ce68eed
 DLG_CH02_USTAD_002,"So this is Datta's puttar. You have his eyes and, I hope, not his habit of driving without sleep.","तो ये है दत्ता का पुत्तर। आँखें तो उसी की हैं, और उम्मीद है, बिना सोए गाड़ी चलाने की उसकी आदत नहीं।",Chapter 2 dialogue; speaker Ustad-ji,char.kulwant,warm,200,"Sardar Kulwant Singh Gill, 30-year veteran, Punjabi roots, raised in Nagpur. Warm, blunt, teacherly. 'Puttar' = child (affectionate). 'Ustad-ji' is an honorific; keep it. Original fiction; real places as settings, fictional companies. Keep the register plain and warm (story-characters section 6).",df7f1361
 DLG_CH02_USTAD_003,Kulwant Singh Gill. Your father and I shared a cab for eleven years. He taught me the Kasara ghat. Now I teach you.,कुलवंत सिंह गिल। तुम्हारे बाबा और मैंने ग्यारह साल एक केबिन बाँटा। उसने मुझे कसारा घाट सिखाया था। अब मैं तुम्हें सिखाता हूँ।,Chapter 2 dialogue; speaker Ustad-ji,char.kulwant,warm,200,"Sardar Kulwant Singh Gill, 30-year veteran, Punjabi roots, raised in Nagpur. Warm, blunt, teacherly. 'Puttar' = child (affectionate). 'Ustad-ji' is an honorific; keep it. Original fiction; real places as settings, fictional companies. Keep the register plain and warm (story-characters section 6).",1839ab6f
@@ -2383,7 +2383,7 @@ GAR_REPO_HELD,"The bank wants {plate} for unpaid EMIs. It will not take your tru
 GAR_CONFIRM_RESTRUCTURE_TITLE,Restructure this loan?,यह लोन रीस्ट्रक्चर करें?,Confirm dialog title,,neutral,40,,ae3f096d
 GAR_CONFIRM_RESTRUCTURE_BODY,"The overdue instalments are added back to the loan. You keep the truck, but you pay for longer at a higher rate.","बकाया किस्तें लोन में वापस जुड़ जाएँगी। ट्रक आपके पास रहेगा, पर ज़्यादा ब्याज पर लंबे समय तक भरना होगा।",Confirm dialog body for restructuring,,neutral,150,,53c040db
 GAR_CONFIRM_SURRENDER_TITLE,Hand this truck to the bank?,यह ट्रक बैंक को सौंपें?,Confirm dialog title (danger),,warning,40,,48833ebd
-GAR_CONFIRM_SURRENDER_BODY,The bank takes the truck and the loan is closed. You get nothing back for what you already paid. This cannot be undone.,"बैंक ट्रक ले लेगा और लोन बंद हो जाएगा। जो आप भर चुके हैं, उसका कुछ वापस नहीं मिलेगा। यह वापस नहीं होगा।",Confirm dialog body for surrendering a truck,,warning,150,,0154a559
+GAR_CONFIRM_SURRENDER_BODY,The bank takes the truck and the loan is closed. You get nothing back for what you already paid. This cannot be undone.,बैंक ट्रक ले लेगा और लोन बंद हो जाएगा। अब तक भरी गई रक़म का कुछ वापस नहीं मिलेगा। यह वापस नहीं होगा।,Confirm dialog body for surrendering a truck,,warning,150,,0154a559
 GAR_SURRENDER_YOU_RECEIVE,You receive,आपको मिलेगा,Confirm dialog row: money paid to the owner on surrender (always nothing),,neutral,24,,29cc70a6
 GAR_RESTRUCTURE_ARREARS,"Overdue, added to loan","बकाया, लोन में जुड़ेगा",Restructure dialog row: arrears that go back into the balance,,neutral,28,,3d7b703b
 GAR_RESTRUCTURE_EMI_NOW,EMI now,अभी की ईएमआई,Restructure dialog row,,neutral,20,,82f0afe1
