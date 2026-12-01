@@ -47,3 +47,14 @@
   - **Tests:** `test_accessibility.gd`, plus every Settings tab in the crawler and overflow tests.
 - **S7-F (performance):** `BenchRoute` (`-- --bench-route --bench-tier=…`, wrapped by `tools/bench_route.sh`) drives a throwaway career from Pune to Solapur at 90 km/h, along the lane, through the real streamer and traffic. It reports average fps, 1 % and 0.1 % lows, the worst frame, hitches over 50 ms, streaming and traffic time and memory, and whether the tier target was met. Real numbers need the user's Minimum and Recommended machines (decision D-4). The sandbox can only run a headless smoke of it.
 - **S7-G (carried issues):** the `emi_missed` notice now passes `limit` as a count of missed EMIs, not as money (`test_finance_notice_args.gd`). Closing the window now goes through the game's own quit path: save, stop the music, then quit (`auto_accept_quit = false`). This removes the source of the Ogg playback leak at window close.
+- **UI overflow and narration:** the pause menu now scrolls, `toggle_row` wraps, and the Access preset sits in a VBox (`test_layout_overflow`). Menu narration reads each row's caption with its value or On/Off state.
+- **Quit audio:** quitting leaves the world first, stops all audio, waits 0.2 s (`QUIT_AUDIO_DRAIN_S`), then quits. Window close takes the same route.
+- **ObjectDB leak at exit (S7-G2):** traced with an instrumented engine build to `ResourceLoader::LoadToken`s from sub-thread loads. `WorldKit.request()` now loads without sub-threads, and `WorldKit.finish_pending()` is called on quit and in `test_app_root_saves`. The engine binary was restored to the pristine build afterwards.
+- **Gate:** `tools/test.sh` fails on "ObjectDB instances were leaked" or "resources still in use at exit" in the GUT, smoke and release-smoke logs.
+- **Bench wrapper:** report path parsed with `sed` (the user-data folder name contains spaces).
+- **Bench conditions:** the route now runs 18:30 → 20:30 game time, in `rain` in every region, with every corridor's congestion at `CONGESTION_MAX`. The JSON report has a `conditions` block. This matches performance-strategy §5: dusk into night, rain, dense traffic.
+- **Windows export:** `debug/export_console_wrapper=2`, so the release package has `LongHaul.console.exe` for the CI smoke's stdout.
+- **CI:** one transient download failure (curl 22) in the exports run; downloads now use `--retry 5 --retry-all-errors`.
+- **Hindi drafts:** `SET_ACCESS_TOGGLE_HANDBRAKE`/`_CLUTCH` redrafted to say tap-to-latch ("एक टैप से लगाएँ, अगले से हटाएँ"). These were my drafts, still awaiting your review.
+- **S7-W1:** the Windows export crashed once (`0xC0000005`, between open-world playing and the Continue reload) in 24 CI runs. The release smoke now prints step markers, and the Windows job runs it 5×; it has not reproduced since. Recorded as an open S1 in the report §7.
+- **S7-H:** report written (`stage-7-report.md`); PR #12.

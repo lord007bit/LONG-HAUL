@@ -1,7 +1,7 @@
 # Stage 7 Report: Integration & Validation (final QA)
 
 **Date:** 2026-12-01. **Engine:** Godot 4.7.2-stable (built from the pinned source in the sandbox; CI uses the official binaries). **Branch:** `arena/930926a0-long-haul`. **Version:** `0.7.0-rc1`.
-**Status:** release-candidate code is complete, the gate is green, and the exported builds pass the release flow on Linux and Windows. Stage 7 acceptance still needs **two things only you can give** (§6): numbers from the benchmark route on your Minimum and Recommended machines (D-4), and a decision on the synthesised engine sounds (S2 waiver or recordings).
+**Status:** release-candidate code is complete, the gate is green, and the exported builds pass the release flow on Linux and Windows. One open item is mine to report: **the Windows export crashed once in 24 headless CI runs** and has not reproduced since (§7, S7-W1). Stage 7 acceptance also needs **two things only you can give** (§6): numbers from the benchmark route on your Minimum and Recommended machines (D-4), and a decision on the synthesised engine sounds (S2 waiver or recordings).
 
 Labels follow `docs/qa/testing-strategy.md` §1:
 - **Implementation:** Fully implemented / Partially implemented / Prototype / Placeholder / Not implemented.
@@ -29,7 +29,7 @@ Plan and per-package log: `docs/stage-7/stage-7-plan.md`.
 | Smoke (main scene, 300 frames) | clean, **no leaks** |
 | Release flow (new) | `RELEASE_SMOKE OK`: new career → open world → pause → save → exit → Continue (same state hash) → Credits → quit; **no leaks** |
 | Leak check (new) | The gate now fails on any "ObjectDB instances leaked" or "resources still in use" in the GUT, smoke and release logs. All three are clean |
-| Exports (CI, new) | Linux and Windows release exports built with the official 4.7.2 templates. **Each export runs the release smoke on its own OS: Linux passed, Windows passed** (run `46579885449`) |
+| Exports (CI, new) | Linux and Windows release exports built with the official 4.7.2 templates. **Each export runs the release smoke on its own OS.** Linux passed 4 of 4 runs in CI and 10 of 10 locally. Windows passed 23 of 24 runs; 1 crash, see §7 |
 
 ## 2. Defects found and fixed in Stage 7
 
@@ -51,7 +51,7 @@ Plan and per-package log: `docs/stage-7/stage-7-plan.md`.
 | **S7-A Baseline**: engine rebuilt from the pinned 4.7.2 source; full gate | Fully implemented | Tested–passed (§1) |
 | **S7-B Audits**: `tools/audit/release_audit.py` (licences, provenance, placeholders) in the gate; `THIRD_PARTY.md` rewritten for the project's own assets; **Credits screen** (main menu → Credits) with the Godot MIT licence, the engine component licences and the Noto OFL texts; "no dead controls" crawler now covers Credits, Pause menu and every Settings tab | Fully implemented | Tested–passed: gate step, `test_screens_crawler.gd::test_credits`, `test_pause_menu`, `test_settings_tabs`; overflow tests for both screens |
 | **S7-C Save migration**: `tools/save/make_golden_saves.sh` checks out the commit of each save version and writes a genuine v1–v5 save with that version's own code (72 game hours in, richest world each version supports), plus expected values | Fully implemented | Tested–passed: `test_golden_saves.gd` (3 tests, 145 asserts). All five migrate to v6; books balance; cash, trucks, game time and balances survive; the world keeps ticking; save→load round trip identical |
-| **S7-D Exports** (D-2: Windows + Linux): `export_presets.cfg` (excludes `Tests/` and GUT, includes raw data and licence texts); `ReleaseSmoke` (`-- --release-smoke`, also checks the package contents); `.github/workflows/exports.yml` builds both with the official SHA512-verified templates and runs each export on its own OS | Fully implemented | Tested–passed on both OSes (CI run `46579885449`: `export` and `windows-smoke` jobs) |
+| **S7-D Exports** (D-2: Windows + Linux): `export_presets.cfg` (excludes `Tests/` and GUT, includes raw data and licence texts); `ReleaseSmoke` (`-- --release-smoke`, also checks the package contents); `.github/workflows/exports.yml` builds both with the official SHA512-verified templates and runs each export on its own OS | Fully implemented | Tested–passed on both OSes (runs `46579885449`, `46581109527`, `46581115516`); 1 intermittent Windows crash open (S7-W1, §7) |
 | **S7-E Accessibility** (GDD §7): new **Settings → Accessibility** tab | Fully implemented except where noted below | Tested–passed: `test_accessibility.gd` (10 tests), crawler and overflow on the tab |
 | **S7-F Performance**: `BenchRoute` (`-- --bench-route --bench-tier=…`, `tools/bench_route.sh`). Pune → Solapur at 90 km/h along the lane through the real streamer, traffic, sky and HUD; **dusk to night (18:30 → 20:30), light rain, maximum congestion**. Reports average fps, 1 % and 0.1 % lows, worst frame, hitches over 50 ms, streaming and traffic cost, memory, and target met | Fully implemented | Headless smoke only: Tested–passed (it runs and reports). **Your hardware numbers: Not tested** (§4) |
 | **S7-G Carried issues** | §2 | §2 |
@@ -131,7 +131,8 @@ In an exported build: `LongHaul.exe -- --bench-route --bench-tier=high`. The JSO
 | Packaged exports, Windows + Linux | Fully implemented | Tested–passed headless on Linux and Windows CI runners; with a display: Not tested |
 | Performance on your hardware | Benchmark implemented | **Not tested (D-4)** |
 
-**Known issues still open (none S1):**
+**Known issues still open:**
+- **S1 (open, not reproduced):** S7-W1, an intermittent crash of the Windows export in headless CI, 1 in 24 runs (§7).
 - **S2**, waiver needed: synthesised engine banks (§5).
 - **S3:**
   - Truck models are below the GDD triangle target, and there is no decal truck art.
@@ -146,7 +147,18 @@ In an exported build: `LongHaul.exe -- --bench-route --bench-tier=high`. The JSO
 - **`tests` workflow** (full gate on Linux).
 - **`exports` workflow:** builds both presets and runs the Linux export with `--release-smoke`, then the Windows export on `windows-latest` with `--release-smoke`.
   - Push run `46579885449`: the Linux export and the **Windows export both passed** the release smoke.
-  - The first attempt died in the download step on a transient GitHub error; the rerun passed.
+  - The first attempt died in the download step on a transient GitHub error; the rerun passed. Downloads now retry on HTTP errors.
+  - The Windows job now runs the exported smoke **5 times**. The smoke prints a marker before each step, and CI publishes the key lines as annotations, which can be read through the API without the log.
+
+**S7-W1: an intermittent crash of the Windows export (open, S1, not reproduced)**
+
+| | |
+|---|---|
+| What happened | PR run `46580720226`, `windows-smoke` job: the exported `LongHaul.console.exe` exited with code `-1073741819` (`0xC0000005`, access violation). This was after `open world playing` and before `continue reloaded`, so during the 2 s drive, pause + save, exit to menu, Continue or the reload. The step markers did not exist yet, so the exact step is unknown. There is no stack: release templates carry no symbols, and the sandbox cannot read GitHub job logs |
+| Runs since | Windows: **23 of 23 passed**, on the same build version across 4 runs: `46580715717` (1 run), and 5 runs each in `46581109527` and `46581115516`, both attempts. Linux export: 4 of 4. Linux locally: 10 of 10 back-to-back. Full gate: GUT 595/595 and smoke, with no leaks |
+| Suspects (unconfirmed) | Something shared between the main thread and a worker during the world teardown and rebuild. The candidates are the tile jobs (`WorldStreamer`, which waits for them in `_exit_tree`), the world data task (`OpenWorld`, which also waits), and the audio thread freeing engine playbacks while the world is freed. A code review found no write to shared data while a worker reads it. I have not added a speculative fix |
+| Next | CI keeps running the Windows smoke 5 times per push, and a crash now prints its step. **When you launch the Windows build, please also do Esc → Exit to menu → Continue a few times**, and tell me if it ever closes by itself. If it reproduces, I'll take it from the step marker or a crash dump. Until then it is an open S1: Stage 7 acceptance needs it fixed, or your call to ship the RC with it on watch |
+
 - **What CI cannot check:** the exported game with a real display, GPU and audio. Please launch `long-haul-windows` and `long-haul-linux` (artifacts of the `exports` run) once on your machines. Start a career, drive a minute, press Esc → Save and quit, relaunch → Continue.
 
 ## 8. Strings for your review (29 Hindi drafts)
@@ -199,8 +211,8 @@ Rows to filter: `docs/localization/hindi-review-guide.md` §6. Open points: `doc
 ## 10. Gate, CI and pull request
 
 - Gate: §1 (exit 0 on the merged branch, which includes `main` up to PR #11).
-- CI runs on the final commit: listed in the PR description.
-- Pull request: opened from this branch at the end of Stage 7.
+- CI on the final commits: `tests` passed (push `46581109584`, PR `46581115569`); `exports` passed (push `46581109527`, PR `46581115516`, each Windows job 5 runs × 2 attempts).
+- Pull request: [#12](https://github.com/lord007bit/LONG-HAUL/pull/12) into `main`.
 
 ## How to reproduce
 
