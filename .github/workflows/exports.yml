@@ -76,8 +76,11 @@ jobs:
         run: |
           set -o pipefail
           chmod +x build/export/linux/long-haul.x86_64
-          timeout 900 build/export/linux/long-haul.x86_64 --headless -- --release-smoke 2>&1 | tee linux-smoke.log
-          grep -q "^RELEASE_SMOKE OK" linux-smoke.log
+          rc=0
+          timeout 900 build/export/linux/long-haul.x86_64 --headless -- --release-smoke 2>&1 | tee linux-smoke.log || rc=$?
+          # Key lines as annotations (readable through the API without the log).
+          grep -E "RELEASE_SMOKE|SCRIPT ERROR|^ERROR|leaked|still in use" linux-smoke.log | tail -15 | sed 's/^/::notice title=linux smoke::/'
+          grep -q "^RELEASE_SMOKE OK" linux-smoke.log || { echo "::error title=linux smoke::no RELEASE_SMOKE OK (exit $rc)"; exit 1; }
 
       - uses: actions/upload-artifact@v4
         with:
@@ -106,5 +109,9 @@ jobs:
           if (-not $p.WaitForExit(900000)) { $p.Kill(); Write-Error "timeout"; exit 1 }
           Get-Content $log
           Get-Content "windows-smoke.err"
-          if (-not (Select-String -Path $log -Pattern "^RELEASE_SMOKE OK" -Quiet)) { exit 1 }
+          # Key lines as annotations (readable through the API without the log).
+          $keys = @(Get-Content $log, "windows-smoke.err" | Select-String -Pattern "RELEASE_SMOKE|SCRIPT ERROR|ERROR|leaked|still in use|rror" | Select-Object -Last 15)
+          foreach ($k in $keys) { Write-Output "::notice title=windows smoke::$($k.Line)" }
+          Write-Output "::notice title=windows smoke::exit code $($p.ExitCode)"
+          if (-not (Select-String -Path $log -Pattern "^RELEASE_SMOKE OK" -Quiet)) { Write-Output "::error title=windows smoke::no RELEASE_SMOKE OK"; exit 1 }
           exit 0
