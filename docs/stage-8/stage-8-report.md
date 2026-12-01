@@ -5,7 +5,7 @@ The project owner's list after Stage 7 (items A–G). It covers what was done, w
 | Item | Request | Status | Where |
 |---|---|---|---|
 | A | Synthesised engine sounds are fine for this release | **Done.** Waiver recorded; `release_audit` honours it | `tools/audit/waivers.json`, Stage 7 report §5 (commit `26f091a`) |
-| B | Review the 29 Hindi draft strings | **Open, owner action.** 33 drafts are now pending: the 29 from Stage 7 plus 4 truck-art decal names from item C | `docs/localization/hindi-review.csv`, `tools/loc/rows/stage8_truck_art.py` |
+| B | Review the 29 Hindi draft strings | **Done for the 29** (2026-12-01): 10 edited and applied word for word, 19 approved. All lints and the Hindi layout tests pass (Stage 7 report §8). **Still open:** the 4 truck-art decal names from item C | `tools/loc/rows/stage7_save.py`, `tools/loc/rows/stage8_truck_art.py` |
 | C | Truck models up to the GDD detail target, with decal truck art | **Done** | See the C section below |
 | D | Big story buildings plus unique dhaba, fuel and toll buildings | **Done** | See the D section below |
 | E | D-4 performance numbers | **Open, owner action.** Run the Pune → Solapur benchmark on minimum and recommended hardware | `docs/production/how-to-play-guide.md` (benchmark section) |

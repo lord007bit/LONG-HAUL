@@ -22,7 +22,7 @@ Plan and per-package log: `docs/stage-7/stage-7-plan.md`.
 | GUT | **596 tests, 596 passed, 55,695 asserts**, 64 scripts (Stage L: 562 / 54,970). Re-run after the S7-W1 fix: gate exit 0 |
 | `compile_all` (warnings as errors) | 272 scripts, 0 failed |
 | Lints | `loc_lint --strict` 2,550 keys, 0 errors / 0 warnings; `hardcoded_lint` 0; `story_lint` 0; `boundary_lint` 0; `deprecated_api_lint` 0 (467 deprecated members known); `ui_scene_lint` 69 scenes, 0 (self-test 7/7); `verify_api_notes` 0 |
-| Hindi | 2,549 / 2,549 strings shaped by HarfBuzz, 0 errors; 29 new Stage 7 strings are drafts for your review (§8) |
+| Hindi | 2,549 / 2,549 strings shaped by HarfBuzz, 0 errors; 29 new Stage 7 strings reviewed by you on 2026-12-01 (10 edited, 19 approved; §8) |
 | Assets | `validate_asset` 34/34 plus its negative tests; import logs clean |
 | Licence audit (new) | `release_audit`: **0 licence errors**, 11 placeholders (§5) |
 | Envelope bench | 23 verdicts, 0 failed |
@@ -159,6 +159,20 @@ In an exported build: `LongHaul.exe -- --bench-route --bench-tier=high`. The JSO
 - **What CI cannot check:** the exported game with a real display, GPU and audio. Please launch `long-haul-windows` and `long-haul-linux` (artifacts of the `exports` run) once on your machines. Start a career, drive a minute, press Esc → Save and quit, relaunch → Continue.
 
 ## 8. Strings for your review (29 Hindi drafts)
+
+**Reviewed by the project owner on 2026-12-01.** All 29 strings were reviewed:
+- **19 approved as drafted.**
+- **10 edited:**
+  - `UI_PAUSE_AUTOSAVE_NOTE`, `ERR_SAVE_FAILED`, `UI_MAIN_CREDITS`, `CRD_TITLE`, `CRD_ABOUT`
+  - `SET_TAB_ACCESS`, `SET_ACCESS_COLOUR_BLIND`, `SET_ACCESS_TOGGLE_HANDBRAKE`, `SET_PRESET_DEFAULT`, `SET_ACCESS_NOTE`
+  - Your handbrake wording matched the draft, so that cell did not change.
+- **Where the edits are:** applied word for word in `tools/loc/rows/stage7_save.py` and `MasterText.csv`.
+- **Checks:**
+  - `loc_lint --strict`, `hindi_shaping` and `hardcoded_lint` show 0 findings.
+  - Every string is within `_max_length` (visible clusters): `CRD_ABOUT` 143/260, `SET_ACCESS_NOTE` 136/220.
+  - The Hindi tests pass: `test_layout_overflow`, `test_screens_crawler`, `test_hindi_playthrough`, `test_accessibility` and `test_locale_settings`.
+
+The table below keeps the original drafts for the record.
 
 Source: `tools/loc/rows/stage7_save.py`. They follow the glossary and style guide (neutral polite UI imperatives, Western digits, पॉज़ / सेव). As with Stage L, I will not change your edits without asking.
 

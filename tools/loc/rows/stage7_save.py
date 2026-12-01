@@ -4,9 +4,8 @@ and licences screen (S7-B), the Accessibility settings tab (S7-E).
     python3 tools/loc/upsert_rows.py tools/loc/rows/stage7_save.py
     python3 tools/loc/hindi.py apply tools/loc/rows/stage7_save.py
 
-The Hindi below is a draft in the glossary's terms (सेव करें / सेव हो गया,
-जारी रखें, बाहर निकलें, पॉज़ / मेन्यू); it is listed for the user's review in
-docs/stage-7/stage-7-report.md.
+Hindi reviewed by the project owner (2026-12-01): 10 strings edited, 19
+approved as drafted. Do not reword without the owner's review.
 """
 ROWS = [
     ("UI_CAREER_NAME", "Career {n}", "Name of a saved career in the load list ({n} = 1, 2, 3 ...)", "neutral", 16),
@@ -51,27 +50,27 @@ HI = {
     "UI_PAUSE_SAVE": "गेम सेव करें",
     "UI_PAUSE_EXIT_MENU": "सेव करके मेन्यू पर जाएँ",
     "UI_PAUSE_QUIT": "सेव करके बाहर निकलें",
-    "UI_PAUSE_AUTOSAVE_NOTE": "आपका करियर अपने-आप भी सेव होता है: सड़क छोड़ने पर, ड्राइव के दौरान हर कुछ मिनट में, हर नए दिन और बाहर निकलने पर।",
+    "UI_PAUSE_AUTOSAVE_NOTE": "आपका करियर ऑटो-सेव भी होता है: ड्राइविंग से बाहर आने पर, ड्राइव के दौरान हर कुछ मिनट में, हर नए दिन और बाहर निकलने पर।",
     "UI_PAUSE_NOT_SAVED": "यह टेस्ट ड्राइव सेव नहीं होती।",
     "HUD_GAME_SAVED": "गेम सेव हो गया",
-    "ERR_SAVE_FAILED": "गेम सेव नहीं हो सका",
-    "UI_MAIN_CREDITS": "क्रेडिट",
-    "CRD_TITLE": "क्रेडिट और लाइसेंस",
-    "CRD_ABOUT": "LONG HAUL प्रोजेक्ट ने बनाया। ट्रक, इमारतें, इंजन की आवाज़ें, संगीत और सड़कें मौलिक काम हैं, जो प्रोजेक्ट के अपने टूल से बने हैं। गोडो इंजन पर बना। अक्षर नोटो सैंस और नोटो सैंस देवनागरी फ़ॉन्ट में हैं।",
+    "ERR_SAVE_FAILED": "गेम सेव नहीं हो सका।",
+    "UI_MAIN_CREDITS": "क्रेडिट्स",
+    "CRD_TITLE": "क्रेडिट्स और लाइसेंस",
+    "CRD_ABOUT": "LONG HAUL प्रोजेक्ट द्वारा बनाया गया। ट्रक, इमारतें, इंजन की आवाज़ें, संगीत और सड़कें ओरिजिनल काम हैं, जो प्रोजेक्ट के अपने टूल्स से बने हैं। यह गोडॉट इंजन पर बना है। टेक्स्ट नोटो सैंस और नोटो सैंस देवनागरी फ़ॉन्ट में है।",
     "CRD_LICENCES": "लाइसेंस",
     "CRD_LICENCES_HINT": "इंजन, उसके हिस्सों और फ़ॉन्ट के लाइसेंस, उनकी मूल भाषा में।",
-    "SET_TAB_ACCESS": "सुलभता",
+    "SET_TAB_ACCESS": "एक्सेसिबिलिटी",
     "SET_ACCESS_HIGH_CONTRAST": "हाई-कंट्रास्ट रंग",
-    "SET_ACCESS_COLOUR_BLIND": "कलर-ब्लाइंड के लिए सुरक्षित रंग",
+    "SET_ACCESS_COLOUR_BLIND": "कलर-ब्लाइंड फ़्रेंडली रंग",
     "SET_ACCESS_REDUCE_MOTION": "कैमरे की हलचल कम करें",
     "SET_ACCESS_MENU_NARRATION": "मेन्यू पढ़कर सुनाएँ",
     "SET_ACCESS_TOGGLE_HANDBRAKE": "हैंडब्रेक: एक टैप से लगाएँ, अगले से हटाएँ",
     "SET_ACCESS_TOGGLE_CLUTCH": "क्लच: एक टैप से दबाएँ, अगले से छोड़ें",
     "SET_ACCESS_CONTROLS_PRESET": "कीबोर्ड लेआउट",
-    "SET_PRESET_DEFAULT": "सामान्य (दोनों हाथ)",
+    "SET_PRESET_DEFAULT": "स्टैंडर्ड (दोनों हाथ)",
     "SET_PRESET_LEFT_HAND": "सिर्फ़ बायाँ हाथ",
     "SET_PRESET_RIGHT_HAND": "सिर्फ़ दायाँ हाथ (ऐरो कीज़)",
-    "SET_ACCESS_NOTE": "सबटाइटल हमेशा चालू रहते हैं: हर बोली गई लाइन बोलने वाले के नाम के साथ लिखी दिखती है। स्टेटस के रंगों के साथ हमेशा एक निशान भी होता है। कीबोर्ड लेआउट बदलने पर आपकी अपनी की-बाइंडिंग बदल जाती है।",
+    "SET_ACCESS_NOTE": "सबटाइटल हमेशा चालू रहते हैं: हर डायलॉग लाइन बोलने वाले के नाम के साथ लिखी दिखती है। स्टेटस के रंगों के साथ हमेशा एक निशान भी होता है। कीबोर्ड लेआउट बदलने पर आपकी कस्टम की-बाइंडिंग रीसेट हो जाती हैं।",
     "UI_COMMON_ON": "चालू",
     "UI_COMMON_OFF": "बंद",
 }
