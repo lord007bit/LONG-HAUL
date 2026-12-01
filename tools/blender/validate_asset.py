@@ -291,6 +291,8 @@ def main() -> int:
         for glb in sorted(Path(a.all).rglob("*.glb")):
             rel = glb.relative_to(a.all).parts
             cat = DIR_CATEGORY.get(rel[0]) if rel else None
+            if cat == "truck_exterior" and glb.stem.endswith("_interior"):
+                cat = "truck_interior"      # the cab interior ships as its own file
             if cat is None:
                 print(f"ERROR {glb}: no category for directory '{rel[0] if rel else ''}'")
                 return 1

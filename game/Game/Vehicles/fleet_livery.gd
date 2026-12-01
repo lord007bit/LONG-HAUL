@@ -33,7 +33,7 @@ static func build(model: StringName, body: StringName, livery: Color, driver_nam
 	var spec: TruckSpec = spec_for(model, body)
 	if spec == null:
 		return null
-	var v: TruckVisual = TruckVisual.build(spec, livery)
+	var v: TruckVisual = TruckVisual.build(spec, livery, null, false)   # no cab interior on traffic
 	v.name = &"Livery"
 	var g: float = -WheelRig.ORIGIN_HEIGHT
 	var front_z: float = spec.wheelbase_m * 0.5 + spec.front_overhang_m

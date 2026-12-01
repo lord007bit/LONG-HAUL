@@ -118,11 +118,16 @@ func test_promoted_truck_wears_the_company_livery() -> void:
 func test_livery_visual_is_the_real_model_with_band_and_name_tags() -> void:
 	var dark: TruckVisual = FleetLivery.build(&"signa_3523", &"container", Color("1e4f9a"), "Imran Shaikh")
 	add_child(dark)
-	assert_true(dark.has_model_interior, "the production model, not the traffic kit truck")
+	assert_true(dark.has_model, "the production model, not the traffic kit truck")
+	assert_false(dark.has_model_interior, "traffic leaves the cab interior out")
 	var cab: MeshInstance3D = null
 	for n: Node in dark.find_children("*_cab", "MeshInstance3D", true, false):
 		cab = n
-	assert_eq((cab.material_override as StandardMaterial3D).albedo_color, Color("1e4f9a"), "cab in company colours")
+	var painted: bool = false
+	for i: int in cab.mesh.get_surface_count():
+		var m: StandardMaterial3D = cab.get_active_material(i) as StandardMaterial3D
+		painted = painted or m != null and m.albedo_color == Color("1e4f9a")
+	assert_true(painted, "cab in company colours")
 	for tag: String in ["L", "R"]:
 		var band: MeshInstance3D = dark.get_node(NodePath("LiveryBand_" + tag))
 		assert_eq((band.material_override as StandardMaterial3D).albedo_color, FleetLivery.BAND_ON_DARK, "light band on a dark livery")

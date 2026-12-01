@@ -64,6 +64,8 @@ var _blend_active: bool = false
 ## straight to the lock fraction, without the keyboard/gamepad speed filter.
 var analog_steer: bool = false
 var paint: Color = Color("c4623a")
+## Decal set, accessories and AC of the model (TruckLook.from_fleet); null: stock.
+var look: TruckLook = null
 var wear_input: VehicleCondition.WearInput = VehicleCondition.WearInput.new()
 var _joint: Generic6DOFJoint3D = null
 var _diff_groups: Array = []
@@ -189,7 +191,7 @@ func _build_body() -> void:
 	elif spec.turning_circle_m <= 0.0:
 		top = ground + 2.0
 	_add_box(&"BodyCollider", Vector3(spec.width_m, top - bottom, rear_len), Vector3(0, (top + bottom) * 0.5, front_z - cab_len - 0.05 - rear_len * 0.5))
-	_visual = TruckVisual.build(spec, paint)
+	_visual = TruckVisual.build(spec, paint, look)
 	add_child(_visual)
 
 

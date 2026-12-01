@@ -1,0 +1,68 @@
+{
+ "bulker": {
+  "front_l": 0.9,
+  "mid_l": 1.0,
+  "rear_l": 0.7,
+  "h": 2.2
+ },
+ "container": {
+  "front_l": 0.9,
+  "mid_l": 1.0,
+  "rear_l": 0.5,
+  "h": 2.3
+ },
+ "flatbed": {
+  "front_l": 0.6,
+  "mid_l": 1.0,
+  "rear_l": 0.5,
+  "h": 0.0
+ },
+ "half_body": {
+  "front_l": 0.6,
+  "mid_l": 1.0,
+  "rear_l": 0.4,
+  "h": 0.9
+ },
+ "open_highside": {
+  "front_l": 0.9,
+  "mid_l": 1.0,
+  "rear_l": 0.5,
+  "h": 1.8
+ },
+ "reefer": {
+  "front_l": 1.1,
+  "mid_l": 1.0,
+  "rear_l": 0.5,
+  "h": 2.3
+ },
+ "tanker_multi": {
+  "front_l": 0.8,
+  "mid_l": 1.0,
+  "rear_l": 0.7,
+  "h": 1.9
+ },
+ "tanker_single": {
+  "front_l": 0.8,
+  "mid_l": 1.0,
+  "rear_l": 0.7,
+  "h": 1.9
+ },
+ "tipper_box": {
+  "front_l": 0.8,
+  "mid_l": 1.0,
+  "rear_l": 0.5,
+  "h": 1.35
+ },
+ "tipper_rock": {
+  "front_l": 0.8,
+  "mid_l": 1.0,
+  "rear_l": 0.5,
+  "h": 1.25
+ },
+ "trailer_frame": {
+  "front_l": 1.2,
+  "mid_l": 1.0,
+  "rear_l": 0.6,
+  "h": 0.0
+ }
+}

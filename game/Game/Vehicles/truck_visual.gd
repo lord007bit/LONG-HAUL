@@ -1,13 +1,18 @@
 class_name TruckVisual
 extends Node3D
-## Greybox visual of a truck or semi-trailer at real-world scale, built from
-## the spec dimensions (vehicles-physics §2 data, CMVR-checked). The cab,
-## chassis and cab interior come from the truck's GLB
-## (res://Assets/Trucks/truck_<id>/truck_<id>.glb, exported by
-## tools/blender/export_glb.py from the same trucks.json) when it exists; the
-## load body, fifth wheel and wheels are built here because they change with
-## the fitted body and animate. The models (Stage 6 D1, truck_models.py) also
-## carry the glazing and a full cab interior.
+## Visual of a truck or semi-trailer at real-world scale, assembled from the
+## production models (Stage 8 C, tools/blender/export_glb.py, built from the
+## same trucks.json / bodies.json the physics uses):
+##   truck_<id>.glb            cab, chassis, glazing, decal sets, accessories,
+##                             tyre templates (one wheel node per wheel here,
+##                             so they spin, steer and follow the suspension)
+##   truck_<id>_interior.glb   cab interior, hand wheel, AC unit / dash fan
+##                             (player's truck only)
+##   body_<id>.glb             load body modules: front + 1 m mids repeated to
+##                             the body length + rear (Assets/Bodies)
+## TruckLook picks the decal set, accessories and AC; TruckMaterials binds
+## the shared 2K sheets and the paint. Without a model (tests, new ids) the
+## greybox boxes stand in.
 ## Body frame: +Z forward, +X left, ground at y = -WheelRig.ORIGIN_HEIGHT.
 
 const DARK: Color = Color(0.10, 0.10, 0.11)
@@ -54,10 +59,36 @@ var has_model_interior: bool = false
 const WHEEL_TILT_RAD: float = deg_to_rad(65.0)
 
 
-static func build(spec: TruckSpec, paint: Color = Color("c4623a")) -> TruckVisual:
+static func interior_glb_path(id: StringName) -> String:
+	return "res://Assets/Trucks/truck_%s/truck_%s_interior.glb" % [id, id]
+
+
+static func body_glb_path(body_id: StringName) -> String:
+	return "res://Assets/Bodies/body_%s/body_%s.glb" % [body_id, body_id]
+
+
+## Built from the production model (the exterior GLB exists).
+var has_model: bool = false
+## The hand wheel's tilt: the model's wheel faces the driver (-65° about X),
+## the greybox torus is symmetric.
+var _steer_tilt: float = WHEEL_TILT_RAD
+## Per-wheel tyre templates of the model (`_tyre_single` / `_tyre_dual`).
+var _tyre_single: Mesh = null
+var _tyre_dual: Mesh = null
+## Trailers borrow a truck's dual tyre (scaled to their radius).
+const TRAILER_TYRE_FROM: StringName = &"signa_3523"
+static var _trailer_tyre: Mesh = null
+
+
+## `look`: decal set, accessories and AC (null: stock look, no AC).
+## `with_interior`: also load the cab interior model (the player's truck;
+## traffic and previews leave it out).
+static func build(spec: TruckSpec, paint: Color = Color("c4623a"), look: TruckLook = null, with_interior: bool = true) -> TruckVisual:
 	var v: TruckVisual = TruckVisual.new()
 	v.name = &"Visual"
 	v._radius = spec.wheel_radius_m
+	if look == null:
+		look = TruckLook.new()
 	var g: float = -WheelRig.ORIGIN_HEIGHT
 	var length: float = spec.length_m if spec.length_m > 0.0 else spec.wheelbase_m + 2.4
 	var front_z: float = spec.wheelbase_m * 0.5 + spec.front_overhang_m if spec.length_m > 0.0 else length * 0.5
@@ -66,30 +97,38 @@ static func build(spec: TruckSpec, paint: Color = Color("c4623a")) -> TruckVisua
 	var w: float = spec.width_m
 	var path: String = glb_path(spec.id)
 	if spec.id != &"" and ResourceLoader.exists(path):
-		var scene: PackedScene = load(path)
-		var inst: Node3D = scene.instantiate()
+		v.has_model = true
+		var inst: Node3D = (load(path) as PackedScene).instantiate()
 		inst.name = &"CabChassis"
-		# Physics comes from TruckBody: drop GLB wheels and any imported
-		# collision bodies (-colonly hulls would collide with the truck).
-		var drop: Array[Node] = inst.find_children("*_wheel_*", "", true, false)
-		drop.append_array(inst.find_children("*", "CollisionObject3D", true, false))
-		if spec.body_id != &"" or spec.is_tractor():
-			drop.append_array(inst.find_children("*_deck", "", true, false))   # the fitted body replaces it
+		# Physics comes from TruckBody: drop any imported collision bodies
+		# (-colonly hulls would collide with the truck), the static wheel
+		# set (the wheels are built per wheel from the tyre templates so
+		# they can spin and steer) and the parts the look does not show.
+		var drop: Array[Node] = inst.find_children("*", "CollisionObject3D", true, false)
+		for n: Node in inst.find_children("*", "MeshInstance3D", true, false):
+			var nm: String = String(n.name)
+			if nm.ends_with("_wheel_set"):
+				drop.append(n)
+			elif nm.ends_with("_tyre_single") or nm.ends_with("_tyre_dual"):
+				if nm.ends_with("_tyre_single"):
+					v._tyre_single = (n as MeshInstance3D).mesh
+				else:
+					v._tyre_dual = (n as MeshInstance3D).mesh
+				drop.append(n)
+			elif nm.ends_with("_deck") and (spec.body_id != &"" or spec.is_tractor()):
+				drop.append(n)   # the fitted body replaces it
+			elif not _part_shown(nm, look):
+				drop.append(n)
 		for n: Node in drop:
 			if is_instance_valid(n) and n.get_parent() != null:
 				n.get_parent().remove_child(n)
 				n.free()
-		for n: Node in inst.find_children("*", "MeshInstance3D", true, false):
-			var mi: MeshInstance3D = n
-			var nm: String = String(mi.name)
-			if nm.ends_with("_cab"):
-				mi.material_override = mat(paint)
-			elif nm.ends_with("_glass"):
-				mi.material_override = glass_material()
-			elif nm.ends_with("_interior"):
-				v.has_model_interior = true
 		inst.position = Vector3(0, g, 0)               # GLB origin is ground level at mid-wheelbase
+		TruckMaterials.apply(inst, paint, paint)
 		v.add_child(inst)
+		var ipath: String = interior_glb_path(spec.id)
+		if with_interior and ResourceLoader.exists(ipath):
+			v._add_interior(ipath, look, paint, g)
 		v._interior(spec, front_z, g)
 	else:
 		var cab_floor: float = g + spec.wheel_radius_m + 0.15
@@ -102,15 +141,17 @@ static func build(spec: TruckSpec, paint: Color = Color("c4623a")) -> TruckVisua
 			v._box(&"Rail", Vector3(0.1, 0.26, length - 0.4), Vector3(x, rail_y, front_z - 0.2 - (length - 0.4) * 0.5), DARK)
 		v._interior(spec, front_z, g)
 	# Fuel tank (left side, behind the cab); the models carry their own.
-	if not v.has_model_interior:
+	if not v.has_model:
 		v._fuel_tank(spec, w, g, front_z, cab_len)
 	if spec.is_tractor():
-		var fw: Vector3 = Vector3(0, spec.fifth_wheel_height_m + g - 0.06, spec.wheelbase_m * 0.5 - spec.fifth_wheel_offset_m)
-		v._box(&"FifthWheel", Vector3(1.0, 0.12, 1.0), fw, DARK)
+		if not v.has_model:
+			var fw: Vector3 = Vector3(0, spec.fifth_wheel_height_m + g - 0.06, spec.wheelbase_m * 0.5 - spec.fifth_wheel_offset_m)
+			v._box(&"FifthWheel", Vector3(1.0, 0.12, 1.0), fw, DARK)
 	elif spec.body_id != &"":
 		var bd: Dictionary = TruckCatalog.shared().body(spec.body_id)
-		var body_z: float = front_z - cab_len - 0.1 - spec.body_length_m * 0.5
-		v._load_body(bd, spec.body_length_m, w, g + spec.deck_height_m, body_z, paint)
+		var body_front: float = front_z - cab_len - 0.1
+		if not v._add_body(spec.body_id, body_front, spec.body_length_m, w, g + spec.deck_height_m, 0.0, body_paint(bd, paint), look):
+			v._load_body(bd, spec.body_length_m, w, g + spec.deck_height_m, body_front - spec.body_length_m * 0.5, paint)
 	# Wheels.
 	for a: int in spec.axles.size():
 		var ax: TruckSpec.AxleSpec = spec.axles[a]
@@ -121,15 +162,210 @@ static func build(spec: TruckSpec, paint: Color = Color("c4623a")) -> TruckVisua
 	return v
 
 
-static func build_trailer(t: TrailerSpec, paint: Color = Color("4a4f57")) -> TruckVisual:
+## Whether exterior part `node_name` shows for `look`: the base markings and
+## the chosen decal set, the owned accessories, and the stock bumper unless
+## the chrome bumper replaces it.
+static func _part_shown(node_name: String, look: TruckLook) -> bool:
+	var i: int = node_name.find("_decal_")
+	if i >= 0:
+		var item: String = node_name.substr(i + 7)
+		return item == "base" or item == String(look.decal)
+	i = node_name.find("_acc_")
+	if i >= 0:
+		return look.has(StringName(node_name.substr(i + 5)))
+	if node_name.ends_with("_bumper"):
+		return not look.has(&"chrome_bumper")
+	return true
+
+
+## The cab interior model: seats, dashboard, sleeper, the hand wheel (moved
+## to its own animated node) and the AC unit or the dash fan.
+func _add_interior(path: String, look: TruckLook, paint: Color, g: float) -> void:
+	var inst: Node3D = (load(path) as PackedScene).instantiate()
+	inst.name = &"Interior"
+	var steering: MeshInstance3D = null
+	var drop: Array[Node] = []
+	for n: Node in inst.find_children("*", "MeshInstance3D", true, false):
+		var nm: String = String(n.name)
+		if nm.ends_with("_steering"):
+			steering = n
+		elif nm.ends_with("_ac_unit") and not look.ac or nm.ends_with("_dash_fan") and look.ac:
+			drop.append(n)
+		elif nm.ends_with("_acc_tassels") and not look.has(&"tassels"):
+			drop.append(n)
+	for n: Node in drop:
+		n.get_parent().remove_child(n)
+		n.free()
+	if steering != null:
+		steering.get_parent().remove_child(steering)
+		steering.owner = null
+		steering_wheel = steering
+		steering_wheel.name = &"SteeringWheel"
+		_steer_tilt = -WHEEL_TILT_RAD
+	inst.position = Vector3(0, g, 0)
+	TruckMaterials.apply(inst, paint, paint)
+	if steering_wheel != null:
+		TruckMaterials.apply(steering_wheel, paint, paint)
+	add_child(inst)
+	has_model_interior = true
+
+
+## Paint of the load body's panels: reefers are white, tippers bare steel,
+## closed boxes a shade lighter than the cab, open bodies a shade darker.
+static func body_paint(bd: Dictionary, paint: Color) -> Color:
+	var id: String = String(bd.get("id", ""))
+	if bd.get("reefer_unit", false):
+		return Color(0.92, 0.92, 0.9)
+	if bd.get("tipper", false):
+		return Color(0.35, 0.35, 0.37)
+	if id.begins_with("tanker"):
+		return STEEL
+	if id == "bulker":
+		return Color(0.85, 0.85, 0.82)
+	return paint.lightened(0.15) if bd.get("closed", false) else paint.darkened(0.15)
+
+
+static var _module_lengths: Dictionary = {}
+const BODY_REF_W: float = 2.5
+const BODY_MID_L: float = 1.0
+const BODY_MODULES_JSON: String = "res://Assets/Bodies/body_modules.json"
+
+
+## {front_l, rear_l, h} of a body model (written by export_glb.py --body).
+static func body_modules(body_id: StringName) -> Dictionary:
+	if _module_lengths.is_empty() and FileAccess.file_exists(BODY_MODULES_JSON):
+		var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(BODY_MODULES_JSON))
+		if d is Dictionary:
+			_module_lengths = d
+	return _module_lengths.get(String(body_id), {})
+
+
+## Assembles body model `body_id` (front + repeated 1 m mids + rear) from
+## `front_z` back over `length` m, `width` wide, deck top at `deck_y`;
+## `h` > 0 rescales its height (trailers). False when there is no model.
+func _add_body(body_id: StringName, front_z: float, length: float, width: float, deck_y: float, h: float, paint: Color,
+		look: TruckLook, node_name: StringName = &"Body") -> bool:
+	var path: String = body_glb_path(body_id)
+	var dims: Dictionary = body_modules(body_id)
+	if not ResourceLoader.exists(path) or dims.is_empty():
+		return false
+	var fl: float = float(dims.get("front_l", 0.8))
+	var rl: float = float(dims.get("rear_l", 0.5))
+	var hm: float = float(dims.get("h", 0.0))
+	var sy: float = h / hm if h > 0.0 and hm > 0.0 else 1.0
+	var mid_total: float = length - fl - rl
+	var n_mid: int = maxi(roundi(mid_total / BODY_MID_L), 1) if mid_total > 0.3 else 0
+	var sz_mid: float = mid_total / (n_mid * BODY_MID_L) if n_mid > 0 else 1.0
+	var s_end: float = 1.0 if n_mid > 0 else length / maxf(fl + rl, 0.01)
+	var root: Node3D = Node3D.new()
+	root.name = node_name
+	root.position = Vector3(0, deck_y, front_z)
+	add_child(root)
+	var src: Node = (load(path) as PackedScene).instantiate()
+	var prefix: String = "body_%s_" % body_id
+	var mods: Dictionary = {}
+	for m: String in ["front", "mid", "rear", "legs"]:
+		mods[m] = []
+	for n: Node in src.find_children("*", "MeshInstance3D", true, false):
+		var part: String = String(n.name).trim_prefix(prefix)
+		var mod: String = part.get_slice("_", 0)
+		if not mods.has(mod) or not _part_shown(part, look):
+			continue
+		(mods[mod] as Array).append(n)
+	var sx: float = width / BODY_REF_W
+	var place: Array = [["front", 0.0, s_end]]
+	for i: int in n_mid:
+		place.append(["mid", fl * s_end + i * BODY_MID_L * sz_mid, sz_mid])
+	place.append(["rear", fl * s_end + n_mid * BODY_MID_L * sz_mid, s_end])
+	for p: Array in place:
+		var holder: Node3D = Node3D.new()
+		holder.name = StringName("%s%d" % [p[0], root.get_child_count()])
+		holder.position = Vector3(0, 0, -float(p[1]))
+		holder.scale = Vector3(sx, sy, float(p[2]))
+		root.add_child(holder)
+		for n: MeshInstance3D in mods[p[0]]:
+			var mi: MeshInstance3D = MeshInstance3D.new()
+			mi.name = n.name
+			mi.mesh = n.mesh
+			mi.transform = n.transform
+			var aabb: AABB = n.mesh.get_aabb()
+			if String(n.name).contains("_decal_") and aabb.size.z < aabb.size.x:
+				# Front/rear-facing art keeps its proportions on a narrower
+				# body (it shrinks to the width, centred on its pivot).
+				var k: float = minf(sx, sy)
+				mi.scale = Vector3(k / sx, k / sy, 1.0)
+			holder.add_child(mi)
+	src.free()
+	TruckMaterials.apply(root, paint, paint)
+	return true
+
+
+## Landing legs / frame helper for trailers: the body model's `legs` module.
+func _add_body_module(body_id: StringName, module: String, pos: Vector3, scale_v: Vector3, node_name: StringName) -> void:
+	var path: String = body_glb_path(body_id)
+	if not ResourceLoader.exists(path):
+		return
+	var src: Node = (load(path) as PackedScene).instantiate()
+	var holder: Node3D = Node3D.new()
+	holder.name = node_name
+	holder.position = pos
+	holder.scale = scale_v
+	for n: Node in src.find_children("*", "MeshInstance3D", true, false):
+		if String(n.name).trim_prefix("body_%s_" % body_id).get_slice("_", 0) == module and not String(n.name).contains("_decal_"):
+			var mi: MeshInstance3D = MeshInstance3D.new()
+			mi.name = n.name
+			mi.mesh = (n as MeshInstance3D).mesh
+			mi.transform = (n as MeshInstance3D).transform
+			holder.add_child(mi)
+	src.free()
+	add_child(holder)
+	TruckMaterials.apply(holder, STEEL, STEEL)
+
+
+## Body model id for a trailer: skeletal trailers carry a container, the
+## bulker and reefer their own bodies; flat decks share the flatbed. The car
+## carrier keeps its built frame (no model).
+static func trailer_body_id(t: TrailerSpec) -> StringName:
+	if t.id == &"car_carrier":
+		return &""
+	if t.id.begins_with(&"skeletal"):
+		return &"container"
+	if t.id == &"cement_bulker":
+		return &"bulker"
+	if t.id.begins_with(&"reefer"):
+		return &"reefer"
+	if t.classes.has(&"liquid") or t.id.begins_with(&"tanker"):
+		return &"tanker_single"
+	if t.body_h_m <= 0.0:
+		return &"flatbed"
+	return &"container"
+
+
+static func build_trailer(t: TrailerSpec, paint: Color = Color("4a4f57"), look: TruckLook = null) -> TruckVisual:
 	var v: TruckVisual = TruckVisual.new()
 	v.name = &"Visual"
 	v._radius = t.wheel_radius_m
+	if look == null:
+		look = TruckLook.new()
 	var g: float = -WheelRig.ORIGIN_HEIGHT
 	var front_z: float = t.axle_group_x()
 	var deck_y: float = g + t.deck_height_m
-	v._box(&"Frame", Vector3(t.width_m * 0.9, 0.3, t.length_m), Vector3(0, deck_y - 0.15, front_z - t.length_m * 0.5), DARK)
-	if t.body_h_m > 0.0:
+	var kp_z: float = front_z - t.kingpin_from_front_m
+	var leg_z: float = kp_z - t.legs_from_kingpin_m
+	var frame_top: float = deck_y - 0.16
+	var bid: StringName = trailer_body_id(t)
+	var has_frame: bool = v._add_body(&"trailer_frame", front_z, t.length_m, minf(t.width_m, BODY_REF_W), frame_top, 0.0, DARK, look, &"Frame")
+	if has_frame:
+		var leg_h: float = frame_top - g
+		v._add_body_module(&"trailer_frame", "legs", Vector3(0, frame_top, leg_z), Vector3(1.0, leg_h / 1.26, 1.0), &"Legs")
+	else:
+		v._box(&"Frame", Vector3(t.width_m * 0.9, 0.3, t.length_m), Vector3(0, deck_y - 0.15, front_z - t.length_m * 0.5), DARK)
+		for x: float in [0.9, -0.9]:
+			v._box(&"Leg", Vector3(0.14, t.deck_height_m - 0.2, 0.14), Vector3(x, g + (t.deck_height_m - 0.2) * 0.5, leg_z), STEEL)
+	var bd: Dictionary = TruckCatalog.shared().body(bid) if bid != &"" and bid != &"flatbed" else {"id": String(bid)}
+	var placed: bool = bid != &"" and v._add_body(bid, front_z - 0.1, t.length_m - 0.2, t.width_m, deck_y, t.body_h_m,
+		body_paint(bd, paint), look)
+	if not placed and (t.body_h_m > 0.0 or bid == &""):
 		var cls_body: Dictionary = {"h": t.body_h_m, "closed": true}
 		if t.classes.has(&"liquid") or t.classes.has(&"bulk") and t.id == &"cement_bulker":
 			cls_body["tanker"] = true
@@ -138,11 +374,13 @@ static func build_trailer(t: TrailerSpec, paint: Color = Color("4a4f57")) -> Tru
 		if t.id.begins_with(&"skeletal"):
 			cls_body = {"h": t.body_h_m, "closed": true, "container": true}
 		v._load_body(cls_body, t.length_m - 0.2, t.width_m, deck_y, front_z - t.length_m * 0.5, paint)
-	var kp_z: float = front_z - t.kingpin_from_front_m
 	v._box(&"Kingpin", Vector3(0.08, 0.1, 0.08), Vector3(0, g + t.plate_height_m - 0.05, kp_z), STEEL)
-	var leg_z: float = kp_z - t.legs_from_kingpin_m
-	for x: float in [0.9, -0.9]:
-		v._box(&"Leg", Vector3(0.14, t.deck_height_m - 0.2, 0.14), Vector3(x, g + (t.deck_height_m - 0.2) * 0.5, leg_z), STEEL)
+	if _trailer_tyre == null and ResourceLoader.exists(glb_path(TRAILER_TYRE_FROM)):
+		var src: Node = (load(glb_path(TRAILER_TYRE_FROM)) as PackedScene).instantiate()
+		for n: Node in src.find_children("*_tyre_dual", "MeshInstance3D", true, false):
+			_trailer_tyre = (n as MeshInstance3D).mesh
+		src.free()
+	v._tyre_dual = _trailer_tyre
 	for a: int in t.axles.size():
 		var ax: TruckSpec.AxleSpec = t.axles[a]
 		var z: float = front_z - ax.offset_m
@@ -204,10 +442,16 @@ func _interior(spec: TruckSpec, front_z: float, g: float) -> void:
 	# Right-hand drive: the driver sits right of centre (-X).
 	var s: Vector3 = Vector3(-spec.seat_offset.x, g + spec.seat_offset.y, front_z - spec.seat_offset.z)
 	cab_eye = s + Vector3(0, 0.12, 0.05)
-	if not has_model_interior:
+	if not has_model:
 		_box(&"Seat", Vector3(0.5, 0.12, 0.5), s + Vector3(0, -0.45, -0.1), DARK)
 		_box(&"SeatBack", Vector3(0.5, 0.6, 0.1), s + Vector3(0, -0.1, -0.38), DARK)
 		_box(&"Dashboard", Vector3(spec.width_m * 0.85, 0.3, 0.35), Vector3(0, s.y - 0.25, front_z - 0.35), DARK)
+	if steering_wheel != null:
+		# The interior model's wheel (_add_interior), placed on the column.
+		steering_wheel.position = wheel_position(spec, s, front_z)
+		steering_wheel.rotation = Vector3(_steer_tilt, 0, 0)
+		add_child(steering_wheel)
+		return
 	var wheel: MeshInstance3D = MeshInstance3D.new()
 	var torus: TorusMesh = TorusMesh.new()
 	torus.inner_radius = 0.2
@@ -215,7 +459,7 @@ func _interior(spec: TruckSpec, front_z: float, g: float) -> void:
 	wheel.mesh = torus
 	wheel.material_override = mat(DARK)
 	wheel.position = wheel_position(spec, s, front_z)
-	wheel.rotation = Vector3(deg_to_rad(65.0), 0, 0)
+	wheel.rotation = Vector3(_steer_tilt, 0, 0)
 	wheel.name = &"SteeringWheel"
 	add_child(wheel)
 	steering_wheel = wheel
@@ -262,19 +506,38 @@ func _wheel(center: Vector3, r: float, tyre_w: float, dual: bool) -> void:
 	var pivot: Node3D = Node3D.new()
 	pivot.name = &"Wheel%d" % wheel_nodes.size()
 	pivot.position = center
-	var offsets: PackedFloat32Array = PackedFloat32Array([0.0]) if not dual else PackedFloat32Array([tyre_w * 0.5 + DUAL_GAP_M * 0.5, -tyre_w * 0.5 - DUAL_GAP_M * 0.5])
-	for o: float in offsets:
+	var tpl: Mesh = _tyre_dual if dual else _tyre_single
+	if tpl != null:
+		# The model's tyre + rim (+ the inner twin): built on the left side
+		# (+X outboard) with its hub at the tyre radius above the origin;
+		# the right side is the same turned about Y.
 		var mi: MeshInstance3D = MeshInstance3D.new()
-		var cyl: CylinderMesh = CylinderMesh.new()
-		cyl.top_radius = r
-		cyl.bottom_radius = r
-		cyl.height = tyre_w
-		cyl.radial_segments = 20
-		mi.mesh = cyl
-		mi.material_override = mat(RUBBER)
-		mi.rotation = Vector3(0, 0, PI / 2)
-		mi.position = Vector3(o if center.x > 0.0 else -o, 0, 0)
+		mi.name = &"Tyre"
+		mi.mesh = tpl
+		var aabb: AABB = tpl.get_aabb()
+		var k: float = r / maxf(aabb.size.y * 0.5, 0.01)
+		var hub: Vector3 = aabb.get_center()
+		mi.scale = Vector3.ONE * k
+		mi.position = Vector3(-hub.x, -hub.y, -hub.z) * k
+		if center.x < 0.0:
+			mi.position.x = -mi.position.x
+			mi.rotation = Vector3(0, PI, 0)
 		pivot.add_child(mi)
+		TruckMaterials.apply(mi, RUBBER, RUBBER)
+	else:
+		var offsets: PackedFloat32Array = PackedFloat32Array([0.0]) if not dual else PackedFloat32Array([tyre_w * 0.5 + DUAL_GAP_M * 0.5, -tyre_w * 0.5 - DUAL_GAP_M * 0.5])
+		for o: float in offsets:
+			var mi: MeshInstance3D = MeshInstance3D.new()
+			var cyl: CylinderMesh = CylinderMesh.new()
+			cyl.top_radius = r
+			cyl.bottom_radius = r
+			cyl.height = tyre_w
+			cyl.radial_segments = 20
+			mi.mesh = cyl
+			mi.material_override = mat(RUBBER)
+			mi.rotation = Vector3(0, 0, PI / 2)
+			mi.position = Vector3(o if center.x > 0.0 else -o, 0, 0)
+			pivot.add_child(mi)
 	add_child(pivot)
 	wheel_nodes.append(pivot)
 	_spin.append(0.0)
@@ -285,7 +548,7 @@ func update_wheels(rig: WheelRig, steer: float, delta: float) -> void:
 	if steering_wheel != null:
 		# Road-wheel angle × steering ratio; +steer is a right turn, which
 		# turns the hand wheel clockwise as seen by the driver.
-		steering_wheel.basis = Basis(Vector3.RIGHT, WHEEL_TILT_RAD) * Basis(Vector3.UP, -steer * STEERING_RATIO)
+		steering_wheel.basis = Basis(Vector3.RIGHT, _steer_tilt) * Basis(Vector3.UP, -steer * STEERING_RATIO)
 	for i: int in mini(wheel_nodes.size(), rig.wheels.size()):
 		var w: WheelRig.Wheel = rig.wheels[i]
 		var p: Node3D = wheel_nodes[i]

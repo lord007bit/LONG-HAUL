@@ -166,7 +166,14 @@ func _update_customise_preview() -> void:
 		return
 	var cat: TruckCatalog = TruckCatalog.shared()
 	var paint: StringName = paint_drop.selected_id()
-	preview.show_spec(t.build_spec(cat), FleetUi.paint_color(cat, paint if paint != &"" else t.paint))
+	var spec: TruckSpec = t.build_spec(cat)
+	var look: TruckLook = TruckLook.from_fleet(t, spec)
+	if decal_drop.selected_id() != &"":
+		look.decal = decal_drop.selected_id()   # preview the decal being chosen
+	var acc: StringName = accessory_drop.selected_id()
+	if acc != &"" and not look.has(acc):
+		look.accessories.append(acc)            # and the accessory
+	preview.show_spec(spec, FleetUi.paint_color(cat, paint if paint != &"" else t.paint), look)
 	customise_cost.set_key(&"GAR_CUSTOMISE_COSTS", {
 		"paint": {"money": FleetPricing.paint_cost(cat, t.model)},
 		"decal": {"money": int(FleetPricing.cosmetic_entry(cat, "decals", decal_drop.selected_id()).get("cost_inr", 0)) * 100},

@@ -696,6 +696,7 @@ func _career_truck() -> TruckBody:
 	var body: TruckBody = TruckBody.new(s)
 	body.condition = VehicleCondition.deserialize(ft.condition.serialize())
 	body.paint = Color(ft.paint_hex(cat))
+	body.look = TruckLook.from_fleet(ft, s)
 	if s.has_meta(&"limiter_kmh"):
 		body.speed_limit_kmh = float(s.get_meta(&"limiter_kmh"))
 	body.exhaust_blend = DriveAids.exhaust_blend(SimHost.world.profile)
