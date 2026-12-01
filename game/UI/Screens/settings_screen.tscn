@@ -7,7 +7,7 @@
 [ext_resource type="PackedScene" path="res://UI/Components/General/scroll_list.tscn" id="5"]
 [ext_resource type="PackedScene" path="res://UI/Components/Base/loc_button.tscn" id="6"]
 
-[node name="SettingsScreen" type="MarginContainer" node_paths=PackedStringArray("tabs", "general_page", "language", "ui_scale", "ui_scale_value", "graphics_page", "graphics", "audio_page", "controls_page", "bindings_list", "reset_bindings_button", "access_page", "access_toggles", "controls_preset", "back_button")]
+[node name="SettingsScreen" type="MarginContainer" node_paths=PackedStringArray("tabs", "general_page", "language", "ui_scale", "ui_scale_value", "graphics_page", "graphics", "audio_page", "controls_page", "bindings_list", "reset_bindings_button", "access_page", "access_toggles", "controls_preset", "back_button", "look_mode", "look_sensitivity", "look_sensitivity_value", "look_invert")]
 script = ExtResource("1")
 layout_mode = 3
 anchors_preset = 15
@@ -31,6 +31,10 @@ access_page = NodePath("BodyScroll/Root/PageHost/Pages/Access")
 access_toggles = NodePath("BodyScroll/Root/PageHost/Pages/Access/Toggles")
 controls_preset = NodePath("BodyScroll/Root/PageHost/Pages/Access/Preset/Dropdown")
 back_button = NodePath("BodyScroll/Root/Back")
+look_mode = NodePath("BodyScroll/Root/PageHost/Pages/Controls/LookMode/Dropdown")
+look_sensitivity = NodePath("BodyScroll/Root/PageHost/Pages/Controls/LookSensitivity/ValueBox/Slider")
+look_sensitivity_value = NodePath("BodyScroll/Root/PageHost/Pages/Controls/LookSensitivity/ValueBox/Value")
+look_invert = NodePath("BodyScroll/Root/PageHost/Pages/Controls/LookInvert/Toggle")
 
 [node name="BodyScroll" type="ScrollContainer" parent="."]
 layout_mode = 2
@@ -131,6 +135,67 @@ theme_override_constants/separation = 6
 layout_mode = 2
 theme_override_constants/separation = 6
 
+[node name="LookMode" type="HBoxContainer" parent="BodyScroll/Root/PageHost/Pages/Controls"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Label" parent="BodyScroll/Root/PageHost/Pages/Controls/LookMode" instance=ExtResource("2")]
+layout_mode = 2
+custom_minimum_size = Vector2(200, 0)
+key = &"SET_LOOK_MODE"
+
+[node name="Dropdown" parent="BodyScroll/Root/PageHost/Pages/Controls/LookMode" instance=ExtResource("4")]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="LookSensitivity" type="HBoxContainer" parent="BodyScroll/Root/PageHost/Pages/Controls"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Label" parent="BodyScroll/Root/PageHost/Pages/Controls/LookSensitivity" instance=ExtResource("2")]
+layout_mode = 2
+custom_minimum_size = Vector2(200, 0)
+key = &"SET_LOOK_SENSITIVITY"
+
+[node name="ValueBox" type="HBoxContainer" parent="BodyScroll/Root/PageHost/Pages/Controls/LookSensitivity"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="Slider" type="HSlider" parent="BodyScroll/Root/PageHost/Pages/Controls/LookSensitivity/ValueBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+min_value = 0.25
+max_value = 2.0
+step = 0.05
+value = 1.0
+
+[node name="Value" parent="BodyScroll/Root/PageHost/Pages/Controls/LookSensitivity/ValueBox" instance=ExtResource("2")]
+layout_mode = 2
+custom_minimum_size = Vector2(64, 0)
+autowrap_mode = 0
+horizontal_alignment = 2
+
+[node name="LookInvert" type="HBoxContainer" parent="BodyScroll/Root/PageHost/Pages/Controls"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Label" parent="BodyScroll/Root/PageHost/Pages/Controls/LookInvert" instance=ExtResource("2")]
+layout_mode = 2
+custom_minimum_size = Vector2(200, 0)
+size_flags_horizontal = 3
+key = &"SET_LOOK_INVERT_Y"
+
+[node name="Toggle" type="CheckButton" parent="BodyScroll/Root/PageHost/Pages/Controls/LookInvert"]
+layout_mode = 2
+size_flags_vertical = 4
+
+[node name="LookNote" parent="BodyScroll/Root/PageHost/Pages/Controls" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelCaption"
+key = &"SET_LOOK_NOTE"
+
 [node name="Bindings" parent="BodyScroll/Root/PageHost/Pages/Controls" instance=ExtResource("5")]
 layout_mode = 2
 custom_minimum_size = Vector2(0, 280)
@@ -179,3 +244,6 @@ key = &"UI_COMMON_BACK"
 [connection signal="pressed" from="BodyScroll/Root/PageHost/Pages/Controls/ResetBindings" to="." method="_on_reset_bindings_pressed"]
 [connection signal="value_changed" from="BodyScroll/Root/PageHost/Pages/Access/Preset/Dropdown" to="." method="_on_preset_changed"]
 [connection signal="pressed" from="BodyScroll/Root/Back" to="." method="_on_back_pressed"]
+[connection signal="value_changed" from="BodyScroll/Root/PageHost/Pages/Controls/LookMode/Dropdown" to="." method="_on_look_mode_changed"]
+[connection signal="value_changed" from="BodyScroll/Root/PageHost/Pages/Controls/LookSensitivity/ValueBox/Slider" to="." method="_on_look_sensitivity_changed"]
+[connection signal="toggled" from="BodyScroll/Root/PageHost/Pages/Controls/LookInvert/Toggle" to="." method="_on_look_invert_toggled"]

@@ -6,12 +6,12 @@
 [node name="PerfHud" type="PanelContainer" node_paths=PackedStringArray("rows_box")]
 script = ExtResource("1")
 visible = false
-custom_minimum_size = Vector2(260, 0)
+custom_minimum_size = Vector2(300, 0)
 layout_mode = 3
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -280.0
+offset_left = -320.0
 offset_top = 12.0
 offset_right = -20.0
 offset_bottom = 12.0
@@ -28,13 +28,37 @@ theme_override_constants/separation = 2
 layout_mode = 2
 label_key = &"PERF_FPS"
 
-[node name="FrameMs" parent="Rows" instance=ExtResource("2")]
+[node name="FrameAvgMs" parent="Rows" instance=ExtResource("2")]
 layout_mode = 2
-label_key = &"PERF_FRAME_MS"
+label_key = &"PERF_FRAME_AVG_MS"
 
-[node name="PhysicsMs" parent="Rows" instance=ExtResource("2")]
+[node name="FrameWorstMs" parent="Rows" instance=ExtResource("2")]
 layout_mode = 2
-label_key = &"PERF_PHYSICS_MS"
+label_key = &"PERF_FRAME_WORST_MS"
+
+[node name="GpuMs" parent="Rows" instance=ExtResource("2")]
+layout_mode = 2
+label_key = &"PERF_GPU_MS"
+
+[node name="CpuRenderMs" parent="Rows" instance=ExtResource("2")]
+layout_mode = 2
+label_key = &"PERF_CPU_RENDER_MS"
+
+[node name="PhysicsStepMs" parent="Rows" instance=ExtResource("2")]
+layout_mode = 2
+label_key = &"PERF_PHYSICS_STEP_MS"
+
+[node name="PhysicsSteps" parent="Rows" instance=ExtResource("2")]
+layout_mode = 2
+label_key = &"PERF_PHYSICS_STEPS"
+
+[node name="StreamMs" parent="Rows" instance=ExtResource("2")]
+layout_mode = 2
+label_key = &"PERF_STREAM_MS"
+
+[node name="TrafficMs" parent="Rows" instance=ExtResource("2")]
+layout_mode = 2
+label_key = &"PERF_TRAFFIC_MS"
 
 [node name="DrawCalls" parent="Rows" instance=ExtResource("2")]
 layout_mode = 2

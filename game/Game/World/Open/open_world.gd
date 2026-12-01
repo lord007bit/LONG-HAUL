@@ -97,6 +97,10 @@ func _ready() -> void:
 	world_hud.set_loading(true, 0)
 	hud = DrivingHud.create()
 	hud.visible = false
+	# One control-hint line (the world HUD's) and no developer rows unless
+	# F3 is on (item-e-audit G2).
+	hud.hint.visible = false
+	hud.set_dev_rows(false)
 	_add_ui(hud)
 	perf = PerfHud.create()
 	perf.visible = false
@@ -130,6 +134,7 @@ static func _load_data() -> void:
 
 
 func _exit_tree() -> void:
+	DriveMouse.release()
 	if pause_menu != null:
 		close_pause_menu()
 	record_truck_use()
@@ -160,6 +165,14 @@ func _process(delta: float) -> void:
 				_start_playing()
 		Phase.PLAYING:
 			_play(delta)
+	_update_mouse()
+
+
+## Hidden / captured cursor while driving, visible otherwise (DriveMouse).
+func _update_mouse() -> void:
+	var driving: bool = phase == Phase.PLAYING and camera != null and not map_panel.visible and pause_menu == null \
+		and get_window() != null and get_window().has_focus()
+	DriveMouse.apply(DriveMouse.wanted(driving, camera))
 
 
 func _on_data_ready() -> void:
@@ -243,6 +256,9 @@ func _start_playing() -> void:
 	streamer.max_frame_build_usec = 0
 	phase = Phase.PLAYING
 	_refresh_environment()
+	# A new career's Chapter 1 opening (chapter card, the waiting call)
+	# shows now that the road is on screen (item-e-audit G1).
+	SimHost.flush_start_events()
 
 
 func _add_headlights() -> void:
@@ -288,6 +304,7 @@ func _play(delta: float) -> void:
 	var t3: int = Time.get_ticks_usec()
 	# Per-frame cost breakdown (perf HUD, hitch probe attribution).
 	frame_parts = {"stream_us": t1 - t0, "traffic_us": t2 - t1, "hud_env_us": t3 - t2, "env_refresh": env}
+	perf.feed_parts(frame_parts)
 
 
 func _refresh_environment() -> void:
@@ -538,6 +555,7 @@ func _clear_workshop_guide() -> void:
 ## Photo mode (Stage 6 F): freezes the world and flies a free camera around
 ## the truck; the HUD hides until it closes.
 func open_photo_mode() -> PhotoMode:
+	DriveMouse.release()
 	var hide: Array[Node] = [ui_layer]
 	var pm: PhotoMode = PhotoMode.new(truck, sky, camera, hide)
 	pm.ui_theme = ui_theme
@@ -553,6 +571,7 @@ func open_photo_mode() -> PhotoMode:
 func open_pause_menu() -> PauseMenu:
 	if pause_menu != null:
 		return pause_menu
+	DriveMouse.release()
 	_pause_was_paused = get_tree().paused
 	get_tree().paused = true
 	_pause_layer = CanvasLayer.new()
@@ -597,6 +616,7 @@ func save_now() -> Error:
 
 
 func _leave_for(screen: StringName) -> void:
+	DriveMouse.release()
 	close_pause_menu()
 	record_truck_use()
 	_driven_truck = &""
@@ -726,12 +746,16 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if map_panel.visible:
 		return
+	if camera.handle_look_input(event):
+		get_viewport().set_input_as_handled()
+		return
 	if event.is_action_pressed(&"camera_next"):
 		camera.cycle_mode()
 	elif event.is_action_pressed(&"reset_vehicle"):
 		reset_to_road()
 	elif event.is_action_pressed(&"toggle_perf_hud"):
 		perf.visible = not perf.visible
+		hud.set_dev_rows(perf.visible)
 	elif event.is_action_pressed(&"photo_mode"):
 		open_photo_mode()
 		get_viewport().set_input_as_handled()

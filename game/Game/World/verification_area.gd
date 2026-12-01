@@ -66,6 +66,9 @@ func switch_model() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if camera != null and camera.handle_look_input(event):
+		get_viewport().set_input_as_handled()
+		return
 	if event.is_action_pressed(&"camera_next"):
 		camera.cycle_mode()
 	elif event.is_action_pressed(&"reset_vehicle"):
@@ -77,6 +80,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _process(_delta: float) -> void:
+	DriveMouse.apply(DriveMouse.wanted(truck != null and get_window() != null and get_window().has_focus(), camera))
 	if truck == null:
 		return
 	var t: Dictionary = truck.call(&"telemetry")
@@ -91,3 +95,7 @@ func _check_dock(t: Dictionary) -> void:
 		docked.emit()
 	elif not inside:
 		_docked_reported = false
+
+
+func _exit_tree() -> void:
+	DriveMouse.release()

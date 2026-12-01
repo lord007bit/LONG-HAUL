@@ -13,6 +13,7 @@ value_label = NodePath("Value")
 layout_mode = 2
 theme_type_variation = &"LabelCaption"
 size_flags_horizontal = 3
+autowrap_mode = 0
 
 [node name="Value" parent="." instance=ExtResource("2")]
 layout_mode = 2

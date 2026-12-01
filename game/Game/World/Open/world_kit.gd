@@ -152,6 +152,10 @@ func _build_materials() -> void:
 	barrier.albedo_color = Color("b8b6ae")
 	var terrain: StandardMaterial3D = StandardMaterial3D.new()
 	terrain.vertex_color_use_as_albedo = true
+	# The soil palette (TileBuilder) is authored as sRGB hex; without this
+	# the colours were read as linear and the ground looked washed out
+	# (Stage 8 E1, item-e-audit V2).
+	terrain.vertex_color_is_srgb = true
 	terrain.roughness = 1.0
 	var label_board: StandardMaterial3D = StandardMaterial3D.new()
 	label_board.albedo_color = Color("0b6b38")

@@ -94,9 +94,39 @@ def apply_transforms() -> None:
             bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
 
 
+# Surface response by material family (name substring -> roughness,
+# metallic). First match wins; anything else is a matte 0.8 dielectric.
+_SURFACE = (
+    ("asphalt", 0.92, 0.0), ("rubber", 0.9, 0.0), ("bark", 0.95, 0.0), ("leaf", 0.8, 0.0),
+    ("wood", 0.85, 0.0), ("plaster", 0.9, 0.0), ("stone", 0.85, 0.0), ("canopy", 0.6, 0.0),
+    ("galv", 0.45, 0.8), ("shutter", 0.55, 0.6), ("tin", 0.5, 0.6), ("metal", 0.5, 0.7),
+    ("sign", 0.5, 0.0), ("brand", 0.45, 0.0), ("paint", 0.45, 0.0), ("trim", 0.6, 0.0),
+)
+
+
+def surface_for(name: str) -> tuple[float, float]:
+    low = name.lower()
+    for key, rough, metal in _SURFACE:
+        if key in low:
+            return rough, metal
+    return 0.8, 0.0
+
+
 def _mat(name: str, rgb: tuple[float, float, float]):
+    """A Principled BSDF material: the glTF exporter reads Base Color /
+    Roughness / Metallic from the node tree, not the viewport colour, so a
+    material with only diffuse_color shipped as flat 0.8 grey (Stage 8 E1,
+    item-e-audit V1). diffuse_color is kept for the viewport / previews."""
     m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    bsdf = m.node_tree.nodes["Principled BSDF"]
+    rough, metal = surface_for(name)
+    bsdf.inputs["Base Color"].default_value = (*rgb, 1.0)
+    bsdf.inputs["Roughness"].default_value = rough
+    bsdf.inputs["Metallic"].default_value = metal
     m.diffuse_color = (*rgb, 1.0)
+    m.roughness = rough
+    m.metallic = metal
     return m
 
 

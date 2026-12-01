@@ -66,6 +66,18 @@ COLLISION_SHAPES_WARN = 16
 MAX_SURFACES_WARN = 8           # draw calls per instance
 
 
+
+def is_blender_default_material(m: dict) -> bool:
+    """True for a material exported with Blender's default Principled values
+    and no texture: the sign of a material whose colour was set only in the
+    viewport (diffuse_color), which ships as flat grey (item-e-audit V1)."""
+    pbr = m.get("pbrMetallicRoughness", {})
+    if "baseColorTexture" in pbr or "metallicRoughnessTexture" in pbr:
+        return False
+    base = pbr.get("baseColorFactor", [1.0, 1.0, 1.0, 1.0])
+    return (all(abs(c - 0.8) < 1e-3 for c in base[:3]) and abs(pbr.get("roughnessFactor", 1.0) - 0.5) < 1e-3
+            and pbr.get("metallicFactor", 1.0) == 0)
+
 def read_glb(path: Path) -> tuple[dict, bytes]:
     data = path.read_bytes()
     magic, version, length = struct.unpack_from("<4sII", data, 0)
@@ -220,6 +232,9 @@ def validate(path: Path, category: str) -> dict:
     for i, m in enumerate(materials):
         if not MAT_RE.match(m.get("name", "")):
             errors.append(f"material '{m.get('name', '')}': expected M_<surface>_<variant>")
+        if is_blender_default_material(m):
+            errors.append(f"material '{m.get('name', '')}': Blender's untouched default (0.8 grey, roughness 0.5, "
+                          "no texture); set the Principled BSDF Base Color / Roughness (Stage 8 E1 V1)")
     report["materials"] = sorted(materials[i].get("name", "") for i in used_mats)
 
     for img in doc.get("images", []):

@@ -201,6 +201,7 @@ On Windows, `godot` means the full path of the Godot `.exe` you unzipped, such a
 | Retarder − / + | , / . | D-pad left / right |
 | Horn | H | Left stick click |
 | Camera (cab / chase / …) | C | Y |
+| Look around | Mouse (or hold right mouse button, see **Settings → Controls**); numpad 4 / 6 / 8 / 2 | Right stick |
 | Engine on/off | I | |
 | Couple trailer | T | D-pad up |
 | Diff lock / lift axle | L / U | |
@@ -213,6 +214,11 @@ On Windows, `godot` means the full path of the Godot `.exe` you unzipped, such a
 | Pause menu (save, settings, quit) | Esc | Start |
 | Photo mode / take photo | F2 / Enter | |
 | Performance overlay | F3 | |
+| Dismiss the newest notification | Delete | |
+
+**Free look:** by default the mouse always looks around while you drive, and the cursor is hidden. The cursor comes back in the pause menu (Esc), on the map and on every screen. The view eases back to the road about 1.5 s after you stop looking while the truck is moving. **Settings → Controls** offers "Hold right button" instead, plus look sensitivity and invert vertical look.
+
+**F3 overlay:** fps, average and worst frame time over the last second, GPU and CPU render time, the slowest physics step and physics steps per frame, streaming and traffic cost (open world), draw calls, objects, video memory. Memory is shown in debug builds only. The physics-model and surface rows of the driving HUD appear only while F3 is on.
 
 **Settings → Controls** lets you rebind any key: click an action, then press the new key. **Settings → Accessibility** has the one-handed **Keyboard layout** (left hand only, or right hand only with the arrow keys), tap-toggle handbrake and clutch, high contrast, reduced camera motion, and menus read aloud.
 

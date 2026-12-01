@@ -132,13 +132,35 @@ func test_inherited_scenes_keep_base_refs() -> void:
 func test_perf_hud_scene_rows_match_monitors() -> void:
 	var p: PerfHud = PerfHud.create()
 	add_child_autofree(p)
-	assert_eq(p.rows.size(), PerfHud.MONITORS.size(), "one scene row per monitor")
-	for m: Array in PerfHud.MONITORS:
-		assert_true(p.rows.has(m[0]), "row for %s" % m[0])
+	assert_eq(p.rows.size(), PerfHud.ROWS.size(), "one scene row per entry")
+	for k: StringName in PerfHud.ROWS:
+		assert_true(p.rows.has(k), "row for %s" % k)
 	p.visible = true
 	p._process(0.016)
 	var fps_row: KeyValueRow = p.rows[&"PERF_FPS"]
 	assert_ne(fps_row.value_label.text, "", "values written at runtime")
+	# Streaming / traffic rows appear only once the open world feeds them.
+	assert_false((p.rows[&"PERF_STREAM_MS"] as KeyValueRow).visible, "no world parts yet")
+	p.feed_parts({"stream_us": 2500, "traffic_us": 700})
+	p._process(0.016)
+	assert_true((p.rows[&"PERF_STREAM_MS"] as KeyValueRow).visible, "world parts shown")
+	# Static memory exists only in debug builds (0 in release).
+	assert_eq((p.rows[&"PERF_STATIC_MEM_MB"] as KeyValueRow).visible, OS.is_debug_build())
+
+
+## Stage 8 E1 (item-e-audit P7): frame times come from a one-second window
+## of real deltas (average and worst), not from TIME_PROCESS.
+func test_perf_hud_frame_window() -> void:
+	var p: PerfHud = PerfHud.create()
+	add_child_autofree(p)
+	for i: int in 9:
+		p.add_frame(0.02)
+	p.add_frame(0.82)   # one 820 ms hitch closes the 1 s window
+	p.feed_parts({"stream_us": 1000, "traffic_us": 0})
+	var s: Dictionary = p.sample()
+	assert_almost_eq(float(s[&"PERF_FRAME_WORST_MS"]), 820.0, 0.01)
+	assert_almost_eq(float(s[&"PERF_FRAME_AVG_MS"]), 100.0, 0.01)
+	assert_gt(float(s[&"PERF_PHYSICS_STEPS"]), 0.0)
 
 
 ## Script defaults never run property setters, so a component instantiated
