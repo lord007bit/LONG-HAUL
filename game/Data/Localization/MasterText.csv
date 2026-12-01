@@ -2523,7 +2523,7 @@ SET_ACCESS_NOTE,Subtitles are always on: every spoken line is shown as text with
 SET_ACCESS_COLOUR_BLIND,Colour-blind-safe colours,कलर-ब्लाइंड फ़्रेंडली रंग,Settings > Accessibility: on/off (status colours and map lines that stay distinct for colour-blind players),,neutral,40,,1a0ff5ef
 UI_COMMON_ON,On,चालू,Spoken by menu narration after a switch's name: the option is on,,neutral,8,,e0049a66
 UI_COMMON_OFF,Off,बंद,Spoken by menu narration after a switch's name: the option is off,,neutral,8,,e3de5ab0
-COS_DECAL_ART_NORTHERN,Northern truck art,उत्तर भारत की ट्रक कला,Truck decal / painted slogan,,neutral,24,"A full truck-art set: headboard, side medallions, border strips and rear slogan painted in this region's style.",3a408068
-COS_DECAL_ART_RAJASTHANI,Rajasthani truck art,राजस्थानी ट्रक कला,Truck decal / painted slogan,,neutral,24,"A full truck-art set: headboard, side medallions, border strips and rear slogan painted in this region's style.",a57be549
-COS_DECAL_ART_MAHARASHTRIAN,Maharashtrian truck art,महाराष्ट्रीय ट्रक कला,Truck decal / painted slogan,,neutral,24,"A full truck-art set: headboard, side medallions, border strips and rear slogan painted in this region's style.",477eda2e
-COS_DECAL_ART_SOUTHERN,Southern truck art,दक्षिण भारत की ट्रक कला,Truck decal / painted slogan,,neutral,24,"A full truck-art set: headboard, side medallions, border strips and rear slogan painted in this region's style.",d920e568
+COS_DECAL_ART_NORTHERN,Northern truck art,उत्तर भारत की ट्रक आर्ट,Truck decal / painted slogan,,neutral,24,"A full truck-art set: headboard, side medallions, border strips and rear slogan painted in this region's style.",3a408068
+COS_DECAL_ART_RAJASTHANI,Rajasthani truck art,राजस्थानी ट्रक आर्ट,Truck decal / painted slogan,,neutral,24,"A full truck-art set: headboard, side medallions, border strips and rear slogan painted in this region's style.",a57be549
+COS_DECAL_ART_MAHARASHTRIAN,Maharashtrian truck art,महाराष्ट्र की ट्रक आर्ट,Truck decal / painted slogan,,neutral,24,"A full truck-art set: headboard, side medallions, border strips and rear slogan painted in this region's style.",477eda2e
+COS_DECAL_ART_SOUTHERN,Southern truck art,दक्षिण भारत की ट्रक आर्ट,Truck decal / painted slogan,,neutral,24,"A full truck-art set: headboard, side medallions, border strips and rear slogan painted in this region's style.",d920e568
