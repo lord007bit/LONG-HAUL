@@ -9,6 +9,13 @@ name: exports
 on:
   push:
     branches: [main, "arena/**"]
+    # A version tag (git tag v0.7.0 && git push origin v0.7.0) also publishes
+    # a GitHub Release with ready-to-run zips (the `release` job below).
+    tags: ["v*"]
+  # Publishing a release from the GitHub web page (Releases -> Draft a new
+  # release) also builds and attaches the zips.
+  release:
+    types: [published]
   pull_request:
   workflow_dispatch:
 
@@ -124,3 +131,43 @@ jobs:
           }
           if ($failed -gt 0) { exit 1 }
           exit 0
+
+  # Publishes a GitHub Release for a version tag, only after both platform
+  # smokes pass. Players download LongHaul-<tag>-windows.zip or
+  # LongHaul-<tag>-linux.zip from the repository's Releases page
+  # (docs/production/how-to-play-guide.md, route A).
+  release:
+    if: startsWith(github.ref, 'refs/tags/v') && github.event_name != 'pull_request'
+    needs: [export, windows-smoke]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: long-haul-windows
+          path: LongHaul-windows
+      - uses: actions/download-artifact@v4
+        with:
+          name: long-haul-linux
+          path: LongHaul-linux
+      - name: Zip and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          chmod +x LongHaul-linux/long-haul.x86_64
+          zip -r9 "LongHaul-${TAG}-windows.zip" LongHaul-windows
+          zip -r9 "LongHaul-${TAG}-linux.zip" LongHaul-linux
+          sha256sum LongHaul-*.zip > SHA256SUMS.txt
+          files=("LongHaul-${TAG}-windows.zip" "LongHaul-${TAG}-linux.zip" SHA256SUMS.txt)
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            # Release made on the web page (or by an earlier run): attach / replace the files.
+            gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber "${files[@]}"
+          else
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --title "LONG HAUL $TAG" \
+              --notes "Windows: unzip, run LongHaul.exe. Linux: unzip, run long-haul.x86_64. Full guide: docs/production/how-to-play-guide.md" \
+              "${files[@]}"
+          fi
