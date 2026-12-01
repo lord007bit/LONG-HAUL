@@ -32,6 +32,13 @@ func show_telemetry(t: Dictionary, model_key: StringName) -> void:
 	model_row.set_value(model_key)
 
 
+## Developer readouts (physics model, surface): the open world shows them
+## only together with the F3 overlay (Stage 8 E1, item-e-audit G2).
+func set_dev_rows(on: bool) -> void:
+	model_row.visible = on
+	surface_row.visible = on
+
+
 ## Shows DriveAids.readouts(): rebuilds the badges only when the set of
 ## aids changes, otherwise updates them in place (called every frame).
 func show_aids(readouts: Array[Dictionary]) -> void:

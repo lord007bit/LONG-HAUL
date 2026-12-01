@@ -250,6 +250,12 @@ func _leave_world() -> void:
 		world_area = null
 
 
+## "Dismiss notification" key (Stage 8 E1): toasts close without the mouse.
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed(&"dismiss_toast") and notifications.dismiss_newest():
+		get_viewport().set_input_as_handled()
+
+
 func _on_notify(key: StringName, args: Dictionary, severity: StatusBadge.Status) -> void:
 	notifications.push(key, args, severity)
 	if MenuNarrator.enabled:

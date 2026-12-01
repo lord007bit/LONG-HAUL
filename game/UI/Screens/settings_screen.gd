@@ -30,6 +30,11 @@ const TABS: Array[Dictionary] = [
 @export var access_toggles: VBoxContainer
 @export var controls_preset: Dropdown
 @export var back_button: LocButton
+## Free look (Stage 8 E1): mouse mode, sensitivity, invert Y.
+@export var look_mode: Dropdown
+@export var look_sensitivity: HSlider
+@export var look_sensitivity_value: LocLabel
+@export var look_invert: CheckButton
 var pages: Dictionary = {}   # tab id -> Control
 var volume_sliders: Dictionary = {}   # bus -> HSlider
 var bind_buttons: Dictionary = {}     # action -> LocButton
@@ -59,6 +64,10 @@ func _populate() -> void:
 	for p: StringName in InputSetup.PRESETS.keys():
 		presets.append({"id": p, "key": StringName("SET_PRESET_" + String(p).to_upper())})
 	controls_preset.set_items(presets)
+	var look_modes: Array[Dictionary] = [{"id": &"always", "key": &"SET_LOOK_MODE_ALWAYS"}, {"id": &"hold", "key": &"SET_LOOK_MODE_HOLD"}]
+	look_mode.set_items(look_modes)
+	look_sensitivity.min_value = SettingsService.LOOK_SENSITIVITY_MIN
+	look_sensitivity.max_value = SettingsService.LOOK_SENSITIVITY_MAX
 	var langs: Array[Dictionary] = []
 	for code: String in LocaleService.available_languages:
 		langs.append({"id": StringName(code), "key": StringName("SET_LANGUAGE_NAME_" + code.to_upper())})
@@ -97,6 +106,10 @@ func _ready() -> void:
 	for key: String in access_buttons.keys():
 		(access_buttons[key] as CheckButton).set_pressed_no_signal(bool(SettingsService.get_value("access", key)))
 	controls_preset.select_id(StringName(SettingsService.get_value("access", "controls_preset")))
+	look_mode.select_id(StringName(SettingsService.get_value("controls", "look_mode")))
+	look_sensitivity.set_value_no_signal(float(SettingsService.get_value("controls", "look_sensitivity")))
+	_show_look_sensitivity(look_sensitivity.value)
+	look_invert.set_pressed_no_signal(bool(SettingsService.get_value("controls", "look_invert_y")))
 
 
 ## {"tab": id} opens Settings on that tab (e.g. &"access").
@@ -123,6 +136,23 @@ func _on_ui_scale_changed(val: float) -> void:
 
 func _on_graphics_changed(id: StringName) -> void:
 	SettingsService.set_graphics_tier(String(id))
+
+
+func _on_look_mode_changed(id: StringName) -> void:
+	SettingsService.set_look_mode(String(id))
+
+
+func _on_look_sensitivity_changed(val: float) -> void:
+	SettingsService.set_look_sensitivity(val)
+	_show_look_sensitivity(val)
+
+
+func _show_look_sensitivity(val: float) -> void:
+	look_sensitivity_value.set_key(&"UI_COMMON_PERCENT_VALUE", {"value": int(round(val * 100.0))})
+
+
+func _on_look_invert_toggled(on: bool) -> void:
+	SettingsService.set_look_invert_y(on)
 
 
 func _on_reset_bindings_pressed() -> void:

@@ -45,6 +45,9 @@ def main() -> int:
     expect(lambda d: d["materials"][0].__setitem__("name", "Wood"), "prop", "M_<surface>_<variant>")
     expect(lambda d: d["meshes"][d["nodes"][0]["mesh"]].__setitem__("name", "Cube.001"), "prop", "expected '")
     expect(lambda d: d["asset"].__setitem__("version", "1.0"), "prop", "asset.version")
+    expect(lambda d: d["materials"][0].__setitem__("pbrMetallicRoughness",
+           {"baseColorFactor": [0.8, 0.8, 0.8, 1.0], "metallicFactor": 0, "roughnessFactor": 0.5}),
+           "prop", "untouched default")
     expect(lambda d: d["nodes"][0].__setitem__("name", "prop_milestone_wheel"), "prop", "treats as the 'wheel' import hint")
     expect(lambda d: d["nodes"][0].__setitem__("name", "prop_milestone_occ_01"), "prop", "treats as the 'occ' import hint")
 

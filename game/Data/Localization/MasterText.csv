@@ -449,8 +449,6 @@ HUD_MODEL_VEHICLE_BODY,Engine vehicle model,इंजन का वाहन म
 HUD_CONTROLS_HINT,W/S drive and brake · A/D steer · Q/E gears · C camera · R reset · F3 stats · Esc menu,W/S चलाएँ और ब्रेक · A/D मोड़ें · Q/E गियर · C कैमरा · R रीसेट · F3 आँकड़े · Esc मेन्यू,Control hint; key letters follow default bindings,,neutral,110,,53780fad
 HUD_DOCKED,Docked at the loading bay.,लोडिंग बे पर डॉक हो गए।,Notification when parked in the dock,,friendly,40,,b47ab877
 PERF_FPS,Frames per second,फ़्रेम प्रति सेकंड,Performance overlay row (developer),,neutral,20,,0d0b09df
-PERF_FRAME_MS,Frame time (ms),फ़्रेम समय (मिसे),Performance overlay row (developer),,neutral,20,,c91e2c5a
-PERF_PHYSICS_MS,Physics time (ms),फ़िज़िक्स समय (मिसे),Performance overlay row (developer),,neutral,20,,56c1c58b
 PERF_DRAW_CALLS,Draw calls,ड्रॉ कॉल,Performance overlay row (developer),,neutral,20,,bc0da953
 PERF_OBJECTS,Objects drawn,दिखाई गई चीज़ें,Performance overlay row (developer),,neutral,20,,bf439808
 PERF_VIDEO_MEM_MB,Video memory (MB),वीडियो मेमोरी (एमबी),Performance overlay row (developer),,neutral,20,,7f4d0530
@@ -2527,3 +2525,22 @@ COS_DECAL_ART_NORTHERN,Northern truck art,उत्तर भारत की �
 COS_DECAL_ART_RAJASTHANI,Rajasthani truck art,राजस्थानी ट्रक आर्ट,Truck decal / painted slogan,,neutral,24,"A full truck-art set: headboard, side medallions, border strips and rear slogan painted in this region's style.",a57be549
 COS_DECAL_ART_MAHARASHTRIAN,Maharashtrian truck art,महाराष्ट्र की ट्रक आर्ट,Truck decal / painted slogan,,neutral,24,"A full truck-art set: headboard, side medallions, border strips and rear slogan painted in this region's style.",477eda2e
 COS_DECAL_ART_SOUTHERN,Southern truck art,दक्षिण भारत की ट्रक आर्ट,Truck decal / painted slogan,,neutral,24,"A full truck-art set: headboard, side medallions, border strips and rear slogan painted in this region's style.",d920e568
+PERF_FRAME_AVG_MS,Frame avg (ms),फ़्रेम औसत (मिसे),"Performance overlay row (developer, F3)",,neutral,20,"Average frame time over the last second, in milliseconds.",60869459
+PERF_FRAME_WORST_MS,Frame worst (ms),फ़्रेम अधिकतम (मिसे),"Performance overlay row (developer, F3)",,neutral,20,"Slowest single frame in the last second, in milliseconds.",c86cfc05
+PERF_GPU_MS,GPU time (ms),जीपीयू समय (मिसे),"Performance overlay row (developer, F3)",,neutral,20,Time the graphics card spent drawing the last frame.,c2636626
+PERF_CPU_RENDER_MS,CPU render (ms),सीपीयू रेंडर (मिसे),"Performance overlay row (developer, F3)",,neutral,20,Time the processor spent preparing the last frame for drawing.,f375ba7c
+PERF_PHYSICS_STEP_MS,Physics step (ms),फ़िज़िक्स स्टेप (मिसे),"Performance overlay row (developer, F3)",,neutral,20,Slowest single physics step in the last second.,88c50d7d
+PERF_PHYSICS_STEPS,Physics steps/frame,फ़िज़िक्स स्टेप/फ़्रेम,"Performance overlay row (developer, F3)",,neutral,20,How many physics steps run per drawn frame on average.,34f2082b
+PERF_STREAM_MS,Streaming max (ms),स्ट्रीमिंग अधिकतम (मिसे),"Performance overlay row (developer, F3)",,neutral,20,Slowest per-frame cost of loading world tiles in the last second.,218714b7
+PERF_TRAFFIC_MS,Traffic max (ms),ट्रैफ़िक अधिकतम (मिसे),"Performance overlay row (developer, F3)",,neutral,20,Slowest per-frame cost of the traffic simulation in the last second.,9ac4db89
+SET_LOOK_MODE,Mouse look,माउस से देखना,Settings > Controls: dropdown label (how the mouse turns the camera),,neutral,32,,c376d3a3
+SET_LOOK_MODE_ALWAYS,Always on,हमेशा चालू,Settings > Controls: mouse look option,,neutral,24,Every mouse movement looks around; the cursor is hidden while driving and comes back in menus.,531e4565
+SET_LOOK_MODE_HOLD,Hold right button,दायाँ बटन दबाए रखें,Settings > Controls: mouse look option,,neutral,24,The mouse looks around only while the right button is held; letting go returns the view.,8d5284bb
+SET_LOOK_SENSITIVITY,Look sensitivity,देखने की संवेदनशीलता,Settings > Controls: slider label (mouse look speed),,neutral,32,,b6d4e83a
+SET_LOOK_INVERT_Y,Invert vertical look,ऊपर-नीचे देखना उलटें,Settings > Controls: on/off (moving the mouse up looks down),,neutral,40,,41936cd8
+SET_LOOK_NOTE,"Look around with the mouse, the look keys or the right stick. While you drive, the view returns to the road by itself.","माउस, देखने की कुंजियों या दाएँ स्टिक से चारों ओर देखें। ड्राइव करते समय नज़र अपने-आप सड़क पर लौट आती है।",Settings > Controls: explanatory caption under the look settings,,friendly,140,,a6122c86
+SET_ACTION_LOOK_LEFT,Look left,बाएँ देखें,Settings > Controls: action name in key rebinding,,neutral,32,,e1af28a0
+SET_ACTION_LOOK_RIGHT,Look right,दाएँ देखें,Settings > Controls: action name in key rebinding,,neutral,32,,b014d3d7
+SET_ACTION_LOOK_UP,Look up,ऊपर देखें,Settings > Controls: action name in key rebinding,,neutral,32,,6d7049b8
+SET_ACTION_LOOK_DOWN,Look down,नीचे देखें,Settings > Controls: action name in key rebinding,,neutral,32,,0c40f3ca
+SET_ACTION_DISMISS_TOAST,Dismiss notification,सूचना हटाएँ,Settings > Controls: action name (closes the newest notification),,neutral,32,,dc83cd80

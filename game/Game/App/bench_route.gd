@@ -29,6 +29,13 @@ const TARGETS: Dictionary = {
 	"low": {"name": "Minimum", "fps": 30.0, "p1": 24.0}, "medium": {"name": "Minimum", "fps": 30.0, "p1": 24.0},
 	"high": {"name": "Recommended", "fps": 60.0, "p1": 45.0}, "ultra": {"name": "Recommended", "fps": 60.0, "p1": 45.0},
 }
+## Stage 8 item E (owner-approved 2026-12-01, item-e-audit section 2): per-tier
+## targets on the integrated-GPU test machine, alongside the D-4 class above.
+## Ultra has no iGPU target (its look stays unchanged). Every tier: no frame
+## over HITCH_MS once the world has loaded.
+const IGPU_TARGETS: Dictionary = {
+	"low": {"fps": 60.0, "p1": 45.0}, "medium": {"fps": 45.0, "p1": 30.0}, "high": {"fps": 30.0, "p1": 24.0},
+}
 
 var app: AppRoot
 var speed_mps: float = 90.0 / 3.6
@@ -46,6 +53,7 @@ var _last_usec: int = 0
 var _start_usec: int = 0
 var _idx: int = 0
 var _mem_peak: float = 0.0
+var _vram_peak: float = 0.0
 
 
 static func requested() -> bool:
@@ -192,6 +200,7 @@ func _process(_delta: float) -> void:
 	stream_us.append(int(world.frame_parts.get("stream_us", 0)))
 	traffic_us.append(int(world.frame_parts.get("traffic_us", 0)))
 	_mem_peak = maxf(_mem_peak, Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0)
+	_vram_peak = maxf(_vram_peak, Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0)
 
 
 ## Frames per second of the slowest `frac` of frames (1 % low = 0.01).
@@ -205,6 +214,21 @@ static func low_fps(ms: PackedFloat32Array, frac: float) -> float:
 	for i: int in n:
 		total += sorted[sorted.size() - 1 - i]
 	return 1000.0 / (total / float(n))
+
+
+static func max_i(v: PackedInt32Array) -> int:
+	var m: int = 0
+	for x: int in v:
+		m = maxi(m, x)
+	return m
+
+
+## The iGPU verdict for a tier: null when the tier has no iGPU target.
+static func igpu_verdict(p_tier: String, avg: float, p1: float, worst_ms: float) -> Variant:
+	if not IGPU_TARGETS.has(p_tier):
+		return null
+	var t: Dictionary = IGPU_TARGETS[p_tier]
+	return avg >= float(t["fps"]) and p1 >= float(t["p1"]) and worst_ms <= HITCH_MS
 
 
 static func mean_i(v: PackedInt32Array) -> float:
@@ -232,8 +256,12 @@ func report() -> Dictionary:
 		"seconds": total_ms / 1000.0, "frames": frames_ms.size(),
 		"avg_fps": avg, "p1_low_fps": p1, "p01_low_fps": low_fps(frames_ms, 0.001),
 		"worst_frame_ms": worst, "hitches_over_50ms": hitches,
-		"stream_us_avg": mean_i(stream_us), "traffic_us_avg": mean_i(traffic_us), "static_mem_peak_mb": _mem_peak,
+		"stream_us_avg": mean_i(stream_us), "traffic_us_avg": mean_i(traffic_us),
+		"stream_us_max": max_i(stream_us), "traffic_us_max": max_i(traffic_us),
+		# Static memory is tracked only by debug builds (0 in release): null there.
+		"static_mem_peak_mb": _mem_peak if PerfHud.memory_available() else null, "video_mem_peak_mb": _vram_peak,
 		"tier": tier, "target": target, "meets_target": avg >= float(target["fps"]) and p1 >= float(target["p1"]),
+		"igpu_target": IGPU_TARGETS.get(tier, null), "meets_igpu_target": igpu_verdict(tier, avg, p1, worst),
 		"godot": Engine.get_version_info()["string"], "os": OS.get_name(), "renderer": RenderingServer.get_current_rendering_method(),
 		"gpu": RenderingServer.get_video_adapter_name(), "cpu": OS.get_processor_name(), "cores": OS.get_processor_count(),
 		"headless": DisplayServer.get_name() == "headless",

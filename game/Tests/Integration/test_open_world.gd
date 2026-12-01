@@ -5,13 +5,17 @@ extends GutTest
 ## Solapur set through the map, weather reaching the road surfaces.
 
 var world: OpenWorld
+var _notes: Array[StringName] = []
+var _start_events_before_world: int = 0
 
 
 func before_all() -> void:
 	# A Stage 3 career: the open world drives the career's active truck.
 	SimHost.new_career(20261129)
+	_start_events_before_world = SimHost.pending_start_events()
 	SimHost.paused = false
 	world = OpenWorld.new(&"dharashiv")
+	world.notify.connect(func(key: StringName, _args: Dictionary) -> void: _notes.append(key))
 	add_child(world)
 	await wait_until(func() -> bool: return world.phase == OpenWorld.Phase.PLAYING, 90.0)
 
@@ -27,6 +31,27 @@ func test_reaches_playing_with_ring_loaded() -> void:
 	assert_true(world.streamer.is_area_ready(1), "3x3 tiles around the truck are built")
 	assert_false(world.world_hud.loading_panel.visible, "loading panel hidden")
 	assert_true(world.hud.visible, "driving HUD shown")
+
+
+## Stage 8 E1 (item-e-audit G1): the Chapter 1 opening used to fire before
+## the world listened; it now waits and shows once the road is on screen.
+func test_story_opening_shows_when_driving_starts() -> void:
+	assert_gt(_start_events_before_world, 0, "the career start kept its story events")
+	assert_eq(SimHost.pending_start_events(), 0, "shown once the world was ready")
+	assert_true(_notes.has(&"STORY_TOAST_CHAPTER"), "chapter card toast")
+	assert_true(_notes.has(&"HUD_JOURNAL_HINT"), "the waiting call points at the journal")
+	assert_eq(SimHost.flush_start_events(), 0, "only once")
+
+
+## Stage 8 E1 (G2): one control-hint line, developer rows only with F3.
+func test_hud_clean_and_dev_rows_follow_f3() -> void:
+	assert_false(world.hud.hint.visible, "the world HUD's hint is the only one")
+	assert_false(world.hud.model_row.visible, "physics model row hidden")
+	world._unhandled_input(_action(&"toggle_perf_hud"))
+	assert_true(world.perf.visible)
+	assert_true(world.hud.model_row.visible, "developer rows with F3")
+	world._unhandled_input(_action(&"toggle_perf_hud"))
+	assert_false(world.hud.surface_row.visible)
 
 
 func test_truck_rests_on_the_road() -> void:

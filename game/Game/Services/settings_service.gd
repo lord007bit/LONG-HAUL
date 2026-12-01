@@ -15,6 +15,10 @@ const GRAPHICS_TIERS: PackedStringArray = ["low", "medium", "high", "ultra"]
 const AUDIO_BUSES: PackedStringArray = ["Master", "Music", "SFX", "Voice"]
 ## Accessibility on/off options (section "access"), in Settings order.
 const ACCESS_TOGGLES: PackedStringArray = ["high_contrast", "colour_blind", "reduce_motion", "menu_narration", "toggle_handbrake", "toggle_clutch"]
+## Free look (Stage 8 E1, item-e-audit G3), section "controls".
+const LOOK_MODES: PackedStringArray = ["always", "hold"]
+const LOOK_SENSITIVITY_MIN: float = 0.25
+const LOOK_SENSITIVITY_MAX: float = 2.0
 
 var path: String = DEFAULT_PATH
 var _cfg: ConfigFile = ConfigFile.new()
@@ -34,6 +38,7 @@ func defaults() -> Dictionary:
 		"audio": {"Master": 0.8, "Music": 0.6, "SFX": 0.8, "Voice": 0.9, "radio_station": "sur_sangam"},
 		"access": {"high_contrast": false, "colour_blind": false, "reduce_motion": false, "menu_narration": false,
 			"toggle_handbrake": false, "toggle_clutch": false, "controls_preset": "default"},
+		"controls": {"look_mode": "always", "look_sensitivity": 1.0, "look_invert_y": false},
 	}
 
 
@@ -72,6 +77,38 @@ func apply_all() -> void:
 	InputSetup.load_bindings(_cfg)
 	for key: String in ACCESS_TOGGLES:
 		apply_access(key, bool(get_value("access", key)))
+	apply_look(String(get_value("controls", "look_mode")), float(get_value("controls", "look_sensitivity")),
+		bool(get_value("controls", "look_invert_y")))
+
+
+# --- Free look (Stage 8 E1) ----------------------------------------------------
+func set_look_mode(mode: String) -> bool:
+	if not LOOK_MODES.has(mode):
+		return false
+	set_value("controls", "look_mode", mode)
+	_apply_look_settings()
+	return true
+
+
+func set_look_sensitivity(v: float) -> void:
+	set_value("controls", "look_sensitivity", clampf(v, LOOK_SENSITIVITY_MIN, LOOK_SENSITIVITY_MAX))
+	_apply_look_settings()
+
+
+func set_look_invert_y(on: bool) -> void:
+	set_value("controls", "look_invert_y", on)
+	_apply_look_settings()
+
+
+func _apply_look_settings() -> void:
+	apply_look(String(get_value("controls", "look_mode")), float(get_value("controls", "look_sensitivity")),
+		bool(get_value("controls", "look_invert_y")))
+
+
+func apply_look(mode: String, sensitivity: float, invert_y: bool) -> void:
+	ChaseCamera.look_mode = ChaseCamera.LookMode.HOLD if mode == "hold" else ChaseCamera.LookMode.ALWAYS
+	ChaseCamera.look_sensitivity = clampf(sensitivity, LOOK_SENSITIVITY_MIN, LOOK_SENSITIVITY_MAX)
+	ChaseCamera.look_invert_y = invert_y
 
 
 # --- Accessibility (Stage 7 S7-E) ----------------------------------------------

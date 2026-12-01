@@ -36,6 +36,14 @@ const ACTIONS: Dictionary = {
 	&"radio_next": {"key": KEY_V},
 	&"photo_mode": {"key": KEY_F2},
 	&"photo_capture": {"key": KEY_ENTER},
+	# Stage 8 E1 free look (item-e-audit G3): numpad and the right stick
+	# (the mouse is handled by ChaseCamera); no preset uses the numpad.
+	&"look_left": {"key": KEY_KP_4, "joy_axis": JOY_AXIS_RIGHT_X, "axis_sign": -1.0},
+	&"look_right": {"key": KEY_KP_6, "joy_axis": JOY_AXIS_RIGHT_X, "axis_sign": 1.0},
+	&"look_up": {"key": KEY_KP_8, "joy_axis": JOY_AXIS_RIGHT_Y, "axis_sign": -1.0},
+	&"look_down": {"key": KEY_KP_2, "joy_axis": JOY_AXIS_RIGHT_Y, "axis_sign": 1.0},
+	# Closes the newest toast without the mouse (item-e-audit G5).
+	&"dismiss_toast": {"key": KEY_DELETE},
 }
 
 ## One-handed keyboard presets (GDD §7, Stage 7 S7-E): keyboard keys that
@@ -48,7 +56,7 @@ const PRESETS: Dictionary = {
 		&"horn": KEY_B, &"open_map": KEY_TAB, &"parking_brake": KEY_X,
 		&"retarder_down": KEY_1, &"retarder_up": KEY_2, &"diff_lock": KEY_3, &"lift_axle": KEY_4,
 		&"engine_toggle": KEY_5, &"open_jobs": KEY_F5, &"open_skills": KEY_F6, &"open_profile": KEY_F7,
-		&"open_journal": KEY_F8, &"photo_capture": KEY_CAPSLOCK,
+		&"open_journal": KEY_F8, &"photo_capture": KEY_CAPSLOCK, &"dismiss_toast": KEY_6,
 	},
 	&"right_hand": {
 		&"accelerate": KEY_UP, &"brake": KEY_DOWN, &"steer_left": KEY_LEFT, &"steer_right": KEY_RIGHT,

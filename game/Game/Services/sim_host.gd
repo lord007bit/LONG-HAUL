@@ -19,6 +19,11 @@ var paused: bool = true
 var career_id: String = ""
 var _accumulator: float = 0.0
 var _game_seconds_debt: float = 0.0
+## Events of the career start (Chapter 1 opening) kept until the first
+## driving scene is ready to show them (Stage 8 E1, item-e-audit G1: they
+## used to fire before anything listened, so the story never announced
+## itself). Emitted by flush_start_events().
+var _start_events: Array[SimEvent] = []
 
 
 func has_world() -> bool:
@@ -45,14 +50,31 @@ func new_career(seed_value: int) -> SimWorld:
 	if not r.ok:
 		push_error("SimHost.new_career: starter setup failed: %s" % r.error_key)
 		command_failed.emit(r.error_key, r.error_args)
-	# Stage 4: the Chapter 1 opening starts with the career.
-	world.execute(StoryCommands.StartStory.new())
+	# Stage 4: the Chapter 1 opening starts with the career; its events wait
+	# for the open world (flush_start_events).
+	var s: SimResult = world.execute(StoryCommands.StartStory.new())
+	_start_events = s.events if s.ok else ([] as Array[SimEvent])
 	world_replaced.emit()
 	return world
 
 
+## Emits the career-start events once (the open world calls this when the
+## player can see the road). Returns how many were emitted.
+func flush_start_events() -> int:
+	var list: Array[SimEvent] = _start_events
+	_start_events = []
+	for e: SimEvent in list:
+		sim_event.emit(e)
+	return list.size()
+
+
+func pending_start_events() -> int:
+	return _start_events.size()
+
+
 func replace_world(w: SimWorld) -> void:
 	world = w
+	_start_events = []
 	world_replaced.emit()
 
 

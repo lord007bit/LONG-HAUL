@@ -32,6 +32,17 @@ func queued_count() -> int:
 	return _queue.size()
 
 
+## The "dismiss notification" key (Stage 8 E1): closes the newest toast on
+## screen, so nothing needs the mouse while driving. False if none is shown.
+func dismiss_newest() -> bool:
+	for i: int in range(get_child_count() - 1, -1, -1):
+		var t: Toast = get_child(i) as Toast
+		if t != null and not t.is_queued_for_deletion():
+			t.dismiss()
+			return true
+	return false
+
+
 func _pump() -> void:
 	while visible_count() < max_visible and not _queue.is_empty():
 		var d: Dictionary = _queue.pop_front()
