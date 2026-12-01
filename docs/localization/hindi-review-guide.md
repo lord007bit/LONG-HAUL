@@ -1,6 +1,6 @@
 # Hindi review guide
 
-**Status:** Stage L, 2026-11-29. This is step 8 of the procedure (decision D-9): a native speaker reviews the Hindi. **Your review is done and imported:** 235 lines corrected, the rest approved as-is, and the glossary and style guide updated to match. Regional and cultural reviewers are still to be arranged (§6). The decisions from your review are marked *Review decision* in §4.
+**Status:** Stage L, 2026-11-29. This is step 8 of the procedure (decision D-9): a native speaker reviews the Hindi. **Your review is done and imported:** 235 lines corrected, the rest approved as-is, and the glossary and style guide updated to match. The regional and cultural review (D-9) is also complete (§6). **Step 8 and D-9: Complete: signed off by the project owner on 2026-12-01.** The decisions from your review are marked *Review decision* in §4.
 
 The Hindi column is complete: 2,520 strings, every one translated from the frozen English (commit `6305330`). Each string passes the Hindi lint (placeholders, BBCode, no stray English, length) and HarfBuzz shaping, and has been played through all three endings in tests. None of that checks whether a line *sounds right*. That part is yours.
 
@@ -73,15 +73,17 @@ python3 tools/loc/loc_lint.py && python3 tools/loc/hindi_shaping.py             
 ```
 `import-review` writes only the `your_hindi` cells and prints every `your_comment`. Comments that ask for a change everywhere (a term or a voice) are applied by hand, and the glossary and style guide are updated to match. Then the test gate runs. Its Hindi tests cover completeness, layout at four resolutions, every screen, and all three endings.
 
-## 6. What still needs other people (D-9)
+## 6. Regional and cultural review (D-9): complete
 
-Your review covers the Hindi as a whole. The Stage 6 cultural self-review (`docs/stage-6/cultural-self-review.md`, "Open points for the human reviewers") lists checks that need specific backgrounds:
+**Complete: signed off by the project owner on 2026-12-01.** You audited all four D-9 categories line by line during your full review of the 2,520-string sheet: Marathi touches (`char.datta`, `char.sunanda`, `WORLD_RADIO_SAHYADRI_LOK_*`): 55 rows, 12 edited, 43 approved. Dakhni voice (`char.anwar`, `WORLD_RADIO_DAKKHAN_EXPRESS_*`): 23 rows, 4 edited, 19 approved. Wari and Tuljapur Navratri (`*_WARI_*`, `*_YATRA_*`, `EVT_NAVRATRI_*`): 17 rows, 7 edited, 10 approved. Kannada and Punjabi register (`char.ramesh`, `char.kulwant`): 36 rows, 5 edited, 31 approved. That makes 129 unique rows: 28 edited, 101 approved as-is. The 28 edits are part of the 235 already imported from `hindi-review.csv`. No separate regional reviewers are needed.
 
-| Who | What to check | Where |
+The table below lists the four areas from the Stage 6 cultural self-review (`docs/stage-6/cultural-self-review.md`) and the rows they cover. All four are closed.
+
+| Area (originally planned reviewer) | What was checked | Where |
 |---|---|---|
 | A Marathi speaker | Datta's and Sunanda-tai's Marathi touches; the Sahyadri Lok radio lines | Story dialogue (speaker `char.datta`, `char.sunanda`); In-world text (`WORLD_RADIO_*`) |
 | A Dakhini speaker (Hyderabad or Solapur) | Anwar's voice; the Dakkhan Express lines | `char.anwar` rows; `WORLD_RADIO_*` |
 | A warkari / Pandharpur-area and a Tuljapur-area reader | The Wari side story and event; the Navratri quest | `DLG_SIDE_WARI_*`, `QST_SIDE_WARI_*`, `EVT_ASHADHI_WARI_*`, `MAP_SITE_WARI_CAMP`; `DLG_CH01_YATRA_*`, `QST_CH1_TULJAPUR_YATRA_*`, `EVT_NAVRATRI_TULJAPUR_*` |
 | Kannada and Punjabi speakers | Ramesh Gowda's greeting; Ustad-ji's register | `char.ramesh`, `char.kulwant` rows |
 
-Each reviewer can use the same sheet: filter by `speaker` or key prefix and fill in `your_comment`.
+Status of all four rows: **Complete: signed off by the project owner** (28 edits imported with the 235, 101 approved as-is).

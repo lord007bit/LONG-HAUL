@@ -1,7 +1,7 @@
 # Stage 7 Report: Integration & Validation (final QA)
 
 **Date:** 2026-12-01. **Engine:** Godot 4.7.2-stable (built from the pinned source in the sandbox; CI uses the official binaries). **Branch:** `arena/930926a0-long-haul`. **Version:** `0.7.0-rc1`.
-**Status:** release-candidate code is complete, the gate is green, and the exported builds pass the release flow on Linux and Windows. The Windows export's CI smoke also caught an intermittent **crash on leaving the road**. It was traced to a freed engine-audio stream and fixed (S7-W1, §2 and §7). Stage 7 acceptance still needs **two things only you can give** (§6): numbers from the benchmark route on your Minimum and Recommended machines (D-4), and a decision on the synthesised engine sounds (S2 waiver or recordings).
+**Status:** release-candidate code is complete, the gate is green, and the exported builds pass the release flow on Linux and Windows. The Windows export's CI smoke also caught an intermittent **crash on leaving the road**. It was traced to a freed engine-audio stream and fixed (S7-W1, §2 and §7). The synthesised engine sounds are **waived for this release by you** (2026-12-01, §5). D-9 is **complete and signed off by you** (§9). One acceptance item is still open, and you will do it later: numbers from the benchmark route on your Minimum and Recommended machines (D-4, §4).
 
 Labels follow `docs/qa/testing-strategy.md` §1:
 - **Implementation:** Fully implemented / Partially implemented / Prototype / Placeholder / Not implemented.
@@ -90,13 +90,13 @@ In an exported build: `LongHaul.exe -- --bench-route --bench-tier=high`. The JSO
 
 **Soak:** the Stage 5 two-hour headless sim soak (`test_two_hour_soak_and_thirty_days`) still passes in the gate. A long rendered soak (memory over an hour of driving) is **Not tested**. The benchmark route (about 8 minutes, peak static memory in its report) is the closest check.
 
-## 5. Placeholders and waivers needed
+## 5. Placeholders and waivers
 
 `release_audit` shows what still ships as a stand-in:
 
 | Item | Severity | Status | What I need from you |
 |---|---|---|---|
-| **11 truck engine banks** are rendered by the project's own synthesiser, not recorded from real engines | **S2** (testing-strategy §8: a synth-only engine in the shipped build) | Placeholder | **A waiver for 0.7.0-rc1, or recordings.** The recording guide is `docs/production/recorded-engine-sound-guide.md` (Stage 4 slot). The game picks up `Assets/Audio/Trucks/<id>/engine.json` banks with no code change |
+| **11 truck engine banks** are rendered by the project's own synthesiser, not recorded from real engines | **S2** (testing-strategy §8: a synth-only engine in the shipped build) | Placeholder, **waived** | **Waived by the project owner on 2026-12-01 ("engine sounds are fine for this release").** Recordings can replace them later with no code change: the game picks up `Assets/Audio/Trucks/<id>/engine.json` banks (guide: `docs/production/recorded-engine-sound-guide.md`) |
 | Voice: 0 of 254 voiceable lines recorded | S3 (D-8 chose text-only with subtitles until voice production) | Not implemented (by decision) | Nothing for now. Lines play as text with speaker names |
 | Greybox trucks | — | **0 left** | — |
 | Screen-only workshop or dealer | — | **0 left**: all 4 yard roles have drive-in yards and buildings | — |
@@ -121,7 +121,7 @@ In an exported build: `LongHaul.exe -- --bench-route --bench-tier=high`. The JSO
 | Business: company, drivers, dispatch, depots, loans and the loan picker, insurance, tax, overdraft | Fully implemented | Tested–passed (business suites; 500-truck benchmark; parity tests) |
 | Story campaign: 6 chapters, 70 quests, 3 endings, phone, journal, world events | Fully implemented (text only) | Tested–passed: `test_campaign_autopilot` reaches every ending; probe hours merge 96.1, independent 58.7, Patil 92.1 |
 | **Save and load** | **Fully implemented (Stage 7 fix)**: autosave, manual save, pause menu, Continue, Load, v1–v6 migration | Tested–passed (§2, §3) |
-| Localization English + Hindi, live switch | Fully implemented. **The D-9 regional review is open** (§9) | Tested–passed (Stage L suites and lints) |
+| Localization English + Hindi, live switch | Fully implemented. **D-9 complete, signed off by you** (§9) | Tested–passed (Stage L suites and lints) |
 | Photo mode | Fully implemented | Tested–passed |
 | Settings: language, UI scale, graphics tiers, audio buses, remapping | Fully implemented | Tested–passed (`test_locale_settings.gd`, crawler) |
 | Accessibility | Fully implemented (§3 table); TTS depends on OS voices | Tested–passed (logic); TTS audio: Not tested |
@@ -133,7 +133,7 @@ In an exported build: `LongHaul.exe -- --bench-route --bench-tier=high`. The JSO
 | Performance on your hardware | Benchmark implemented | **Not tested (D-4)** |
 
 **Known issues still open:**
-- **S2**, waiver needed: synthesised engine banks (§5).
+- **S2, waived by you:** synthesised engine banks (§5).
 - **S3:**
   - Truck models are below the GDD triangle target, and there is no decal truck art.
   - Hero set-pieces (story-location interiors, unique dhaba, fuel and toll buildings) are not built.
@@ -194,16 +194,17 @@ Source: `tools/loc/rows/stage7_save.py`. They follow the glossary and style guid
 | `UI_COMMON_ON` | On (spoken by narration) | चालू |
 | `UI_COMMON_OFF` | Off (spoken by narration) | बंद |
 
-## 9. Reminder: D-9 regional review (you asked for this after Stage 7)
+## 9. D-9 regional and cultural review: complete
 
-Now that Stage 7's work is done, the regional review is yours to schedule:
-- **Marathi:** Sunanda-tai, Datta, the Sahyadri Lok RJ.
-- **Dakhni:** Anwar, Dakkhan Express.
-- **The Wari and Tuljapur scenes.**
-- **Kannada and Punjabi touches:** Ramesh Gowda, Ustad-ji.
-- **Photo references** for the visual library.
+**Signed off by the project owner on 2026-12-01.** You audited all 129 rows in the four areas line by line during your full Hindi review:
+- Marathi: 55 rows, 12 edited.
+- Dakhni: 23 rows, 4 edited.
+- Wari and Tuljapur: 17 rows, 7 edited.
+- Kannada and Punjabi: 36 rows, 5 edited.
 
-Rows to filter: `docs/localization/hindi-review-guide.md` §6. Open points: `docs/stage-6/cultural-self-review.md`.
+The 28 edits were already imported with the 235. No separate regional reviewers are needed. Details: `docs/localization/localization-audit.md` §9.
+
+Separate from D-9: `docs/reference/` has no photo references (the sandbox cannot reach image hosts).
 
 ## 10. Gate, CI and pull request
 

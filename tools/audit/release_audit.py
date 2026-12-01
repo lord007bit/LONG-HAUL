@@ -20,6 +20,8 @@ exit 1 only with --strict):
   * an engine bank whose SOURCE.md says it is rendered, not recorded
     (synth-only engine);
   * dialogue / radio voice lines without recordings (text-only, informative).
+Kinds listed in tools/audit/waivers.json are reported as waived (with who and
+when) and do not count as open placeholders.
 
     python3 tools/audit/release_audit.py [--strict] [--json OUT]
 """
@@ -132,7 +134,17 @@ def audit() -> dict:
     if music.exists() and "rendered, not sampled" in music.read_text(encoding="utf-8").lower():
         info.append("music: original, synthesised by tools/audio/render_music.py (not a placeholder rule)")
     info.append("own asset counts: " + " ".join(f"{k}={v}" for k, v in counts.items()))
-    return {"errors": errors, "placeholders": placeholders, "info": info, "counts": counts}
+    waivers = _waivers()
+    waived = [dict(p, waiver=waivers[p["kind"]]) for p in placeholders if p["kind"] in waivers]
+    placeholders = [p for p in placeholders if p["kind"] not in waivers]
+    return {"errors": errors, "placeholders": placeholders, "waived": waived, "info": info, "counts": counts}
+
+
+def _waivers() -> dict:
+    path = Path(__file__).with_name("waivers.json")
+    if not path.exists():
+        return {}
+    return {k: v for k, v in json.loads(path.read_text(encoding="utf-8")).items() if not k.startswith("_")}
 
 
 def main(argv: list[str]) -> int:
@@ -148,9 +160,15 @@ def main(argv: list[str]) -> int:
         kinds.setdefault(p["kind"], []).append(p["id"])
     for k, ids in kinds.items():
         print(f"PLACEHOLDER (S2, needs a fix or a waiver) {k}: {len(ids)} ({', '.join(ids)})")
+    waived: dict[str, list[str]] = {}
+    for p in r["waived"]:
+        waived.setdefault(p["kind"], []).append(p["id"])
+    for k, ids in waived.items():
+        w = r["waived"][[p["kind"] for p in r["waived"]].index(k)]["waiver"]
+        print(f"WAIVED {k}: {len(ids)} (by the {w['waived_by']} on {w['date']}, {w['scope']})")
     for i in r["info"]:
         print(f"info  {i}")
-    print(f"release_audit: {len(r['errors'])} licence error(s), {len(r['placeholders'])} placeholder(s)")
+    print(f"release_audit: {len(r['errors'])} licence error(s), {len(r['placeholders'])} open placeholder(s), {len(r['waived'])} waived")
     if out is not None:
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(json.dumps(r, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")

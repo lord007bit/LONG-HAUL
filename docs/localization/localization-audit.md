@@ -25,7 +25,8 @@ Every number below was produced by a tool in the repository. "How to re-check" a
 | Overflow and clipping | Overflow detector in Hindi at 1600×900, 2150×900, 1280×720 and 800×450 on 16 screen groups: **0 findings** |
 | Missing keys at runtime | **0** over three full Hindi playthroughs and the Hindi screen crawl |
 | Gameplay in both languages | All three endings complete in Hindi; the sim state hash is **identical** in English and Hindi |
-| Native-speaker review (step 8) | **Done.** 235 lines corrected by you, 2,285 approved as-is; 9 follow-up lines (port) approved by you; glossary and style guide updated (§9) |
+| Native-speaker review (step 8) | **Complete: signed off by the project owner.** 235 lines corrected by you, 2,285 approved as-is; 9 follow-up lines (port) approved by you; glossary and style guide updated (§9) |
+| Regional and cultural review (D-9) | **Complete: signed off by the project owner** (2026-12-01): 129 rows in four categories, 28 edited, 101 approved (§8, §9) |
 
 ## 2. The 13 steps
 
@@ -38,7 +39,7 @@ Every number below was produced by a tool in the repository. "How to re-check" a
 | 5 | Add the `hi` column | Done | Plus `_hi_src` (8-character SHA-1 of the English the Hindi was made from) |
 | 6 | Translate | Done | 22 batches; `glossary.md`, `style-guide.md` |
 | 7 | Preserve placeholders, BBCode, escapes | Done | `loc_lint` Hindi rules (§4) |
-| 8 | Native-speaker review | Done | Your review, imported on 2026-11-29 (§9). Regional reviewers still open (D-9, guide §6) |
+| 8 | Native-speaker review | **Complete: signed off by the project owner** | Your review, imported on 2026-11-29 (§9). The D-9 regional and cultural review is also complete and signed off by you (2026-12-01; §8, guide §6) |
 | 9 | Coverage | Done | 100 %, 0 stale |
 | 10 | Import and configure `hi` in Godot | Done | Both CSVs import to `hi` translations; Hindi in Settings; follows the OS language on first run; persisted in settings |
 | 11 | Switch on every screen and flow | Done | §5 |
@@ -124,17 +125,23 @@ Every number below was produced by a tool in the repository. "How to re-check" a
 
 | Item | Severity | Owner |
 |---|---|---|
-| Regional and cultural review: Marathi idiom, Dakhni, pilgrimage scenes, Kannada and Punjabi touches (D-9) | Required before release | Reviewers still to be arranged (guide §6) |
-| Hindi on real hardware: by eye at your resolution | Verify in Stage 7 | You |
+| Step 8, native-speaker review | **Complete: signed off by the project owner** | Closed (2026-11-29; follow-ups 2026-11-29) |
+| Regional and cultural review: Marathi idiom, Dakhni, pilgrimage scenes, Kannada and Punjabi touches (D-9) | **Complete: signed off by the project owner** (2026-12-01). 129 rows: 28 edited (imported), 101 approved; no separate regional reviewers | Closed |
+| Hindi on real hardware: by eye at your resolution | Not verifiable in the sandbox | You, when you play |
 | No voice recordings in either language (D-8) | Known gap, text-only dialogue | Open |
-| `emi_missed` notice formats a count as money in one unused argument | Cosmetic, nothing visible today | Stage 7 |
-| GUT prints "8 ObjectDB instances leaked at exit" after the full suite (not in any Stage L test file alone; smoke run clean) | Test hygiene | Stage 7 |
+| `emi_missed` notice formats a count as money in one unused argument | Cosmetic | Fixed in Stage 7 (S7-G4) |
+| GUT prints "8 ObjectDB instances leaked at exit" after the full suite | Test hygiene | Fixed in Stage 7 (S7-G2) |
+| 29 Hindi drafts added in Stage 7 (save, pause, credits, accessibility; `tools/loc/rows/stage7_save.py`) | Drafts, lint-clean | You will review them later |
 
 No known placeholder, BBCode, coverage, overflow or glyph defects remain.
 
 ## 9. Native-speaker review (step 8)
 
-**Reviewer:** you (D-9 for the Hindi as a whole). **Imported:** 2026-11-29 with `hindi.py import-review`.
+**Reviewer:** you. **Imported:** 2026-11-29 with `hindi.py import-review`. **Status:** **Complete: signed off by the project owner on 2026-12-01.** Step 8 and D-9 are both closed.
+
+**D-9 sign-off (2026-12-01).** You audited all four D-9 categories line by line during your full review of the 2,520-string sheet: Marathi touches (`char.datta`, `char.sunanda`, `WORLD_RADIO_SAHYADRI_LOK_*`): 55 rows, 12 edited, 43 approved. Dakhni voice (`char.anwar`, `WORLD_RADIO_DAKKHAN_EXPRESS_*`): 23 rows, 4 edited, 19 approved. Wari and Tuljapur Navratri (`*_WARI_*`, `*_YATRA_*`, `EVT_NAVRATRI_*`): 17 rows, 7 edited, 10 approved. Kannada and Punjabi register (`char.ramesh`, `char.kulwant`): 36 rows, 5 edited, 31 approved. That makes 129 unique rows: 28 edited, 101 approved as-is. The 28 edits are part of the 235 already imported from `hindi-review.csv`. No separate regional reviewers are needed.
+
+**Re-verified 2026-12-01:** `import-review --dry-run` reads the sheet (235 corrections, 0 comments). 234 of 235 equal the current Hindi. The one that differs is `DLG_CH03_JNPA_001`, where your later decision बंदरगाह → पोर्ट is in the game; the sheet still has बंदरगाह. So the sheet must not be re-imported for real, because that would undo the पोर्ट change.
 
 | Measure | Result |
 |---|---|

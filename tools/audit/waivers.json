@@ -1,0 +1,10 @@
+{
+  "_doc": "Placeholder kinds the project owner has waived (testing-strategy §8: an S2 placeholder ships only with a fix or a waiver). release_audit.py lists them as waived, not as open placeholders.",
+  "synth_engine": {
+    "waived_by": "project owner",
+    "date": "2026-12-01",
+    "scope": "this release (0.7.x)",
+    "decision": "Engine sounds are fine for this release.",
+    "record": "docs/stage-7/stage-7-report.md §5"
+  }
+}
