@@ -1,7 +1,7 @@
 # Stage 7 Report: Integration & Validation (final QA)
 
 **Date:** 2026-12-01. **Engine:** Godot 4.7.2-stable (built from the pinned source in the sandbox; CI uses the official binaries). **Branch:** `arena/930926a0-long-haul`. **Version:** `0.7.0-rc1`.
-**Status:** release-candidate code is complete, the gate is green, and the exported builds pass the release flow on Linux and Windows. One open item is mine to report: **the Windows export crashed once in 24 headless CI runs** and has not reproduced since (§7, S7-W1). Stage 7 acceptance also needs **two things only you can give** (§6): numbers from the benchmark route on your Minimum and Recommended machines (D-4), and a decision on the synthesised engine sounds (S2 waiver or recordings).
+**Status:** release-candidate code is complete, the gate is green, and the exported builds pass the release flow on Linux and Windows. The Windows export's CI smoke also caught an intermittent **crash on leaving the road**. It was traced to a freed engine-audio stream and fixed (S7-W1, §2 and §7). Stage 7 acceptance still needs **two things only you can give** (§6): numbers from the benchmark route on your Minimum and Recommended machines (D-4), and a decision on the synthesised engine sounds (S2 waiver or recordings).
 
 Labels follow `docs/qa/testing-strategy.md` §1:
 - **Implementation:** Fully implemented / Partially implemented / Prototype / Placeholder / Not implemented.
@@ -19,7 +19,7 @@ Plan and per-package log: `docs/stage-7/stage-7-plan.md`.
 
 | Check | Result |
 |---|---|
-| GUT | **595 tests, 595 passed, 55,687 asserts**, 64 scripts (Stage L: 562 / 54,970) |
+| GUT | **596 tests, 596 passed, 55,695 asserts**, 64 scripts (Stage L: 562 / 54,970). Re-run after the S7-W1 fix: gate exit 0 |
 | `compile_all` (warnings as errors) | 272 scripts, 0 failed |
 | Lints | `loc_lint --strict` 2,550 keys, 0 errors / 0 warnings; `hardcoded_lint` 0; `story_lint` 0; `boundary_lint` 0; `deprecated_api_lint` 0 (467 deprecated members known); `ui_scene_lint` 69 scenes, 0 (self-test 7/7); `verify_api_notes` 0 |
 | Hindi | 2,549 / 2,549 strings shaped by HarfBuzz, 0 errors; 29 new Stage 7 strings are drafts for your review (§8) |
@@ -29,7 +29,7 @@ Plan and per-package log: `docs/stage-7/stage-7-plan.md`.
 | Smoke (main scene, 300 frames) | clean, **no leaks** |
 | Release flow (new) | `RELEASE_SMOKE OK`: new career → open world → pause → save → exit → Continue (same state hash) → Credits → quit; **no leaks** |
 | Leak check (new) | The gate now fails on any "ObjectDB instances leaked" or "resources still in use" in the GUT, smoke and release logs. All three are clean |
-| Exports (CI, new) | Linux and Windows release exports built with the official 4.7.2 templates. **Each export runs the release smoke on its own OS.** Linux passed 4 of 4 runs in CI and 10 of 10 locally. Windows passed 23 of 24 runs; 1 crash, see §7 |
+| Exports (CI, new) | Linux and Windows release exports built with the official 4.7.2 templates. **Each export runs the release smoke on its own OS:** Linux and Windows passed. Windows runs the smoke 5 times per job; its intermittent crash S7-W1 is fixed (§2, §7) |
 
 ## 2. Defects found and fixed in Stage 7
 
@@ -42,6 +42,7 @@ Plan and per-package log: `docs/stage-7/stage-7-plan.md`.
 | S7-E1 | S2 | No colour-blind support (GDD §7) | Okabe–Ito status palette option (works with high contrast too); map patterns (§3) |
 | S7-E2 | S3 | Menu narration read a settings control without its line, e.g. "80 %" with no "Music" | Narration reads the row caption plus the value or switch state ("Reduce camera motion: On") |
 | S7-L1 | S3 | Pause menu 6 px too tall at 800×450 with 2× pseudo text; Access page too wide | Pause card scrolls; the preset dropdown sits under its label (`test_layout_overflow.gd::test_settings_tabs_fit`, `test_pause_menu_fits`) |
+| **S7-W1** | **S1** (crash) | **Intermittent crash (access violation) on leaving the road**, seen only in the Windows export's CI smoke (2 crashes in 34 runs). Godot's `AudioStreamGeneratorPlayback` keeps a *raw pointer* to its `AudioStreamGenerator`. When the truck was freed, its player asked the audio server to stop the playback, then dropped the last reference, so the stream was freed at once. The audio thread then mixed the fading playback through the dangling pointer. The Linux heap hides this; the Windows heap faults | `TruckAudio` stops its player when it leaves the tree and keeps the generator in a small pool, reused by the next truck. `AppRoot._quit` calls `TruckAudio.settle_before_quit()`, which gives the audio thread 250 ms of wall-clock time, then releases the pool. Evidence: an instrumented engine build flagged every mix through a freed generator. **Before: 6 per release-smoke run** (38 in a 1,500-cycle stress script). **After: 0** in the smoke (5 of 5 runs), the stress script, and the whole gate (GUT 596/596). Test: `test_truck_audio_cockpit.gd::test_generator_stream_outlives_the_player_until_quit`. The engine was restored to the pristine build afterwards. Windows CI after the fix: §7 |
 | S7-D1 | S2 (CI only) | A Windows release export has no console wrapper by default, so the CI smoke would have no output to read | `export_console_wrapper=2` |
 
 ## 3. Stage 7 deliverables
@@ -51,7 +52,7 @@ Plan and per-package log: `docs/stage-7/stage-7-plan.md`.
 | **S7-A Baseline**: engine rebuilt from the pinned 4.7.2 source; full gate | Fully implemented | Tested–passed (§1) |
 | **S7-B Audits**: `tools/audit/release_audit.py` (licences, provenance, placeholders) in the gate; `THIRD_PARTY.md` rewritten for the project's own assets; **Credits screen** (main menu → Credits) with the Godot MIT licence, the engine component licences and the Noto OFL texts; "no dead controls" crawler now covers Credits, Pause menu and every Settings tab | Fully implemented | Tested–passed: gate step, `test_screens_crawler.gd::test_credits`, `test_pause_menu`, `test_settings_tabs`; overflow tests for both screens |
 | **S7-C Save migration**: `tools/save/make_golden_saves.sh` checks out the commit of each save version and writes a genuine v1–v5 save with that version's own code (72 game hours in, richest world each version supports), plus expected values | Fully implemented | Tested–passed: `test_golden_saves.gd` (3 tests, 145 asserts). All five migrate to v6; books balance; cash, trucks, game time and balances survive; the world keeps ticking; save→load round trip identical |
-| **S7-D Exports** (D-2: Windows + Linux): `export_presets.cfg` (excludes `Tests/` and GUT, includes raw data and licence texts); `ReleaseSmoke` (`-- --release-smoke`, also checks the package contents); `.github/workflows/exports.yml` builds both with the official SHA512-verified templates and runs each export on its own OS | Fully implemented | Tested–passed on both OSes (runs `46579885449`, `46581109527`, `46581115516`); 1 intermittent Windows crash open (S7-W1, §7) |
+| **S7-D Exports** (D-2: Windows + Linux): `export_presets.cfg` (excludes `Tests/` and GUT, includes raw data and licence texts); `ReleaseSmoke` (`-- --release-smoke`, also checks the package contents); `.github/workflows/exports.yml` builds both with the official SHA512-verified templates and runs each export on its own OS | Fully implemented | Tested–passed on both OSes (runs `46579885449`, `46581109527`, `46581115516`); the intermittent Windows crash S7-W1 is fixed (§2) |
 | **S7-E Accessibility** (GDD §7): new **Settings → Accessibility** tab | Fully implemented except where noted below | Tested–passed: `test_accessibility.gd` (10 tests), crawler and overflow on the tab |
 | **S7-F Performance**: `BenchRoute` (`-- --bench-route --bench-tier=…`, `tools/bench_route.sh`). Pune → Solapur at 90 km/h along the lane through the real streamer, traffic, sky and HUD; **dusk to night (18:30 → 20:30), light rain, maximum congestion**. Reports average fps, 1 % and 0.1 % lows, worst frame, hitches over 50 ms, streaming and traffic cost, memory, and target met | Fully implemented | Headless smoke only: Tested–passed (it runs and reports). **Your hardware numbers: Not tested** (§4) |
 | **S7-G Carried issues** | §2 | §2 |
@@ -132,7 +133,6 @@ In an exported build: `LongHaul.exe -- --bench-route --bench-tier=high`. The JSO
 | Performance on your hardware | Benchmark implemented | **Not tested (D-4)** |
 
 **Known issues still open:**
-- **S1 (open, not reproduced):** S7-W1, an intermittent crash of the Windows export in headless CI, 1 in 24 runs (§7).
 - **S2**, waiver needed: synthesised engine banks (§5).
 - **S3:**
   - Truck models are below the GDD triangle target, and there is no decal truck art.
@@ -150,14 +150,11 @@ In an exported build: `LongHaul.exe -- --bench-route --bench-tier=high`. The JSO
   - The first attempt died in the download step on a transient GitHub error; the rerun passed. Downloads now retry on HTTP errors.
   - The Windows job now runs the exported smoke **5 times**. The smoke prints a marker before each step, and CI publishes the key lines as annotations, which can be read through the API without the log.
 
-**S7-W1: an intermittent crash of the Windows export (open, S1, not reproduced)**
-
-| | |
-|---|---|
-| What happened | PR run `46580720226`, `windows-smoke` job: the exported `LongHaul.console.exe` exited with code `-1073741819` (`0xC0000005`, access violation). This was after `open world playing` and before `continue reloaded`, so during the 2 s drive, pause + save, exit to menu, Continue or the reload. The step markers did not exist yet, so the exact step is unknown. There is no stack: release templates carry no symbols, and the sandbox cannot read GitHub job logs |
-| Runs since | Windows: **23 of 23 passed**, on the same build version across 4 runs: `46580715717` (1 run), and 5 runs each in `46581109527` and `46581115516`, both attempts. Linux export: 4 of 4. Linux locally: 10 of 10 back-to-back. Full gate: GUT 595/595 and smoke, with no leaks |
-| Suspects (unconfirmed) | Something shared between the main thread and a worker during the world teardown and rebuild. The candidates are the tile jobs (`WorldStreamer`, which waits for them in `_exit_tree`), the world data task (`OpenWorld`, which also waits), and the audio thread freeing engine playbacks while the world is freed. A code review found no write to shared data while a worker reads it. I have not added a speculative fix |
-| Next | CI keeps running the Windows smoke 5 times per push, and a crash now prints its step. **When you launch the Windows build, please also do Esc → Exit to menu → Continue a few times**, and tell me if it ever closes by itself. If it reproduces, I'll take it from the step marker or a crash dump. Until then it is an open S1: Stage 7 acceptance needs it fixed, or your call to ship the RC with it on watch |
+**S7-W1: how the Windows smoke found the crash**
+- **First crash:** PR run `46580720226` exited with `0xC0000005` (access violation) between `open world playing` and `continue reloaded`. Godot's crash handler printed nothing, because it only covers the main thread.
+- **Step markers added:** they placed the next crash (push run `46582672556`, 1 of 5 runs) after `step: exit to menu`, which is the world teardown. Fault plus silence pointed to another thread; the engine audio is the only thing in that teardown that runs on one.
+- **Root cause and fix:** see §2.
+- **Windows after the fix:** CI run IDs are in §10. If the exported build ever closes by itself on your machine, please tell me what you were doing.
 
 - **What CI cannot check:** the exported game with a real display, GPU and audio. Please launch `long-haul-windows` and `long-haul-linux` (artifacts of the `exports` run) once on your machines. Start a career, drive a minute, press Esc → Save and quit, relaunch → Continue.
 

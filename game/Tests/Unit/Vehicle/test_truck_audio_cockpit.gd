@@ -114,3 +114,32 @@ func test_truck_audio_maps_telemetry_to_synth() -> void:
 	assert_eq(a.synth.cylinders, cyl, "cylinder count from the catalog engine")
 	assert_eq(String(a.player.bus), "SFX" if AudioServer.get_bus_index(&"SFX") >= 0 else "Master", "plays on the SFX bus")
 	t.free()
+
+
+## Stage 7 S7-W1: the generator stream must outlive its player (the audio
+## thread still reads it while the stopped playback fades out), is reused by
+## the next truck, and is released only at quit.
+func test_generator_stream_outlives_the_player_until_quit() -> void:
+	TruckAudio.settle_before_quit()
+	var t: TruckBody = TruckBody.new(TruckCatalog.shared().spec(&"lp1109", 0.0))
+	add_child(t)
+	var a: TruckAudio = TruckAudio.attach(t)
+	await wait_frames(1)
+	var gen: AudioStreamGenerator = a.player.stream as AudioStreamGenerator
+	assert_not_null(gen, "the engine plays through a generator")
+	var weak: WeakRef = weakref(gen)
+	gen = null
+	t.free()
+	assert_not_null(weak.get_ref(), "stream kept after the player is freed")
+	assert_eq(TruckAudio.retired_count(), 1, "one retired stream")
+	var t2: TruckBody = TruckBody.new(TruckCatalog.shared().spec(&"lp1109", 0.0))
+	add_child(t2)
+	var a2: TruckAudio = TruckAudio.attach(t2)
+	assert_eq(a2.player.stream, weak.get_ref(), "the next truck reuses the retired stream")
+	assert_eq(TruckAudio.retired_count(), 0, "taken from the pool")
+	t2.free()
+	var t0: int = Time.get_ticks_msec()
+	TruckAudio.settle_before_quit()
+	assert_gte(Time.get_ticks_msec() - t0, TruckAudio.RETIRE_SETTLE_MS - 20, "quit waits for the audio thread to let go")
+	assert_eq(TruckAudio.retired_count(), 0, "released at quit")
+	assert_null(weak.get_ref(), "stream freed at quit")

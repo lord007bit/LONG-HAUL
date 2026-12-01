@@ -10,6 +10,20 @@ extends Node
 
 const MIX_RATE: float = 22050.0
 const BUFFER_S: float = 0.12
+## Wall-clock time the audio thread gets to drop a stopped playback before
+## the generator streams are released at quit (settle_before_quit).
+const RETIRE_SETTLE_MS: int = 250
+
+## Generator streams of TruckAudio nodes that have left the tree, reused by
+## the next ones and released only at quit. Godot's
+## AudioStreamGeneratorPlayback keeps a raw pointer to its
+## AudioStreamGenerator, and the audio thread reads it while a stopped
+## playback fades out. Freeing the stream together with the player let the mixer
+## read freed memory (Stage 7 S7-W1: an intermittent access violation when
+## leaving the road). A generator holds only settings, so one is safely shared
+## by a fading playback and a new one.
+static var _retired: Array[AudioStreamGenerator] = []
+static var _last_retired_ms: int = -1
 
 var truck: TruckBody
 var synth: EngineSynth
@@ -36,7 +50,7 @@ static func attach(p_truck: TruckBody) -> TruckAudio:
 
 
 func _ready() -> void:
-	var gen: AudioStreamGenerator = AudioStreamGenerator.new()
+	var gen: AudioStreamGenerator = _retired.pop_back() if not _retired.is_empty() else AudioStreamGenerator.new()
 	gen.mix_rate = MIX_RATE
 	gen.buffer_length = BUFFER_S
 	player = AudioStreamPlayer.new()
@@ -55,6 +69,34 @@ func _ready() -> void:
 			add_child(lp)
 			lp.play()
 			loop_players.append(lp)
+
+
+func _exit_tree() -> void:
+	if player == null:
+		return
+	var gen: AudioStreamGenerator = player.stream as AudioStreamGenerator
+	player.stop()
+	if gen != null and not _retired.has(gen):
+		_retired.append(gen)
+		_last_retired_ms = Time.get_ticks_msec()
+
+
+## Called by AppRoot right before quitting. It waits (blocking, at most
+## RETIRE_SETTLE_MS of wall-clock time) until the audio thread has dropped the last
+## stopped playback, then releases the retired generator streams. The engine
+## frees script statics before it stops the audio thread, so they must not
+## outlive this call.
+static func settle_before_quit() -> void:
+	if _last_retired_ms >= 0:
+		var wait_ms: int = RETIRE_SETTLE_MS - (Time.get_ticks_msec() - _last_retired_ms)
+		if wait_ms > 0:
+			OS.delay_msec(wait_ms)
+	_retired.clear()
+	_last_retired_ms = -1
+
+
+static func retired_count() -> int:
+	return _retired.size()
 
 
 ## Synth parameters from the truck state (separate for tests).

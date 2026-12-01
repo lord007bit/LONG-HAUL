@@ -69,6 +69,7 @@ func _notification(what: int) -> void:
 
 func _quit(code: int = 0) -> void:
 	WorldKit.finish_pending()
+	TruckAudio.settle_before_quit()
 	if quit_override.is_valid():
 		quit_override.call(code)
 	else:
