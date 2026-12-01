@@ -1,7 +1,9 @@
 class_name SettingsScreen
 extends ScreenBase
 ## Settings (ui-ux-plan §5.3): language (live, persisted), UI scale, graphics
-## tier, audio volumes, key rebinding. Every control calls SettingsService.
+## tier, audio volumes, key rebinding, accessibility (Stage 7: high contrast,
+## reduce motion, menu narration, tap-to-toggle pedals, one-handed keyboard
+## layouts). Every control calls SettingsService.
 ## Scene: settings_screen.tscn (pages, static rows, captions, wiring). Tabs,
 ## dropdown items, one row per audio bus and one per input action are runtime
 ## content (Settings/volume_row.tscn, Settings/binding_row.tscn).
@@ -10,6 +12,7 @@ const SCENE: String = "res://UI/Screens/settings_screen.tscn"
 const TABS: Array[Dictionary] = [
 	{"id": &"general", "key": &"SET_TAB_GENERAL"}, {"id": &"graphics", "key": &"SET_TAB_GRAPHICS"},
 	{"id": &"audio", "key": &"SET_TAB_AUDIO"}, {"id": &"controls", "key": &"SET_TAB_CONTROLS"},
+	{"id": &"access", "key": &"SET_TAB_ACCESS"},
 ]
 
 @export var tabs: TabNav
@@ -23,10 +26,14 @@ const TABS: Array[Dictionary] = [
 @export var graphics: Dropdown
 @export var bindings_list: ScrollList
 @export var reset_bindings_button: LocButton
+@export var access_page: Control
+@export var access_toggles: VBoxContainer
+@export var controls_preset: Dropdown
 @export var back_button: LocButton
 var pages: Dictionary = {}   # tab id -> Control
 var volume_sliders: Dictionary = {}   # bus -> HSlider
 var bind_buttons: Dictionary = {}     # action -> LocButton
+var access_buttons: Dictionary = {}   # access key -> CheckButton
 var _waiting_action: StringName = &""
 
 
@@ -40,7 +47,18 @@ func _notification(what: int) -> void:
 
 
 func _populate() -> void:
-	pages = {&"general": general_page, &"graphics": graphics_page, &"audio": audio_page, &"controls": controls_page}
+	pages = {&"general": general_page, &"graphics": graphics_page, &"audio": audio_page, &"controls": controls_page,
+		&"access": access_page}
+	for key: String in SettingsService.ACCESS_TOGGLES:
+		var row: SettingRow = SettingRow.create(SettingRow.TOGGLE_SCENE, StringName("SET_ACCESS_" + key.to_upper()))
+		var t: CheckButton = row.control as CheckButton
+		t.toggled.connect(func(on: bool) -> void: SettingsService.set_access(key, on))
+		access_buttons[key] = t
+		access_toggles.add_child(row)
+	var presets: Array[Dictionary] = []
+	for p: StringName in InputSetup.PRESETS.keys():
+		presets.append({"id": p, "key": StringName("SET_PRESET_" + String(p).to_upper())})
+	controls_preset.set_items(presets)
 	var langs: Array[Dictionary] = []
 	for code: String in LocaleService.available_languages:
 		langs.append({"id": StringName(code), "key": StringName("SET_LANGUAGE_NAME_" + code.to_upper())})
@@ -76,6 +94,17 @@ func _ready() -> void:
 	graphics.select_id(StringName(SettingsService.get_value("graphics", "tier")))
 	for bus: String in volume_sliders.keys():
 		(volume_sliders[bus] as HSlider).set_value_no_signal(float(SettingsService.get_value("audio", bus)))
+	for key: String in access_buttons.keys():
+		(access_buttons[key] as CheckButton).set_pressed_no_signal(bool(SettingsService.get_value("access", key)))
+	controls_preset.select_id(StringName(SettingsService.get_value("access", "controls_preset")))
+
+
+## {"tab": id} opens Settings on that tab (e.g. &"access").
+func apply_params(params: Dictionary) -> void:
+	var id: StringName = StringName(params.get("tab", ""))
+	for i: int in TABS.size():
+		if TABS[i]["id"] == id:
+			tabs.select(i)
 
 
 func _on_tab_changed(_i: int, id: StringName) -> void:
@@ -98,6 +127,12 @@ func _on_graphics_changed(id: StringName) -> void:
 
 func _on_reset_bindings_pressed() -> void:
 	SettingsService.reset_bindings()
+	controls_preset.select_id(&"default")
+	_refresh_bindings()
+
+
+func _on_preset_changed(id: StringName) -> void:
+	SettingsService.set_controls_preset(String(id))
 	_refresh_bindings()
 
 

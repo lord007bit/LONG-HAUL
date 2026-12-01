@@ -6,7 +6,7 @@
 [ext_resource type="PackedScene" path="res://UI/Components/General/dialog.tscn" id="4"]
 [ext_resource type="PackedScene" path="res://UI/Components/General/scroll_list.tscn" id="5"]
 
-[node name="MainMenu" type="MarginContainer" node_paths=PackedStringArray("title", "subtitle", "new_button", "continue_button", "load_button", "settings_button", "quit_button", "gallery_button", "ledger_button", "garage_button", "verification_button", "load_dialog", "careers_list")]
+[node name="MainMenu" type="MarginContainer" node_paths=PackedStringArray("title", "subtitle", "new_button", "continue_button", "load_button", "settings_button", "credits_button", "quit_button", "gallery_button", "ledger_button", "garage_button", "verification_button", "dev_separator", "load_dialog", "careers_list")]
 script = ExtResource("1")
 layout_mode = 3
 anchors_preset = 15
@@ -21,11 +21,13 @@ new_button = NodePath("BodyScroll/Center/Card/VBox/NewCareer")
 continue_button = NodePath("BodyScroll/Center/Card/VBox/Continue")
 load_button = NodePath("BodyScroll/Center/Card/VBox/Load")
 settings_button = NodePath("BodyScroll/Center/Card/VBox/Settings")
+credits_button = NodePath("BodyScroll/Center/Card/VBox/Credits")
 quit_button = NodePath("BodyScroll/Center/Card/VBox/Quit")
 gallery_button = NodePath("BodyScroll/Center/Card/VBox/Gallery")
 ledger_button = NodePath("BodyScroll/Center/Card/VBox/Ledger")
 garage_button = NodePath("BodyScroll/Center/Card/VBox/Garage")
 verification_button = NodePath("BodyScroll/Center/Card/VBox/Verification")
+dev_separator = NodePath("BodyScroll/Center/Card/VBox/DevSeparator")
 load_dialog = NodePath("BodyScroll/Center/LoadDialog")
 careers_list = NodePath("BodyScroll/Center/LoadDialog/VBox/Content/CareersList")
 
@@ -87,6 +89,11 @@ layout_mode = 2
 theme_type_variation = &"ButtonSecondary"
 key = &"UI_MAIN_SETTINGS"
 
+[node name="Credits" parent="BodyScroll/Center/Card/VBox" instance=ExtResource("3")]
+layout_mode = 2
+theme_type_variation = &"ButtonSecondary"
+key = &"UI_MAIN_CREDITS"
+
 [node name="Quit" parent="BodyScroll/Center/Card/VBox" instance=ExtResource("3")]
 layout_mode = 2
 theme_type_variation = &"ButtonGhost"
@@ -130,6 +137,7 @@ metadata/dialog_result = &"cancel"
 [connection signal="pressed" from="BodyScroll/Center/Card/VBox/Continue" to="." method="_on_continue_pressed"]
 [connection signal="pressed" from="BodyScroll/Center/Card/VBox/Load" to="." method="_on_load_pressed"]
 [connection signal="pressed" from="BodyScroll/Center/Card/VBox/Settings" to="." method="_on_settings_pressed"]
+[connection signal="pressed" from="BodyScroll/Center/Card/VBox/Credits" to="." method="_on_credits_pressed"]
 [connection signal="pressed" from="BodyScroll/Center/Card/VBox/Quit" to="." method="_on_quit_pressed"]
 [connection signal="pressed" from="BodyScroll/Center/Card/VBox/Gallery" to="." method="_on_gallery_pressed"]
 [connection signal="pressed" from="BodyScroll/Center/Card/VBox/Ledger" to="." method="_on_ledger_pressed"]

@@ -1,0 +1,26 @@
+{
+  "balances": {
+    "asset_disposal": 0,
+    "bank": 0,
+    "cash": 4000000,
+    "customisation": 0,
+    "depreciation": 0,
+    "fines": 0,
+    "food_rest": 0,
+    "freight_income": 0,
+    "fuel": 0,
+    "interest": 250000,
+    "loans": 25000000,
+    "maintenance": 0,
+    "owner_equity": 17250000,
+    "receivables": 0,
+    "salaries": 0,
+    "tolls": 0,
+    "vehicles": 38000000
+  },
+  "cash": 4000000,
+  "game_seconds": 280800,
+  "state_hash": "87a3f3cc6ad9d1fdec592db8ce8c82a92a42fe0d6bafc74aee3576d71de3b825",
+  "trucks": 1,
+  "version": 4
+}

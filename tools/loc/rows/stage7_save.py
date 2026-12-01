@@ -1,0 +1,77 @@
+"""Stage 7: careers are saved and the in-game pause menu (S7-G1), the credits
+and licences screen (S7-B), the Accessibility settings tab (S7-E).
+
+    python3 tools/loc/upsert_rows.py tools/loc/rows/stage7_save.py
+    python3 tools/loc/hindi.py apply tools/loc/rows/stage7_save.py
+
+The Hindi below is a draft in the glossary's terms (सेव करें / सेव हो गया,
+जारी रखें, बाहर निकलें, पॉज़ / मेन्यू); it is listed for the user's review in
+docs/stage-7/stage-7-report.md.
+"""
+ROWS = [
+    ("UI_CAREER_NAME", "Career {n}", "Name of a saved career in the load list ({n} = 1, 2, 3 ...)", "neutral", 16),
+    ("UI_PAUSE_TITLE", "Paused", "Pause menu title (game time is stopped)", "neutral", 20),
+    ("UI_PAUSE_RESUME", "Resume", "Pause menu button: back to driving", "neutral", 24),
+    ("UI_PAUSE_SAVE", "Save game", "Pause menu button: saves the career now", "neutral", 24),
+    ("UI_PAUSE_EXIT_MENU", "Save and exit to menu", "Pause menu button: saves, leaves the road and opens the main menu", "neutral", 28),
+    ("UI_PAUSE_QUIT", "Save and quit", "Pause menu button: saves and closes the game", "neutral", 24),
+    ("UI_PAUSE_AUTOSAVE_NOTE", "Your career is also saved automatically: when you leave the road, every few minutes while driving, each new day and when you quit.",
+     "Pause menu note under the buttons", "neutral", 140),
+    ("UI_PAUSE_NOT_SAVED", "This test drive is not saved.", "Pause menu note in a developer world that is never saved", "neutral", 60),
+    ("HUD_GAME_SAVED", "Game saved", "Toast after a manual save", "friendly", 32),
+    ("ERR_SAVE_FAILED", "The game could not be saved", "Toast when writing the save failed", "warning", 40),
+    ("UI_MAIN_CREDITS", "Credits", "Main menu button: credits and licences screen", "neutral", 24),
+    ("CRD_TITLE", "Credits and licences", "Credits screen title", "neutral", 32),
+    ("CRD_ABOUT", "Made by the LONG HAUL project. The trucks, buildings, engine sounds, music and roads are original work, made with the project's own tools. Built with the Godot Engine. Text is set in Noto Sans and Noto Sans Devanagari.",
+     "Credits screen: about the game (Godot Engine and Noto are names)", "neutral", 260),
+    ("CRD_LICENCES", "Licences", "Credits screen card heading", "neutral", 24),
+    ("CRD_LICENCES_HINT", "The licence texts of the engine, its components and the fonts, in their original language.",
+     "Credits screen: caption above the licence picker (the texts themselves are not translated)", "neutral", 120),
+    ("SET_TAB_ACCESS", "Accessibility", "Settings tab: accessibility options", "neutral", 20),
+    ("SET_ACCESS_HIGH_CONTRAST", "High-contrast colours", "Settings > Accessibility: on/off", "neutral", 40),
+    ("SET_ACCESS_COLOUR_BLIND", "Colour-blind-safe colours", "Settings > Accessibility: on/off (status colours and map lines that stay distinct for colour-blind players)", "neutral", 40),
+    ("SET_ACCESS_REDUCE_MOTION", "Reduce camera motion", "Settings > Accessibility: on/off (steadier chase and cab cameras)", "neutral", 40),
+    ("SET_ACCESS_MENU_NARRATION", "Read menus aloud", "Settings > Accessibility: on/off (the system's text to speech reads the focused control and messages)", "neutral", 40),
+    ("SET_ACCESS_TOGGLE_HANDBRAKE", "Handbrake: tap on, tap off", "Settings > Accessibility: on/off (one tap holds the handbrake until the next tap)", "neutral", 40),
+    ("SET_ACCESS_TOGGLE_CLUTCH", "Clutch: tap down, tap up", "Settings > Accessibility: on/off (one tap holds the clutch down until the next tap)", "neutral", 40),
+    ("SET_ACCESS_CONTROLS_PRESET", "Keyboard layout", "Settings > Accessibility: dropdown caption (one-handed presets)", "neutral", 40),
+    ("SET_PRESET_DEFAULT", "Standard (both hands)", "Keyboard layout option", "neutral", 32),
+    ("SET_PRESET_LEFT_HAND", "Left hand only", "Keyboard layout option: every key on the left side", "neutral", 32),
+    ("SET_PRESET_RIGHT_HAND", "Right hand only (arrow keys)", "Keyboard layout option: driving on the arrow keys", "neutral", 32),
+    ("SET_ACCESS_NOTE", "Subtitles are always on: every spoken line is shown as text with the speaker's name. Status colours always come with a symbol. Changing the keyboard layout replaces your own key bindings.",
+     "Settings > Accessibility: note under the options", "neutral", 220),
+    ("UI_COMMON_ON", "On", "Spoken by menu narration after a switch's name: the option is on", "neutral", 8),
+    ("UI_COMMON_OFF", "Off", "Spoken by menu narration after a switch's name: the option is off", "neutral", 8),
+]
+
+HI = {
+    "UI_CAREER_NAME": "करियर {n}",
+    "UI_PAUSE_TITLE": "पॉज़",
+    "UI_PAUSE_RESUME": "जारी रखें",
+    "UI_PAUSE_SAVE": "गेम सेव करें",
+    "UI_PAUSE_EXIT_MENU": "सेव करके मेन्यू पर जाएँ",
+    "UI_PAUSE_QUIT": "सेव करके बाहर निकलें",
+    "UI_PAUSE_AUTOSAVE_NOTE": "आपका करियर अपने-आप भी सेव होता है: सड़क छोड़ने पर, ड्राइव के दौरान हर कुछ मिनट में, हर नए दिन और बाहर निकलने पर।",
+    "UI_PAUSE_NOT_SAVED": "यह टेस्ट ड्राइव सेव नहीं होती।",
+    "HUD_GAME_SAVED": "गेम सेव हो गया",
+    "ERR_SAVE_FAILED": "गेम सेव नहीं हो सका",
+    "UI_MAIN_CREDITS": "क्रेडिट",
+    "CRD_TITLE": "क्रेडिट और लाइसेंस",
+    "CRD_ABOUT": "LONG HAUL प्रोजेक्ट ने बनाया। ट्रक, इमारतें, इंजन की आवाज़ें, संगीत और सड़कें मौलिक काम हैं, जो प्रोजेक्ट के अपने टूल से बने हैं। गोडो इंजन पर बना। अक्षर नोटो सैंस और नोटो सैंस देवनागरी फ़ॉन्ट में हैं।",
+    "CRD_LICENCES": "लाइसेंस",
+    "CRD_LICENCES_HINT": "इंजन, उसके हिस्सों और फ़ॉन्ट के लाइसेंस, उनकी मूल भाषा में।",
+    "SET_TAB_ACCESS": "सुलभता",
+    "SET_ACCESS_HIGH_CONTRAST": "हाई-कंट्रास्ट रंग",
+    "SET_ACCESS_COLOUR_BLIND": "कलर-ब्लाइंड के लिए सुरक्षित रंग",
+    "SET_ACCESS_REDUCE_MOTION": "कैमरे की हलचल कम करें",
+    "SET_ACCESS_MENU_NARRATION": "मेन्यू पढ़कर सुनाएँ",
+    "SET_ACCESS_TOGGLE_HANDBRAKE": "हैंडब्रेक: एक बार दबाएँ, फिर छोड़ें",
+    "SET_ACCESS_TOGGLE_CLUTCH": "क्लच: एक बार दबाएँ, फिर उठाएँ",
+    "SET_ACCESS_CONTROLS_PRESET": "कीबोर्ड लेआउट",
+    "SET_PRESET_DEFAULT": "सामान्य (दोनों हाथ)",
+    "SET_PRESET_LEFT_HAND": "सिर्फ़ बायाँ हाथ",
+    "SET_PRESET_RIGHT_HAND": "सिर्फ़ दायाँ हाथ (ऐरो कीज़)",
+    "SET_ACCESS_NOTE": "सबटाइटल हमेशा चालू रहते हैं: हर बोली गई लाइन बोलने वाले के नाम के साथ लिखी दिखती है। स्टेटस के रंगों के साथ हमेशा एक निशान भी होता है। कीबोर्ड लेआउट बदलने पर आपकी अपनी की-बाइंडिंग बदल जाती है।",
+    "UI_COMMON_ON": "चालू",
+    "UI_COMMON_OFF": "बंद",
+}

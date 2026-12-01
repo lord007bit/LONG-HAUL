@@ -18,7 +18,28 @@ const BRAND: Dictionary = {
 }
 
 
-static func palette(v: Variant) -> Dictionary:
+## Colour-blind-safe status colours (GDD §7), from the Okabe–Ito set: ok is
+## sky blue, warn yellow, error vermillion, info reddish purple. They stay
+## apart for protan, deutan and tritan vision (blue/yellow axis plus
+## lightness), and status is still paired with a symbol everywhere.
+const COLOUR_BLIND: Dictionary = {
+	Variant.DARK: {&"ok": Color("56b4e9"), &"warn": Color("f0e442"), &"error": Color("e3672a"), &"info": Color("cc79a7"),
+		&"accent": Color("0f8f86")},
+	Variant.LIGHT: {&"ok": Color("0072b2"), &"warn": Color("8a6d00"), &"error": Color("b5480b"), &"info": Color("9a4a7a"),
+		&"accent": Color("006e68")},
+	Variant.HIGH_CONTRAST: {&"ok": Color("7cd3ff"), &"warn": Color("fff35c"), &"error": Color("ff8a4c"), &"info": Color("f0a3d0")},
+}
+
+
+## Palette for a variant; `colour_blind` swaps in the COLOUR_BLIND status set.
+static func palette(v: Variant, colour_blind: bool = false) -> Dictionary:
+	var p: Dictionary = _base_palette(v)
+	if colour_blind:
+		p.merge(COLOUR_BLIND[v], true)
+	return p
+
+
+static func _base_palette(v: Variant) -> Dictionary:
 	match v:
 		Variant.LIGHT:
 			return {

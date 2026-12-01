@@ -1,7 +1,10 @@
 extends Node
 ## Autoload "SettingsService": player preferences in user://settings.cfg
 ## (ConfigFile), separate from career saves (architecture §6.5). Applies
-## language, UI scale, graphics tier, audio volumes and key bindings.
+## language, UI scale, graphics tier, audio volumes, key bindings and the
+## accessibility options (Stage 7 S7-E, GDD §7): high-contrast theme, reduce
+## motion, menu narration (text to speech), tap-to-toggle handbrake / clutch
+## and one-handed control presets.
 
 signal setting_changed(section: String, key: String, value: Variant)
 
@@ -10,6 +13,8 @@ const UI_SCALE_MIN: float = 0.75
 const UI_SCALE_MAX: float = 2.0
 const GRAPHICS_TIERS: PackedStringArray = ["low", "medium", "high", "ultra"]
 const AUDIO_BUSES: PackedStringArray = ["Master", "Music", "SFX", "Voice"]
+## Accessibility on/off options (section "access"), in Settings order.
+const ACCESS_TOGGLES: PackedStringArray = ["high_contrast", "colour_blind", "reduce_motion", "menu_narration", "toggle_handbrake", "toggle_clutch"]
 
 var path: String = DEFAULT_PATH
 var _cfg: ConfigFile = ConfigFile.new()
@@ -27,6 +32,8 @@ func defaults() -> Dictionary:
 		"graphics": {"tier": "medium"},
 		# radio_station: the in-cab radio's tuned station or "off" (MusicDirector).
 		"audio": {"Master": 0.8, "Music": 0.6, "SFX": 0.8, "Voice": 0.9, "radio_station": "sur_sangam"},
+		"access": {"high_contrast": false, "colour_blind": false, "reduce_motion": false, "menu_narration": false,
+			"toggle_handbrake": false, "toggle_clutch": false, "controls_preset": "default"},
 	}
 
 
@@ -63,6 +70,75 @@ func apply_all() -> void:
 	for bus: String in AUDIO_BUSES:
 		apply_volume(bus, float(get_value("audio", bus)))
 	InputSetup.load_bindings(_cfg)
+	for key: String in ACCESS_TOGGLES:
+		apply_access(key, bool(get_value("access", key)))
+
+
+# --- Accessibility (Stage 7 S7-E) ----------------------------------------------
+func set_access(key: String, on: bool) -> bool:
+	if not ACCESS_TOGGLES.has(key):
+		return false
+	apply_access(key, on)
+	set_value("access", key, on)
+	return true
+
+
+func apply_access(key: String, on: bool) -> void:
+	match key:
+		"high_contrast":
+			apply_high_contrast(on)
+		"colour_blind":
+			apply_colour_blind(on)
+		"reduce_motion":
+			ChaseCamera.reduce_motion = on
+		"menu_narration":
+			MenuNarrator.enabled = on
+		"toggle_handbrake":
+			TruckControls.toggle_handbrake = on
+		"toggle_clutch":
+			TruckControls.toggle_clutch = on
+
+
+## Swaps the colours of the project theme (every screen, HUD and toast uses
+## that one instance) between the dark and the high-contrast palette. The
+## Devanagari line spacing is re-applied afterwards.
+func apply_high_contrast(on: bool) -> void:
+	var want: UiTokens.Variant = UiTokens.Variant.HIGH_CONTRAST if on else UiTokens.Variant.DARK
+	_rebuild_theme(want, _theme_meta(&"colour_blind", false))
+
+
+func apply_colour_blind(on: bool) -> void:
+	_rebuild_theme(_theme_meta(&"variant", UiTokens.Variant.DARK), on)
+
+
+func _theme_meta(key: StringName, fallback: Variant) -> Variant:
+	var theme: Theme = ThemeDB.get_project_theme()
+	return theme.get_meta(key, fallback) if theme != null else fallback
+
+
+## Regenerates the shared project theme in place (every open screen picks it
+## up) for a variant and status palette, then restores the script metrics.
+func _rebuild_theme(variant: UiTokens.Variant, colour_blind: bool) -> void:
+	var theme: Theme = ThemeDB.get_project_theme()
+	if theme == null:
+		return
+	if theme.get_meta(&"variant", UiTokens.Variant.DARK) == variant and bool(theme.get_meta(&"colour_blind", false)) == colour_blind:
+		return
+	theme.merge_with(ThemeFactory.build(variant, colour_blind))
+	theme.set_meta(&"variant", variant)
+	theme.set_meta(&"colour_blind", colour_blind)
+	LocaleService.apply_script_metrics(LocaleService.current_language())
+
+
+## One-handed presets (GDD §7): every driving key on one side of the
+## keyboard. Replaces the keyboard bindings (custom ones too) and saves them.
+func set_controls_preset(preset: String) -> bool:
+	if not InputSetup.PRESETS.has(StringName(preset)):
+		return false
+	InputSetup.apply_preset(StringName(preset))
+	InputSetup.save_bindings(_cfg)
+	set_value("access", "controls_preset", preset)
+	return true
 
 
 # --- Language (persisted, live switch, restored on load) ---------------------
@@ -169,4 +245,5 @@ func reset_bindings() -> void:
 	InputSetup.reset_to_defaults()
 	if _cfg.has_section("input"):
 		_cfg.erase_section("input")
+	_cfg.set_value("access", "controls_preset", "default")
 	save_settings()

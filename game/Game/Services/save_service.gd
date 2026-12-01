@@ -8,6 +8,7 @@ signal saved(career: String, slot: String)
 signal loaded(career: String, slot: String)
 
 const ROOT: String = "user://saves"
+const CAREER_PREFIX: String = "career-"
 const SLOTS: PackedStringArray = ["A", "B"]
 
 var root_dir: String = ROOT
@@ -95,6 +96,49 @@ func career_meta(career: String) -> Dictionary:
 	if slot == "":
 		return {}
 	return _read_slot(career, slot)["meta"]
+
+
+## The first unused career folder name: "career-1", "career-2", ...
+func next_career_id() -> String:
+	var n: int = 1
+	while DirAccess.dir_exists_absolute("%s/%s%d" % [root_dir, CAREER_PREFIX, n]):
+		n += 1
+	return "%s%d" % [CAREER_PREFIX, n]
+
+
+## The number shown for a career ("Career 3"), or 0 for a folder that does
+## not follow the career-N pattern.
+static func career_number(career: String) -> int:
+	if not career.begins_with(CAREER_PREFIX):
+		return 0
+	var tail: String = career.substr(CAREER_PREFIX.length())
+	return int(tail) if tail.is_valid_int() else 0
+
+
+## Saves the active career (SimHost.career_id). Returns ERR_UNAVAILABLE when
+## no career is active (no world, or a world that is never saved).
+func save_active(reason: StringName = &"manual") -> Error:
+	if not SimHost.has_world() or SimHost.career_id == "":
+		return ERR_UNAVAILABLE
+	return save_world(SimHost.career_id, SimHost.world,
+		{"reason": String(reason), "saved_unix": int(Time.get_unix_time_from_system())})
+
+
+## The career saved most recently (Continue), or "" when there is none.
+## Ties on the save time (same second) go to the higher career number.
+func latest_career() -> String:
+	var best: String = ""
+	var best_key: Array = []
+	for c: String in list_careers():
+		var m: Dictionary = career_meta(c)
+		var t: int = int(m.get("saved_unix", 0))
+		if t == 0:
+			t = FileAccess.get_modified_time(slot_path(c, newest_valid_slot(c)))
+		var key: Array = [t, career_number(c), c]
+		if best == "" or key > best_key:
+			best = c
+			best_key = key
+	return best
 
 
 func delete_career(career: String) -> void:

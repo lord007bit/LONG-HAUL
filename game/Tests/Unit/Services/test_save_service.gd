@@ -57,3 +57,40 @@ func test_list_and_missing() -> void:
 	var list: PackedStringArray = SaveService.list_careers()
 	assert_has(list, "alpha")
 	assert_has(list, "beta")
+
+
+func test_career_ids_count_up_and_skip_used_folders() -> void:
+	assert_eq(SaveService.next_career_id(), "career-1")
+	SaveService.save_world("career-1", _world(1))
+	assert_eq(SaveService.next_career_id(), "career-2")
+	SaveService.save_world("career-2", _world(1))
+	SaveService.delete_career("career-1")
+	assert_eq(SaveService.next_career_id(), "career-1", "a deleted career's number is free again")
+	assert_eq(SaveService.career_number("career-12"), 12)
+	assert_eq(SaveService.career_number("c1"), 0)
+	assert_eq(SaveService.career_number("career-x"), 0)
+
+
+func test_save_active_needs_a_career() -> void:
+	var keep_world: SimWorld = SimHost.world
+	var keep_id: String = SimHost.career_id
+	SimHost.world = _world(2)
+	SimHost.career_id = ""
+	assert_eq(SaveService.save_active(), ERR_UNAVAILABLE, "a world without a career id is never saved")
+	SimHost.career_id = "career-7"
+	assert_eq(SaveService.save_active(&"timer"), OK)
+	var meta: Dictionary = SaveService.career_meta("career-7")
+	assert_eq(String(meta["reason"]), "timer")
+	assert_gt(int(meta["saved_unix"]), 0)
+	assert_eq(SaveService.load_world("career-7").state_hash(), SimHost.world.state_hash())
+	SimHost.world = keep_world
+	SimHost.career_id = keep_id
+
+
+func test_latest_career_is_the_newest_save() -> void:
+	assert_eq(SaveService.latest_career(), "", "none yet")
+	SaveService.save_world("career-1", _world(1), {"saved_unix": 2000})
+	SaveService.save_world("career-2", _world(1), {"saved_unix": 1000})
+	assert_eq(SaveService.latest_career(), "career-1", "newest save time wins")
+	SaveService.save_world("career-2", _world(2), {"saved_unix": 3000})
+	assert_eq(SaveService.latest_career(), "career-2")

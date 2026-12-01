@@ -1,0 +1,110 @@
+# LONG HAUL packaged exports (Stage 7 S7-D, decision D-2: Windows + Linux).
+# Exports both presets in game/export_presets.cfg with the OFFICIAL Godot
+# 4.7.2-stable export templates (SHA512-verified), then runs each exported
+# game on its own OS with `-- --release-smoke`: new career, open world,
+# pause menu, save, exit, Continue, credits, and the package check (no
+# Tests/ or GUT inside, raw data files present). See Game/App/release_smoke.gd.
+name: exports
+
+on:
+  push:
+    branches: [main, "arena/**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: exports-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GODOT_VERSION: 4.7.2-stable
+  GODOT_ZIP: Godot_v4.7.2-stable_linux.x86_64.zip
+  GODOT_TPZ: Godot_v4.7.2-stable_export_templates.tpz
+
+jobs:
+  export:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache Godot editor and templates
+        id: cache-godot
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/godot
+            ~/.local/share/godot/export_templates/4.7.2.stable
+          key: godot-export-${{ env.GODOT_VERSION }}-linux-windows
+
+      - name: Download and verify Godot ${{ env.GODOT_VERSION }} and its export templates
+        if: steps.cache-godot.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          mkdir -p ~/godot && cd ~/godot
+          base="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}"
+          curl -fsSL --retry 3 -o SHA512-SUMS.txt "$base/SHA512-SUMS.txt"
+          curl -fsSL --retry 3 -o "$GODOT_ZIP" "$base/$GODOT_ZIP"
+          grep " ${GODOT_ZIP}\$" SHA512-SUMS.txt | sha512sum -c -
+          unzip -q "$GODOT_ZIP" && mv "${GODOT_ZIP%.zip}" godot && chmod +x godot && rm "$GODOT_ZIP"
+          curl -fsSL --retry 3 -o "$GODOT_TPZ" "$base/$GODOT_TPZ"
+          grep " ${GODOT_TPZ}\$" SHA512-SUMS.txt | sha512sum -c -
+          dest="$HOME/.local/share/godot/export_templates/4.7.2.stable"
+          mkdir -p "$dest"
+          unzip -q -j -o "$GODOT_TPZ" templates/version.txt templates/linux_release.x86_64 \
+            templates/windows_release_x86_64.exe templates/windows_release_x86_64_console.exe -d "$dest"
+          rm "$GODOT_TPZ"
+          ls -la "$dest"
+
+      - name: Import the project
+        run: |
+          ~/godot/godot --headless --path game --import >/dev/null 2>&1 || true
+          ~/godot/godot --headless --path game --import
+
+      - name: Export Linux and Windows (release)
+        run: |
+          set -euo pipefail
+          mkdir -p build/export/linux build/export/windows
+          ~/godot/godot --headless --path game --export-release "Linux" ../build/export/linux/long-haul.x86_64
+          ~/godot/godot --headless --path game --export-release "Windows" ../build/export/windows/LongHaul.exe
+          ls -la build/export/linux build/export/windows
+
+      - name: Run the Linux export (release smoke)
+        run: |
+          set -o pipefail
+          chmod +x build/export/linux/long-haul.x86_64
+          timeout 900 build/export/linux/long-haul.x86_64 --headless -- --release-smoke 2>&1 | tee linux-smoke.log
+          grep -q "^RELEASE_SMOKE OK" linux-smoke.log
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: long-haul-linux
+          path: build/export/linux/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: long-haul-windows
+          path: build/export/windows/
+
+  windows-smoke:
+    needs: export
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: long-haul-windows
+          path: game
+      - name: Run the Windows export (release smoke)
+        shell: pwsh
+        run: |
+          $log = "windows-smoke.log"
+          $p = Start-Process -FilePath "game\LongHaul.console.exe" -ArgumentList "--headless","--","--release-smoke" `
+            -RedirectStandardOutput $log -RedirectStandardError "windows-smoke.err" -PassThru -NoNewWindow
+          if (-not $p.WaitForExit(900000)) { $p.Kill(); Write-Error "timeout"; exit 1 }
+          Get-Content $log
+          Get-Content "windows-smoke.err"
+          if (-not (Select-String -Path $log -Pattern "^RELEASE_SMOKE OK" -Quiet)) { exit 1 }
+          exit 0
