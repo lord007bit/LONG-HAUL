@@ -42,7 +42,7 @@ Plan and per-package log: `docs/stage-7/stage-7-plan.md`.
 | S7-E1 | S2 | No colour-blind support (GDD §7) | Okabe–Ito status palette option (works with high contrast too); map patterns (§3) |
 | S7-E2 | S3 | Menu narration read a settings control without its line, e.g. "80 %" with no "Music" | Narration reads the row caption plus the value or switch state ("Reduce camera motion: On") |
 | S7-L1 | S3 | Pause menu 6 px too tall at 800×450 with 2× pseudo text; Access page too wide | Pause card scrolls; the preset dropdown sits under its label (`test_layout_overflow.gd::test_settings_tabs_fit`, `test_pause_menu_fits`) |
-| **S7-W1** | **S1** (crash) | **Intermittent crash (access violation) on leaving the road**, seen only in the Windows export's CI smoke (2 crashes in 34 runs). Godot's `AudioStreamGeneratorPlayback` keeps a *raw pointer* to its `AudioStreamGenerator`. When the truck was freed, its player asked the audio server to stop the playback, then dropped the last reference, so the stream was freed at once. The audio thread then mixed the fading playback through the dangling pointer. The Linux heap hides this; the Windows heap faults | `TruckAudio` stops its player when it leaves the tree and keeps the generator in a small pool, reused by the next truck. `AppRoot._quit` calls `TruckAudio.settle_before_quit()`, which gives the audio thread 250 ms of wall-clock time, then releases the pool. Evidence: an instrumented engine build flagged every mix through a freed generator. **Before: 6 per release-smoke run** (38 in a 1,500-cycle stress script). **After: 0** in the smoke (5 of 5 runs), the stress script, and the whole gate (GUT 596/596). Test: `test_truck_audio_cockpit.gd::test_generator_stream_outlives_the_player_until_quit`. The engine was restored to the pristine build afterwards. Windows CI after the fix: §7 |
+| **S7-W1** | **S1** (crash) | **Intermittent crash (access violation) on leaving the road**, seen only in the Windows export's CI smoke (2 crashes in 34 runs). Godot's `AudioStreamGeneratorPlayback` keeps a *raw pointer* to its `AudioStreamGenerator`. When the truck was freed, its player asked the audio server to stop the playback, then dropped the last reference, so the stream was freed at once. The audio thread then mixed the fading playback through the dangling pointer. The Linux heap hides this; the Windows heap faults | `TruckAudio` stops its player when it leaves the tree and keeps the generator in a small pool, reused by the next truck. `AppRoot._quit` calls `TruckAudio.settle_before_quit()`, which gives the audio thread 250 ms of wall-clock time, then releases the pool. Evidence: an instrumented engine build flagged every mix through a freed generator. **Before: 6 per release-smoke run** (38 in a 1,500-cycle stress script). **After: 0** in the smoke (5 of 5 runs), the stress script, and the whole gate (GUT 596/596). Test: `test_truck_audio_cockpit.gd::test_generator_stream_outlives_the_player_until_quit`. The engine was restored to the pristine build afterwards. Windows CI after the fix: 60 of 60 runs (§7) |
 | S7-D1 | S2 (CI only) | A Windows release export has no console wrapper by default, so the CI smoke would have no output to read | `export_console_wrapper=2` |
 
 ## 3. Stage 7 deliverables
@@ -154,7 +154,7 @@ In an exported build: `LongHaul.exe -- --bench-route --bench-tier=high`. The JSO
 - **First crash:** PR run `46580720226` exited with `0xC0000005` (access violation) between `open world playing` and `continue reloaded`. Godot's crash handler printed nothing, because it only covers the main thread.
 - **Step markers added:** they placed the next crash (push run `46582672556`, 1 of 5 runs) after `step: exit to menu`, which is the world teardown. Fault plus silence pointed to another thread; the engine audio is the only thing in that teardown that runs on one.
 - **Root cause and fix:** see §2.
-- **Windows after the fix:** CI run IDs are in §10. If the exported build ever closes by itself on your machine, please tell me what you were doing.
+- **Windows after the fix:** **60 of 60 runs passed**, in runs `46588191683` and `46588198031`, each with 6 attempts × 5 runs. Before the fix, 2 of 34 crashed. If the exported build ever closes by itself on your machine, please tell me what you were doing.
 
 - **What CI cannot check:** the exported game with a real display, GPU and audio. Please launch `long-haul-windows` and `long-haul-linux` (artifacts of the `exports` run) once on your machines. Start a career, drive a minute, press Esc → Save and quit, relaunch → Continue.
 
@@ -208,7 +208,7 @@ Rows to filter: `docs/localization/hindi-review-guide.md` §6. Open points: `doc
 ## 10. Gate, CI and pull request
 
 - Gate: §1 (exit 0 on the merged branch, which includes `main` up to PR #11).
-- CI on the final commits: `tests` passed (push `46581109584`, PR `46581115569`); `exports` passed (push `46581109527`, PR `46581115516`, each Windows job 5 runs × 2 attempts).
+- CI on the final code commit `9157f13`: `tests` passed (push `46588191849`, PR `46588197963`). `exports` passed (push `46588191683`, PR `46588198031`); the Windows release smoke passed 60 of 60 runs.
 - Pull request: [#12](https://github.com/lord007bit/LONG-HAUL/pull/12) into `main`.
 
 ## How to reproduce
