@@ -19,14 +19,14 @@
 
 | # | Work | Status |
 |---|---|---|
-| S7-A | Baseline: rebuild the pinned engine; full gate on the starting code | |
-| S7-B | Automated audits in the gate: engine version check, licence audit (`THIRD_PARTY.md` vs the files), placeholder check (no greybox truck, screen-only workshop/dealer or synth-only engine), "no dead controls" crawler on every screen, asset import log scan | |
-| S7-C | Save migration: golden saves v1–v5 written by each version's own code (git history), loaded and migrated to v6 in tests | |
-| S7-D | Exports (D-2: Windows + Linux, the Stage 0 recommendation): `export_presets.cfg`, tests/tools/dev gallery excluded from release, CI export job with the official 4.7.2 templates, exported builds run headless on Linux and Windows runners | |
-| S7-E | Accessibility audit against GDD §7 and closing the gaps that can be closed | |
-| S7-F | Performance and soak: the benchmark route (Pune → Solapur, dusk to night, light rain, dense traffic, JSON report) for the user's machines; headless soak for memory growth; sandbox CPU numbers | |
-| S7-G | Known issues carried from earlier stages (`emi_missed` money wrap, GUT ObjectDB leak at exit, music leak on window close, open decisions) | |
-| S7-H | Final report `docs/stage-7/stage-7-report.md`: feature-status table with honesty labels, known issues with severity, waivers, the user-hardware checklist, the D-9 reminder; gate; PR | |
+| S7-A | Baseline: rebuild the pinned engine; full gate on the starting code | Done: gate exit 0 |
+| S7-B | Automated audits in the gate: engine version check, licence audit (`THIRD_PARTY.md` vs the files), placeholder check (no greybox truck, screen-only workshop/dealer or synth-only engine), "no dead controls" crawler on every screen, asset import log scan | Done |
+| S7-C | Save migration: golden saves v1–v5 written by each version's own code (git history), loaded and migrated to v6 in tests | Done: v1–v5 → v6 |
+| S7-D | Exports (D-2: Windows + Linux, the Stage 0 recommendation): `export_presets.cfg`, tests/tools/dev gallery excluded from release, CI export job with the official 4.7.2 templates, exported builds run headless on Linux and Windows runners | Done; Linux and Windows export smokes passed in CI |
+| S7-E | Accessibility audit against GDD §7 and closing the gaps that can be closed | Done (horn toggle declined, see log) |
+| S7-F | Performance and soak: the benchmark route (Pune → Solapur, dusk to night, light rain, dense traffic, JSON report) for the user's machines; headless soak for memory growth; sandbox CPU numbers | Benchmark done; your hardware numbers pending (D-4) |
+| S7-G | Known issues carried from earlier stages (`emi_missed` money wrap, GUT ObjectDB leak at exit, music leak on window close, open decisions) | Done (G1–G4 in the report) |
+| S7-H | Final report `docs/stage-7/stage-7-report.md`: feature-status table with honesty labels, known issues with severity, waivers, the user-hardware checklist, the D-9 reminder; gate; PR | Report written; PR |
 
 ## Log
 
