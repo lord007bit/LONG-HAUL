@@ -33,6 +33,8 @@
 
 ## Open points for the human reviewers (D-9)
 
+> **Closed 2026-12-01.** The project owner reviewed all four text areas below line by line during the full Hindi review and signed D-9 off: 129 rows, 28 edited and imported, 101 approved. No separate regional reviewers are needed. See `docs/localization/localization-audit.md` §9. The visual-library point (last bullet) is not a reviewer item and is tracked separately.
+
 - **Marathi idiom.** Sunanda-tai, Datta and the Sahyadri Lok RJ lines carry Marathi voice only in translator notes. A Marathi speaker should check that the notes ask for the right register.
 - **Dakhni.** A Hyderabad or Solapur Dakhni speaker should check Anwar's voice notes and the Dakkhan Express lines.
 - **Pilgrimage portrayal.** A warkari or Pandharpur-area reviewer should check the Wari side story and event, and a Tuljapur-area reviewer should check the Navratri quest.

@@ -34,7 +34,7 @@ import math
 
 import bpy  # type: ignore
 
-import truck_models  # type: ignore  # same directory (tools/blender on sys.path)
+import palette_kit  # type: ignore  # same directory (tools/blender on sys.path)
 
 HALF_D = 5.1          # front wall at -HALF_D (BAY_BACK), back wall at +HALF_D
 FASCIA_Y = -5.42
@@ -72,6 +72,22 @@ PALETTE: list[tuple[str, tuple[float, float, float], float, float]] = [
     ("lamp", (0.98, 0.97, 0.90), 0.1, 0.0),
     ("paint_cab", (0.80, 0.28, 0.08), 0.35, 0.0),
     ("chrome", (0.86, 0.87, 0.88), 0.15, 1.0),
+    # Stage 8 D (story_buildings.py): appended, so the cells above keep their UVs.
+    ("tile_roof", (0.62, 0.28, 0.16), 0.85, 0.0),
+    ("lime_wash", (0.80, 0.86, 0.90), 0.9, 0.0),
+    ("wall_pink", (0.86, 0.60, 0.58), 0.9, 0.0),
+    ("wall_green", (0.55, 0.74, 0.55), 0.9, 0.0),
+    ("saffron", (0.95, 0.52, 0.10), 0.6, 0.0),
+    ("cont_orange", (0.80, 0.36, 0.10), 0.6, 0.4),
+    ("cont_green", (0.14, 0.42, 0.30), 0.6, 0.4),
+    ("cont_white", (0.85, 0.86, 0.86), 0.6, 0.4),
+    ("cont_maroon", (0.45, 0.10, 0.12), 0.6, 0.4),
+    ("sack_white", (0.88, 0.86, 0.80), 0.95, 0.0),
+    ("charpai_rope", (0.78, 0.68, 0.48), 0.95, 0.0),
+    ("brand_red", (0.80, 0.08, 0.10), 0.4, 0.1),
+    ("brand_orange", (0.97, 0.45, 0.05), 0.4, 0.1),
+    ("brand_teal", (0.02, 0.48, 0.50), 0.4, 0.1),
+    ("crane_yellow", (0.95, 0.70, 0.08), 0.5, 0.5),
 ]
 CELL = {name: i for i, (name, _c, _r, _m) in enumerate(PALETTE)}
 GRID, CELL_PX = 8, 8
@@ -85,7 +101,7 @@ def cell_uv(name: str) -> tuple[float, float]:
 
 def _material():
     """M_yard_palette: albedo + ORM palette textures (closest filtering)."""
-    lin = truck_models._srgb_to_linear
+    lin = palette_kit._srgb_to_linear
     albedo = bpy.data.images.new("T_yard_palette_albedo", TEX_PX, TEX_PX, alpha=False)
     orm = bpy.data.images.new("T_yard_palette_orm", TEX_PX, TEX_PX, alpha=False)
     orm.colorspace_settings.name = "Non-Color"
@@ -120,8 +136,8 @@ def _material():
     return m
 
 
-class YardKit(truck_models.Kit):
-    """truck_models.Kit with the yard palette (one group: the body)."""
+class YardKit(palette_kit.Kit):
+    """palette_kit.Kit with the yard palette (one group: the body)."""
 
     def _finish(self, o, group, mat, cell, bevel, segs):
         o.data.materials.append(self.mats[mat])

@@ -21,7 +21,7 @@ const CLASS_COLOR: Dictionary = {&"expressway": &"accent", &"nh6": &"warn", &"nh
 const POI_PIN: Dictionary = {&"fuel": MapPin.PinType.FUEL, &"dhaba": MapPin.PinType.DHABA, &"toll": MapPin.PinType.TOLL,
 	&"workshop": MapPin.PinType.WORKSHOP, &"depot": MapPin.PinType.DEPOT, &"vishram_ghar": MapPin.PinType.DHABA,
 	&"dealership": MapPin.PinType.WORKSHOP, &"weighbridge": MapPin.PinType.TOLL, &"freight_site": MapPin.PinType.DEPOT,
-	&"transport_nagar": MapPin.PinType.DEPOT}
+	&"transport_nagar": MapPin.PinType.DEPOT, &"landmark": MapPin.PinType.DHABA}
 ## Tooltip line naming the POI kind where the pin glyph is shared.
 const POI_KIND_KEY: Dictionary = {&"vishram_ghar": &"MAP_PIN_REST", &"dealership": &"MAP_PIN_DEALER",
 	&"weighbridge": &"MAP_PIN_WEIGHBRIDGE", &"freight_site": &"MAP_PIN_FREIGHT", &"transport_nagar": &"MAP_PIN_TRANSPORT_NAGAR"}

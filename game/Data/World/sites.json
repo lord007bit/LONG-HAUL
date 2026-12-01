@@ -1,5 +1,5 @@
 {
-  "_comment": "Tier-A locations blocked out in Stage 2 (world-geography section 6: 'all Tier-A locations blocked out'; Stage 6 raises their presentation). [kind, place_id, name_key]. Freight-site names are archetypes in real districts with fictional operators (no real brands, indian-authenticity-reference section 8). Targets (world-geography section 3): 20 workshops, 8 dealerships, 10 depot plots, 6 weighbridges, 6 transport nagars, 10 Vishram Ghar rest stops.",
+  "_comment": "Tier-A locations blocked out in Stage 2 (world-geography section 6: 'all Tier-A locations blocked out'; Stage 6 raises their presentation). [kind, place_id, name_key]. Freight-site names are archetypes in real districts with fictional operators (no real brands, indian-authenticity-reference section 8). Targets (world-geography section 3): 20 workshops, 8 dealerships, 10 depot plots, 6 weighbridges, 6 transport nagars, 10 Vishram Ghar rest stops. Stage 8 D: 'landmark' rows put a story place on the map (Sunanda's Sahyadri Dhaba, Datta's stall; story.json story_sites) and WorldTile.LANDMARKS builds its hero building there.",
   "version": 1,
   "sites": [
     ["depot_plot", "dharashiv", "MAP_SITE_DEPOT_DHARASHIV"],
@@ -73,6 +73,8 @@
     ["freight_site", "hinganghat", "MAP_SITE_HINGANGHAT_SPINNING"],
     ["freight_site", "wardha", "MAP_SITE_WARDHA_STEEL"],
     ["freight_site", "khamgaon", "MAP_SITE_KHAMGAON_MANDI"],
-    ["freight_site", "dhule", "MAP_SITE_DHULE_TEXTILE"]
+    ["freight_site", "dhule", "MAP_SITE_DHULE_TEXTILE"],
+    ["landmark", "mohol", "MAP_SITE_SAHYADRI_DHABA"],
+    ["landmark", "dharashiv", "MAP_SITE_DATTA_STALL"]
   ]
 }

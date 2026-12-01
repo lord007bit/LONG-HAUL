@@ -47,6 +47,8 @@ BUDGETS: dict[str, dict] = {
     "body":           {"max_tris": 40_000,  "max_materials": 4, "max_tex": 2048},
     "traffic":        {"max_tris": 25_000,  "max_materials": 2, "max_tex": 1024},
     "building_kit":   {"max_tris": 8_000,   "max_materials": 2, "max_tex": 1024},
+    # Stage 8 D: one-off story landmarks (a whole plot as one asset, one per tile at most).
+    "landmark":       {"max_tris": 30_000,  "max_materials": 2, "max_tex": 1024},
     "road_kit":       {"max_tris": 1_000,   "max_materials": 2, "max_tex": 2048, "max_surfaces": 2,
                        "shared_textures_only": True, "texel_px_per_m": (512.0, 1024.0), "texel_ref_px": 2048},
     "road_junction":  {"max_tris": 3_000,   "max_materials": 2, "max_tex": 2048, "max_surfaces": 2,
@@ -56,7 +58,7 @@ BUDGETS: dict[str, dict] = {
 }
 # Directory name under game/Assets → category (for --all).
 DIR_CATEGORY = {"Trucks": "truck_exterior", "Bodies": "body", "Traffic": "traffic",
-                "Buildings": "building_kit", "Roads": "road_kit", "RoadJunctions": "road_junction",
+                "Buildings": "building_kit", "Landmarks": "landmark", "Roads": "road_kit", "RoadJunctions": "road_junction",
                 "Props": "prop", "Probes": "prop", "Vegetation": "vegetation"}
 TEXEL_TOLERANCE = 0.01          # 1 % slack on the texel-density band
 CONVEX_VERTEX_WARN = 256        # guideline for convex collision hulls
@@ -291,6 +293,8 @@ def main() -> int:
         for glb in sorted(Path(a.all).rglob("*.glb")):
             rel = glb.relative_to(a.all).parts
             cat = DIR_CATEGORY.get(rel[0]) if rel else None
+            if cat == "truck_exterior" and glb.stem.endswith("_interior"):
+                cat = "truck_interior"      # the cab interior ships as its own file
             if cat is None:
                 print(f"ERROR {glb}: no category for directory '{rel[0] if rel else ''}'")
                 return 1

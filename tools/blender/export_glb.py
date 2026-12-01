@@ -20,6 +20,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import os
 import re
 import sys
 from pathlib import Path
@@ -604,8 +605,19 @@ SAMPLES = {"milestone": (build_milestone, 5000, 2), "truck_greybox": (build_truc
 SAMPLES.update(STAGE2_SAMPLES)
 SAMPLES.update(STAGE6_YARDS)
 
+# Stage 8 D: story landmarks and unique roadside buildings (story_buildings.py).
+LANDMARK_BUDGET = (30000, 2)     # landmark (validate_asset)
+KIT_BUDGET = (8000, 2)           # building_kit
+
 
 TRUCK_BUDGET = (150000, 4)       # truck_exterior (asset-repository-plan §5.2)
+INTERIOR_BUDGET = (120000, 4)    # truck_interior
+BODY_BUDGET = (40000, 4)         # body (one file holds the front, mid and rear modules)
+# Trucks and bodies share the 2K sheets in game/Assets/Trucks/_shared (one
+# copy in the repository): the GLBs carry the materials by name but no
+# images, and TruckMaterials binds the sheets at run time. Godot generates
+# the tangents on import (ensure_tangents), so they are not stored either.
+TRUCK_PRESET = dict(PRESET, export_image_format="NONE", export_tangents=False)
 
 
 def render_preview(png: str, view: str, info: dict) -> None:
@@ -615,8 +627,9 @@ def render_preview(png: str, view: str, info: dict) -> None:
     scn = bpy.context.scene
     scn.render.engine = "CYCLES"
     scn.cycles.device = "CPU"
-    scn.cycles.samples = 24
-    scn.render.resolution_x, scn.render.resolution_y = 960, 600
+    scn.cycles.samples = int(os.environ.get("PREVIEW_SAMPLES", "24"))
+    res = os.environ.get("PREVIEW_RES", "960x600").split("x")
+    scn.render.resolution_x, scn.render.resolution_y = int(res[0]), int(res[1])
     scn.render.filepath = png
     world = bpy.data.worlds.new("preview_world")
     world.use_nodes = True
@@ -649,6 +662,10 @@ def render_preview(png: str, view: str, info: dict) -> None:
         cam.location = Vector((5.5 + length * 0.35, info["front_y"] - 6.0 - length * 0.3, 2.8))
         target = Vector((0.0, (info["front_y"] + info["rear_y"]) / 2 - length * 0.12, 1.3))
         cam.data.lens = 35
+    if os.environ.get("PREVIEW_CAM"):
+        # "x,y,z,tx,ty,tz,lens": a review close-up (Blender frame, metres).
+        cx, cy, cz, tx, ty, tz, lens = (float(v) for v in os.environ["PREVIEW_CAM"].split(","))
+        cam.location, target, cam.data.lens = Vector((cx, cy, cz)), Vector((tx, ty, tz)), lens
     cam.rotation_mode = "QUATERNION"
     cam.rotation_quaternion = (target - cam.location).to_track_quat("-Z", "Y")
     bpy.ops.render.render(write_still=True)
@@ -665,11 +682,47 @@ def export_truck(truck_id: str, out: str, preview: str = "", view: str = "three_
         return 1
     apply_transforms()
     if out:
-        bpy.ops.export_scene.gltf(filepath=out, **PRESET)
+        bpy.ops.export_scene.gltf(filepath=out, **TRUCK_PRESET)
         print(f"EXPORTED {out}")
     if preview:
+        if view == "cab":
+            truck_models.build_interior(truck_id, reset=False)
         render_preview(preview, view, info)
         print(f"PREVIEW {preview}")
+    if out:
+        # The cab interior: its own file, loaded only for the player's truck.
+        truck_models.build_interior(truck_id, reset=True)
+        errors, report = validate(*INTERIOR_BUDGET)
+        print(json.dumps({"truck_interior": truck_id, "tris": report["total_tris_visual"], "materials": report["materials"]}))
+        if errors:
+            for e in errors:
+                print("ERROR", e)
+            return 1
+        apply_transforms()
+        out_i = out[:-4] + "_interior.glb"
+        bpy.ops.export_scene.gltf(filepath=out_i, **TRUCK_PRESET)
+        print(f"EXPORTED {out_i}")
+    return 0
+
+
+def export_body(body_id: str, out: str) -> int:
+    import truck_bodies  # type: ignore
+    info = truck_bodies.build_body(body_id)
+    errors, report = validate(*BODY_BUDGET)
+    print(json.dumps({"body": body_id, "tris": report["total_tris_visual"], "mid_tris": info["mid_tris"],
+                      "materials": report["materials"]}))
+    if errors:
+        for e in errors:
+            print("ERROR", e)
+        return 1
+    apply_transforms()
+    bpy.ops.export_scene.gltf(filepath=out, **TRUCK_PRESET)
+    print(f"EXPORTED {out}")
+    # Module lengths for TruckVisual's assembly (one file for all bodies).
+    mj = Path(out).parent.parent / "body_modules.json"
+    mods = json.loads(mj.read_text()) if mj.exists() else {}
+    mods[body_id] = {"front_l": info["front_l"], "mid_l": info["mid_l"], "rear_l": info["rear_l"], "h": info["h"]}
+    mj.write_text(json.dumps(dict(sorted(mods.items())), indent=1) + "\n")
     return 0
 
 
@@ -678,6 +731,8 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--sample", choices=sorted(SAMPLES))
     ap.add_argument("--truck", help="catalog id, or 'all' (writes game/Assets/Trucks/truck_<id>/truck_<id>.glb)")
+    ap.add_argument("--buildings", help="story landmark / roadside building name, or 'all' (story_buildings.py)")
+    ap.add_argument("--body", help="body id or 'all' (writes game/Assets/Bodies/body_<id>/body_<id>.glb)")
     ap.add_argument("--preview", default="", help="with --truck ID or --sample: also render a Cycles still to this PNG")
     ap.add_argument("--view", default="three_quarter", choices=["three_quarter", "cab"])
     ap.add_argument("paths", nargs="*")
@@ -694,6 +749,38 @@ def main() -> int:
                 out = ""
             Path(out).parent.mkdir(parents=True, exist_ok=True) if out else None
             rc |= export_truck(tid, out, a.preview if len(ids) == 1 else "", a.view)
+        return rc
+    if a.buildings:
+        import story_buildings  # type: ignore
+        names = sorted(story_buildings.BUILDERS) if a.buildings == "all" else [a.buildings]
+        rc = 0
+        for name in names:
+            story_buildings.BUILDERS[name]()
+            budget = LANDMARK_BUDGET if name.startswith("lmk_") else KIT_BUDGET
+            errors, report = validate(*budget)
+            print(json.dumps({"building": name, "tris": report["total_tris_visual"], "materials": report["materials"]}))
+            if errors:
+                for e in errors:
+                    print("ERROR", e)
+                rc = 1
+                continue
+            apply_transforms()
+            out = Path(__file__).resolve().parents[2] / "game" / "Assets" / story_buildings.out_dir(name) / f"{name}.glb"
+            out.parent.mkdir(parents=True, exist_ok=True)
+            bpy.ops.export_scene.gltf(filepath=str(out), **PRESET)
+            print(f"EXPORTED {out}")
+            if a.preview and len(names) == 1:
+                w = 40.0
+                render_preview(a.preview, "three_quarter", {"front_y": -w / 2, "rear_y": w / 2})
+        return rc
+    if a.body:
+        import truck_bodies  # type: ignore
+        ids = truck_bodies.body_ids() if a.body == "all" else [a.body]
+        rc = 0
+        for bid in ids:
+            out = str(truck_bodies.ROOT / "game" / "Assets" / "Bodies" / f"body_{bid}" / f"body_{bid}.glb")
+            Path(out).parent.mkdir(parents=True, exist_ok=True)
+            rc |= export_body(bid, out)
         return rc
     if a.sample:
         builder, a.budget_tris, a.max_materials = SAMPLES[a.sample]

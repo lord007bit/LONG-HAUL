@@ -21,15 +21,15 @@ static func create() -> TruckPreview:
 	return Kit.instantiate(SCENE) as TruckPreview
 
 
-## Shows a truck spec in a paint colour (replaces any previous truck).
-func show_spec(spec: TruckSpec, paint: Color) -> void:
+## Shows a truck spec in a paint colour and look (replaces any previous truck).
+func show_spec(spec: TruckSpec, paint: Color, look: TruckLook = null) -> void:
 	if visual != null:
 		pivot.remove_child(visual)
 		visual.queue_free()
 		visual = null
 	if spec == null:
 		return
-	visual = TruckVisual.build(spec, paint)
+	visual = TruckVisual.build(spec, paint, look, false)
 	# TruckVisual's origin is the body frame (mid-wheelbase, above ground):
 	# lift it so the tyres sit on the turntable at y = 0.
 	visual.position = Vector3(0, WheelRig.ORIGIN_HEIGHT, 0)

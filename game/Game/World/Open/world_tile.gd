@@ -29,7 +29,48 @@ const POI_BLOCKOUT: Dictionary = {
 	# its role, its front on the bay's back line.
 	&"workshop": &"yard_workshop", &"dealership": &"yard_dealer", &"transport_nagar": &"yard_dock",
 	&"depot_plot": &"yard_depot", &"freight_site": &"yard_dock",
+	# Stage 8 D: a story place (sites.json "landmark" rows); LANDMARKS picks its building.
+	&"landmark": &"dhaba",
 }
+## Stage 8 D: hero buildings of the story places, by the site's name key.
+## They replace the generic building of the POI; landmarks on a yard site
+## keep its front on the bay's back line (story_buildings.py contract).
+const LANDMARKS: Dictionary = {
+	&"MAP_SITE_SAHYADRI_DHABA": &"lmk_sahyadri_dhaba", &"MAP_SITE_DATTA_STALL": &"lmk_datta_stall",
+	&"MAP_SITE_JNPA_GATE": &"lmk_jnpa_gate", &"MAP_SITE_TULJAPUR_MANDI": &"lmk_tuljapur_mandi",
+}
+## Landmarks on a site whose name key is shared, by "kind:place": the Solapur
+## workshop is Anwar Shaikh's garage (story-characters.md).
+const LANDMARK_PLACES: Dictionary = {&"workshop:solapur": &"lmk_anwar_works"}
+## Unique roadside buildings: each dhaba / rest stop picks one of its kind's
+## variants from its POI id (deterministic, so a place always looks the same).
+const POI_VARIANTS: Dictionary = {
+	&"dhaba": [&"dhaba_punjabi", &"dhaba_hotel", &"dhaba"],
+	&"vishram_ghar": [&"dhaba_hotel", &"dhaba_punjabi"],
+}
+## Fuel stations are built in their (fictional) brand's colours.
+const FUEL_KITS: Dictionary = {
+	&"MAP_POI_FUEL_BHARATJYOT": &"fuel_bharatjyot", &"MAP_POI_FUEL_SURYA": &"fuel_surya",
+	&"MAP_POI_FUEL_NARMADA": &"fuel_narmada",
+}
+## Toll plaza office beside the islands: two-storey on expressways and
+## national highways, the tiled one on state highways.
+const TOLL_OFFICES: Array[StringName] = [&"toll_office", &"toll_office_small"]
+## Clear gap (m) between the outer toll island and the office front.
+const TOLL_OFFICE_GAP: float = 12.0
+## Name on the Stage 8 D buildings (story_buildings.py SIGNS; Blender -y is
+## Godot +z): [centre x, height, front z, width px, font size].
+const BUILDING_SIGN: Dictionary = {
+	&"lmk_sahyadri_dhaba": [1.0, 5.6, 7.45, 3000.0, 128], &"lmk_datta_stall": [0.3, 3.55, 3.75, 1350.0, 80],
+	&"lmk_anwar_works": [1.5, 6.3, 5.47, 3000.0, 128], &"lmk_jnpa_gate": [0.0, 8.0, 5.9, 3000.0, 160],
+	&"lmk_tuljapur_mandi": [0.0, 7.7, 5.65, 1220.0, 72],
+	&"dhaba_punjabi": [0.0, 4.7, 6.36, 3000.0, 128], &"dhaba_hotel": [0.0, 3.12, 4.9, 1220.0, 72],
+	&"fuel_bharatjyot": [0.0, 6.85, 5.11, 3200.0, 120], &"fuel_surya": [0.0, 6.85, 5.11, 3200.0, 120],
+	&"fuel_narmada": [0.0, 6.85, 5.11, 3200.0, 120],
+	&"toll_office": [-2.0, 4.3, 4.1, 2000.0, 96], &"toll_office_small": [-1.5, 3.02, 5.05, 1350.0, 64],
+}
+## Signs painted dark (light board behind the text).
+const DARK_SIGNS: Array[StringName] = [&"yard_workshop", &"dhaba_punjabi"]
 ## Name sign on each yard building's fascia: height (m) and the fascia front
 ## (local +Z, metres from the building centre; yard_buildings.py FASCIA_*).
 const YARD_SIGN_Y: Dictionary = {&"yard_workshop": 5.3, &"yard_dealer": 6.25, &"yard_depot": 6.7, &"yard_dock": 6.35}
@@ -37,6 +78,44 @@ const YARD_FASCIA_Z: float = 5.45
 ## Kit placement distance behind the POI point, as a multiple of 18 m:
 ## yard buildings stand at YardRules.BUILDING_DEPTH.
 const YARD_SETBACK: float = YardRules.BUILDING_DEPTH / 18.0
+
+
+## Stage 8 D: the building a POI gets (tile POI dictionary: kind, name_key,
+## place, id). Pure, so tests can check the choice without a tile.
+static func building_for(p: Dictionary) -> StringName:
+	var kind: StringName = p.get("kind", &"")
+	var key: StringName = p.get("name_key", &"")
+	if LANDMARKS.has(key):
+		return LANDMARKS[key]
+	var kp: StringName = StringName("%s:%s" % [kind, p.get("place", &"")])
+	if LANDMARK_PLACES.has(kp):
+		return LANDMARK_PLACES[kp]
+	if kind == &"fuel" and FUEL_KITS.has(key):
+		return FUEL_KITS[key]
+	if POI_VARIANTS.has(kind):
+		var v: Array = POI_VARIANTS[kind]
+		return v[variant_index(int(p.get("id", 0)), v.size())]
+	return POI_BLOCKOUT.get(kind, &"")
+
+
+## Deterministic variant pick from a POI id (integer mix, stable across runs).
+static func variant_index(id: int, n: int) -> int:
+	if n <= 1:
+		return 0
+	var h: int = (id * 2654435761 + 40503) & 0x7fffffff
+	h ^= h >> 13
+	return posmod(h, n)
+
+
+## True when the building stands at a yard's building line (front on the
+## bay's back line) rather than the generic 18 m roadside setback.
+static func at_yard_line(p: Dictionary, kit_id: StringName) -> bool:
+	return YARD_SIGN_Y.has(kit_id) or (YARD_SIGN_Y.has(POI_BLOCKOUT.get(p.get("kind", &""), &"")) and kit_id.begins_with("lmk_"))
+
+
+## Toll office for a plaza: by road class (state highways get the small one).
+static func toll_office_for(road_class: StringName) -> StringName:
+	return TOLL_OFFICES[1] if String(road_class).begins_with("sh") else TOLL_OFFICES[0]
 
 var tile: Vector2i
 var data: Dictionary
@@ -360,6 +439,25 @@ func _build_yards() -> void:
 	_collider(y["collision"], &"concrete_dry", "Yard_concrete")
 
 
+## The localized name on a building's fascia / board (yard buildings and the
+## Stage 8 D buildings; the generic blockouts carry only the roadside board).
+func _add_building_sign(bld: Node3D, kit_id: StringName, sign_key: StringName) -> void:
+	if bld == null or sign_key == &"":
+		return
+	var fascia: Label3D = null
+	if YARD_SIGN_Y.has(kit_id):
+		fascia = make_sign_label("", Vector3(0, float(YARD_SIGN_Y[kit_id]), YARD_FASCIA_Z), 96, 1800.0, translator(sign_key))
+	elif BUILDING_SIGN.has(kit_id):
+		var s: Array = BUILDING_SIGN[kit_id]
+		fascia = make_sign_label("", Vector3(float(s[0]), float(s[1]), float(s[2])), int(s[4]), float(s[3]), translator(sign_key))
+	if fascia == null:
+		return
+	fascia.name = "FasciaSign"
+	fascia.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	fascia.modulate = Color("1b1b1b") if DARK_SIGNS.has(kit_id) else Color.WHITE
+	bld.add_child(fascia)
+
+
 func _build_pois() -> void:
 	for p: Dictionary in data["pois"]:
 		var kind: StringName = p["kind"]
@@ -376,21 +474,24 @@ func _build_pois() -> void:
 				# geometry for the art pass.)
 				var side_axis: Vector3 = Vector3(fwd.z, 0, -fwd.x)  # left of travel
 				var booth_basis: Basis = Basis.looking_at(fwd, Vector3.UP)
-				for off: float in toll_island_offsets(float(p["half_width"]), float(p["median_w"])):
+				var offs: PackedFloat32Array = toll_island_offsets(float(p["half_width"]), float(p["median_w"]))
+				for off: float in offs:
 					_place(&"toll_booth", Transform3D(booth_basis, pos + side_axis * off), VIS_BUILDING)
+				# Stage 8 D: the plaza office, on the left or right by POI id.
+				var office: StringName = toll_office_for(p.get("road_class", &""))
+				var dir: Vector3 = side_axis * (1.0 if variant_index(int(p.get("id", 0)), 2) == 0 else -1.0)
+				var depth: float = 4.5
+				var o_pos: Vector3 = pos + dir * (absf(offs[1]) + KitDims.TOLL_ISLAND_W * 0.5 + TOLL_OFFICE_GAP + depth)
+				var o_bld: Node3D = _place(office, Transform3D(Basis.looking_at(dir, Vector3.UP), o_pos), VIS_BUILDING)
+				_add_building_sign(o_bld, office, p.get("name_key", &""))
 			&"weighbridge":
 				_place(&"toll_booth", Transform3D(Basis.looking_at(fwd, Vector3.UP), pos + Vector3(fwd.z, 0, -fwd.x) * (float(p["half_width"]) + 3.0)), VIS_BUILDING)
 			_:
-				var kit_id: StringName = POI_BLOCKOUT.get(kind, &"")
+				var kit_id: StringName = building_for(p)
 				if kit_id != &"":
-					var setback: float = YARD_SETBACK if YARD_SIGN_Y.has(kit_id) else 1.0
+					var setback: float = YARD_SETBACK if at_yard_line(p, kit_id) else 1.0
 					var bld: Node3D = _place(kit_id, Transform3D(basis_face, pos + back * setback), VIS_BUILDING)
-					var sign_key: StringName = p.get("name_key", &"")
-					if bld != null and YARD_SIGN_Y.has(kit_id) and sign_key != &"":
-						var fascia: Label3D = make_sign_label("", Vector3(0, float(YARD_SIGN_Y[kit_id]), YARD_FASCIA_Z), 96, 1800.0, translator(sign_key))
-						fascia.name = "FasciaSign"
-						fascia.modulate = Color("1b1b1b") if kit_id == &"yard_workshop" else Color.WHITE
-						bld.add_child(fascia)
+					_add_building_sign(bld, kit_id, p.get("name_key", &""))
 		# Name board at the roadside.
 		var key: StringName = p.get("name_key", &"")
 		if key != &"" and kind != &"toll":

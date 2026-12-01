@@ -112,10 +112,14 @@ func test_truck_greybox_axes_and_hull() -> void:
 	var t: Node = _load("res://Assets/Trucks/truck_lp1109/truck_lp1109.glb")
 	if t == null:
 		return
-	var cab: Node3D = _first(t, "truck_lp1109_cab") as Node3D
-	var deck: Node3D = _first(t, "truck_lp1109_deck") as Node3D
-	assert_gt(cab.position.z, deck.position.z, "cab is at +Z (front)")
-	assert_gt(cab.position.y, 1.0, "+Y up")
+	# The parts keep the truck origin (ground, mid-wheelbase): compare
+	# where their geometry sits.
+	var cab: MeshInstance3D = _first(t, "truck_lp1109_cab") as MeshInstance3D
+	var deck: MeshInstance3D = _first(t, "truck_lp1109_deck") as MeshInstance3D
+	var cab_c: Vector3 = cab.transform * cab.mesh.get_aabb().get_center()
+	var deck_c: Vector3 = deck.transform * deck.mesh.get_aabb().get_center()
+	assert_gt(cab_c.z, deck_c.z, "cab is at +Z (front)")
+	assert_gt(cab_c.y, 1.0, "+Y up")
 	var hull: Node = _first(t, "truck_lp1109_hull")
 	assert_true(hull is StaticBody3D, "-convcolonly → StaticBody3D")
 	assert_true(_shapes_under(hull)[0] is ConvexPolygonShape3D)

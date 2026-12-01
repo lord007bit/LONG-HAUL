@@ -6,6 +6,8 @@
 
 ## Reminder owed to the user when Stage 7 finishes
 
+> **Closed 2026-12-01:** the user signed D-9 off (129 rows already audited in the full review; no separate reviewers). Do not ask for regional reviewers again. Original note:
+>
 > **D-9 regional reviewers.** The user asked (2026-11-29) to be reminded after Stage 7 to do the regional review work:
 > - Marathi (Sunanda-tai, Datta, the Sahyadri Lok RJ);
 > - Dakhni (Anwar, Dakkhan Express);

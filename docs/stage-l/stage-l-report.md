@@ -1,7 +1,7 @@
 # Stage L Report: English + Hindi Localization
 
 **Date:** 2026-11-29. **Engine:** Godot 4.7.2-stable. **Branch:** `arena/930926a0-long-haul`. Stage 6 and its follow-ups are in PR #9. Stage L is on the same branch, in the PR named in §8.
-**Status:** approved by you (merged in PR #11). Your Hindi review (step 8) is imported (§9). The regional reviewers (D-9) come after Stage 7, at your request.
+**Status:** approved by you (merged in PR #11). Your Hindi review (step 8) is imported (§9). **Step 8 and D-9 are complete: signed off by the project owner** (D-9 on 2026-12-01, §6). Stage L is final.
 
 Labels follow the Stage 0 convention:
 - **Impl** means the thing exists in code.
@@ -72,17 +72,20 @@ Running `GODOT=<4.7.2 binary> HB_PYTHON=.venv/bin/python tools/test.sh` on the f
 
 **Yours:**
 1. ~~**Step 8, the native-speaker review.**~~ **Done** on 2026-11-29: 235 lines corrected and imported, plus 9 port lines you approved afterwards (§9).
-2. **D-9, regional reviewers.** Arrange them (§6).
-3. **Approve Stage L**, then trigger Stage 7.
+2. ~~**D-9, regional reviewers.**~~ **Complete:** signed off by you on 2026-12-01; no separate reviewers needed (§6).
+3. ~~**Approve Stage L**, then trigger Stage 7.~~ Done.
 
-## 6. Cultural review steps (D-9, still open)
+## 6. Cultural review (D-9): complete, signed off by the project owner
 
-These are the open points of `docs/stage-6/cultural-self-review.md`. Review guide §6 maps each one to the rows to filter in the review sheet:
-- **Marathi idiom:** Sunanda-tai's and Datta's Marathi touches and the Sahyadri Lok RJ lines. A Marathi speaker should check them (`char.sunanda`, `char.datta`, `WORLD_RADIO_*`).
-- **Dakhni:** Anwar's voice and the Dakkhan Express lines. Needs a Dakhini speaker from Hyderabad or Solapur (`char.anwar`, `WORLD_RADIO_*`).
-- **Pilgrimage portrayal:** a warkari or Pandharpur-area reader for the Wari side story and event, and a Tuljapur-area reader for the Navratri quest (`DLG_SIDE_WARI_*`, `QST_SIDE_WARI_*`, `EVT_ASHADHI_WARI_*`, `DLG_CH01_YATRA_*`, `QST_CH1_TULJAPUR_YATRA_*`, `EVT_NAVRATRI_TULJAPUR_*`).
-- **Kannada and Punjabi touches:** Ramesh Gowda's greeting and Ustad-ji's register (`char.ramesh`, `char.kulwant`).
-- **Visual library:** `docs/reference/` still has no photo references, because the sandbox cannot reach image hosts. The yards and trucks should be compared with real photos.
+You audited all four D-9 categories line by line during your full review of the 2,520-string sheet: Marathi touches (`char.datta`, `char.sunanda`, `WORLD_RADIO_SAHYADRI_LOK_*`): 55 rows, 12 edited, 43 approved. Dakhni voice (`char.anwar`, `WORLD_RADIO_DAKKHAN_EXPRESS_*`): 23 rows, 4 edited, 19 approved. Wari and Tuljapur Navratri (`*_WARI_*`, `*_YATRA_*`, `EVT_NAVRATRI_*`): 17 rows, 7 edited, 10 approved. Kannada and Punjabi register (`char.ramesh`, `char.kulwant`): 36 rows, 5 edited, 31 approved. That makes 129 unique rows: 28 edited, 101 approved as-is. The 28 edits are part of the 235 already imported from `hindi-review.csv`. No separate regional reviewers are needed.
+
+The four areas, for the record (all closed):
+- **Marathi idiom:** Sunanda-tai's and Datta's Marathi touches and the Sahyadri Lok RJ lines (`char.sunanda`, `char.datta`, `WORLD_RADIO_SAHYADRI_LOK_*`): 55 rows, 12 edited.
+- **Dakhni:** Anwar's voice and the Dakkhan Express lines (`char.anwar`, `WORLD_RADIO_DAKKHAN_EXPRESS_*`): 23 rows, 4 edited.
+- **Pilgrimage portrayal:** the Wari side story and event, and the Tuljapur Navratri quest (`*_WARI_*`, `*_YATRA_*`, `EVT_NAVRATRI_*`): 17 rows, 7 edited.
+- **Kannada and Punjabi touches:** Ramesh Gowda's greeting and Ustad-ji's register (`char.ramesh`, `char.kulwant`): 36 rows, 5 edited.
+
+Separate from D-9, and not a reviewer item: `docs/reference/` still has no photo references (the sandbox cannot reach image hosts).
 
 ## 7. Not verified in the sandbox (needs your hardware)
 

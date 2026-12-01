@@ -276,6 +276,26 @@
     "id": "use_dipper",
     "name_key": "COS_DECAL_USE_DIPPER",
     "cost_inr": 1200
+   },
+   {
+    "id": "art_northern",
+    "name_key": "COS_DECAL_ART_NORTHERN",
+    "cost_inr": 9500
+   },
+   {
+    "id": "art_rajasthani",
+    "name_key": "COS_DECAL_ART_RAJASTHANI",
+    "cost_inr": 11000
+   },
+   {
+    "id": "art_maharashtrian",
+    "name_key": "COS_DECAL_ART_MAHARASHTRIAN",
+    "cost_inr": 9000
+   },
+   {
+    "id": "art_southern",
+    "name_key": "COS_DECAL_ART_SOUTHERN",
+    "cost_inr": 9500
    }
   ],
   "accessories": [
