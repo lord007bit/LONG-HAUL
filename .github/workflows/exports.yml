@@ -46,11 +46,11 @@ jobs:
           set -euo pipefail
           mkdir -p ~/godot && cd ~/godot
           base="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}"
-          curl -fsSL --retry 3 -o SHA512-SUMS.txt "$base/SHA512-SUMS.txt"
-          curl -fsSL --retry 3 -o "$GODOT_ZIP" "$base/$GODOT_ZIP"
+          curl -fsSL --retry 5 --retry-all-errors --retry-delay 10 -o SHA512-SUMS.txt "$base/SHA512-SUMS.txt"
+          curl -fsSL --retry 5 --retry-all-errors --retry-delay 10 -o "$GODOT_ZIP" "$base/$GODOT_ZIP"
           grep " ${GODOT_ZIP}\$" SHA512-SUMS.txt | sha512sum -c -
           unzip -q "$GODOT_ZIP" && mv "${GODOT_ZIP%.zip}" godot && chmod +x godot && rm "$GODOT_ZIP"
-          curl -fsSL --retry 3 -o "$GODOT_TPZ" "$base/$GODOT_TPZ"
+          curl -fsSL --retry 5 --retry-all-errors --retry-delay 10 -o "$GODOT_TPZ" "$base/$GODOT_TPZ"
           grep " ${GODOT_TPZ}\$" SHA512-SUMS.txt | sha512sum -c -
           dest="$HOME/.local/share/godot/export_templates/4.7.2.stable"
           mkdir -p "$dest"
