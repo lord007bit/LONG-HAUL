@@ -3,7 +3,8 @@ extends Node
 ## Stage 7 S7-F: the benchmark route (performance-strategy: Pune -> Solapur).
 ## Start the game with
 ##   -- --bench-route [--bench-speed-kmh=90] [--bench-max-s=0] [--bench-tier=low|medium|high|ultra]
-## and it opens the real open world at Pune, sets the route to Solapur and
+## and it opens the real open world at Pune at dusk in light rain with dense
+## traffic, sets the route to Solapur and
 ## carries the player's truck along it at a steady speed (kinematic, so every
 ## run is identical) with streaming, traffic, weather, sky and HUD all live.
 ## Frame times are measured for the whole run; the report (average fps, 1 %
@@ -19,6 +20,11 @@ const TO: StringName = &"solapur"
 const LOAD_TIMEOUT_S: float = 300.0
 const SAMPLE_SPACING_M: float = 2.0
 const HITCH_MS: float = 50.0
+## Conditions (performance-strategy §5): dusk to night, light rain, dense
+## traffic. The game clock runs from START_HOUR to END_HOUR over the drive.
+const START_HOUR: float = 18.5
+const END_HOUR: float = 20.5
+const RAIN: StringName = &"rain"
 const TARGETS: Dictionary = {
 	"low": {"name": "Minimum", "fps": 30.0, "p1": 24.0}, "medium": {"name": "Minimum", "fps": 30.0, "p1": 24.0},
 	"high": {"name": "Recommended", "fps": 60.0, "p1": 45.0}, "ultra": {"name": "Recommended", "fps": 60.0, "p1": 45.0},
@@ -80,6 +86,7 @@ func _run() -> void:
 	# paused so no story event or phone call interrupts the run.
 	SimHost.new_career(4242)
 	SimHost.career_id = ""
+	set_conditions(SimHost.world)
 	world = OpenWorld.new(FROM)
 	app._enter_world(world)
 	SimHost.paused = true
@@ -130,14 +137,41 @@ func build_path(net: RoadNetwork, route: RoadRoute) -> void:
 			cum.append(total)
 
 
+## Dusk on the throwaway world, light rain in every region (held for the run:
+## the Sim is paused, so the weather never steps) and the busiest regional
+## congestion.
+static func set_conditions(w: SimWorld) -> void:
+	var day_start: int = w.clock.game_seconds - w.clock.game_seconds % SimClock.SECONDS_PER_DAY
+	var dusk: int = day_start + int(START_HOUR * SimClock.SECONDS_PER_HOUR)
+	if dusk < w.clock.game_seconds:
+		dusk += SimClock.SECONDS_PER_DAY
+	w.clock.advance(dusk - w.clock.game_seconds)
+	var rain: int = WeatherState.CONDITION_IDS.find(RAIN)
+	for r: int in w.weather.condition.size():
+		w.weather.force(r, rain)
+	for r2: int in w.traffic.congestion.size():
+		w.traffic.congestion[r2] = TrafficMacro.CONGESTION_MAX
+
+
+## Moves the game clock along with the drive (dusk -> night).
+func _advance_clock(progress: float) -> void:
+	var w: SimWorld = SimHost.world
+	var day_start: int = w.clock.game_seconds - w.clock.game_seconds % SimClock.SECONDS_PER_DAY
+	var want: int = day_start + int(lerpf(START_HOUR, END_HOUR, clampf(progress, 0.0, 1.0)) * SimClock.SECONDS_PER_HOUR)
+	if want > w.clock.game_seconds:
+		w.clock.advance(want - w.clock.game_seconds)
+
+
 func _physics_process(delta: float) -> void:
 	if not running:
 		return
 	dist += speed_mps * delta
 	var end: float = cum[cum.size() - 1]
-	if dist >= end or (max_s > 0.0 and float(Time.get_ticks_usec() - _start_usec) / 1e6 >= max_s):
+	var elapsed: float = float(Time.get_ticks_usec() - _start_usec) / 1e6
+	if dist >= end or (max_s > 0.0 and elapsed >= max_s):
 		_finish()
 		return
+	_advance_clock(elapsed / max_s if max_s > 0.0 else dist / end)
 	while _idx < cum.size() - 2 and cum[_idx + 1] < dist:
 		_idx += 1
 	var a: Vector3 = path[_idx]
@@ -203,6 +237,8 @@ func report() -> Dictionary:
 		"godot": Engine.get_version_info()["string"], "os": OS.get_name(), "renderer": RenderingServer.get_current_rendering_method(),
 		"gpu": RenderingServer.get_video_adapter_name(), "cpu": OS.get_processor_name(), "cores": OS.get_processor_count(),
 		"headless": DisplayServer.get_name() == "headless",
+		"conditions": {"hours": [START_HOUR, END_HOUR], "weather": String(RAIN), "congestion": TrafficMacro.CONGESTION_MAX,
+			"hour_at_end": SimHost.world.clock.hour_of_day() if SimHost.has_world() else -1},
 		"window": str(get_viewport().get_visible_rect().size),
 	}
 

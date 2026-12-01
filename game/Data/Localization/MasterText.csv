@@ -2513,8 +2513,8 @@ SET_TAB_ACCESS,Accessibility,सुलभता,Settings tab: accessibility opti
 SET_ACCESS_HIGH_CONTRAST,High-contrast colours,हाई-कंट्रास्ट रंग,Settings > Accessibility: on/off,,neutral,40,,f9f1cb31
 SET_ACCESS_REDUCE_MOTION,Reduce camera motion,कैमरे की हलचल कम करें,Settings > Accessibility: on/off (steadier chase and cab cameras),,neutral,40,,3bb6d81f
 SET_ACCESS_MENU_NARRATION,Read menus aloud,मेन्यू पढ़कर सुनाएँ,Settings > Accessibility: on/off (the system's text to speech reads the focused control and messages),,neutral,40,,f1a73dc8
-SET_ACCESS_TOGGLE_HANDBRAKE,"Handbrake: tap on, tap off","हैंडब्रेक: एक बार दबाएँ, फिर छोड़ें",Settings > Accessibility: on/off (one tap holds the handbrake until the next tap),,neutral,40,,b32da4f7
-SET_ACCESS_TOGGLE_CLUTCH,"Clutch: tap down, tap up","क्लच: एक बार दबाएँ, फिर उठाएँ",Settings > Accessibility: on/off (one tap holds the clutch down until the next tap),,neutral,40,,62893398
+SET_ACCESS_TOGGLE_HANDBRAKE,"Handbrake: tap on, tap off","हैंडब्रेक: एक टैप से लगाएँ, अगले से हटाएँ",Settings > Accessibility: on/off (one tap holds the handbrake until the next tap),,neutral,40,,b32da4f7
+SET_ACCESS_TOGGLE_CLUTCH,"Clutch: tap down, tap up","क्लच: एक टैप से दबाएँ, अगले से छोड़ें",Settings > Accessibility: on/off (one tap holds the clutch down until the next tap),,neutral,40,,62893398
 SET_ACCESS_CONTROLS_PRESET,Keyboard layout,कीबोर्ड लेआउट,Settings > Accessibility: dropdown caption (one-handed presets),,neutral,40,,a359ac00
 SET_PRESET_DEFAULT,Standard (both hands),सामान्य (दोनों हाथ),Keyboard layout option,,neutral,32,,fbc5fd77
 SET_PRESET_LEFT_HAND,Left hand only,सिर्फ़ बायाँ हाथ,Keyboard layout option: every key on the left side,,neutral,32,,2b9e90de
