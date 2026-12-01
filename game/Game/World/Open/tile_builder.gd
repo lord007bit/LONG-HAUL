@@ -629,7 +629,7 @@ func _pois() -> Array:
 		if poi.side != 0:
 			face = -s.left_at(poi.s) * float(poi.side)
 		var h: float = s.height_at_s(poi.s) if poi.side == 0 else ground_height(poi.pos)
-		out.append({"id": poi.id, "kind": poi.kind, "name_key": poi.name_key, "pos": _local(poi.pos, h),
+		out.append({"id": poi.id, "kind": poi.kind, "name_key": poi.name_key, "place": poi.place_id, "road_class": poi.road_class, "pos": _local(poi.pos, h),
 			"forward": Vector3(fwd.x, 0, fwd.y), "face": Vector3(face.x, 0, face.y), "half_width": s.half_width(),
 			"lanes": s.lanes_per_dir, "lane_w": s.lane_w, "median_w": s.median_w})
 	return out

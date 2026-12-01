@@ -111,7 +111,10 @@ func test_world_generation_sources_use_no_unseeded_randomness() -> void:
 const PINNED_RELIEF_SHA256: String = "82ae6f324e29142ed4be328767348ebd7ef4204e7b05bf1c5675eb33055f943e"
 ## Stage 6 A3 added six Vidarbha/Khandesh freight sites (sites.json), which
 ## add site spurs to the network: deliberate world change.
-const PINNED_NETWORK_FINGERPRINT: String = "f3c77ee74a7584a4016b537349226239a5eb6b693429d93bdf6bf6c456ea88f2"
+## Stage 8 D appended two "landmark" sites (Sahyadri Dhaba at Mohol, Datta's
+## stall at Dharashiv): 198 -> 200 POIs; the 510 segments are byte-identical
+## (deliberate world change, stage-8-report.md).
+const PINNED_NETWORK_FINGERPRINT: String = "c0496747e62fa7e007effbdabc55d4a9c8b2f4a34d9f5e0c5d8042a7dcff5bbe"
 
 
 func test_shipped_world_matches_golden_pins() -> void:

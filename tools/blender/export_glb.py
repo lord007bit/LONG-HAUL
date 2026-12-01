@@ -605,6 +605,10 @@ SAMPLES = {"milestone": (build_milestone, 5000, 2), "truck_greybox": (build_truc
 SAMPLES.update(STAGE2_SAMPLES)
 SAMPLES.update(STAGE6_YARDS)
 
+# Stage 8 D: story landmarks and unique roadside buildings (story_buildings.py).
+LANDMARK_BUDGET = (30000, 2)     # landmark (validate_asset)
+KIT_BUDGET = (8000, 2)           # building_kit
+
 
 TRUCK_BUDGET = (150000, 4)       # truck_exterior (asset-repository-plan §5.2)
 INTERIOR_BUDGET = (120000, 4)    # truck_interior
@@ -727,6 +731,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--sample", choices=sorted(SAMPLES))
     ap.add_argument("--truck", help="catalog id, or 'all' (writes game/Assets/Trucks/truck_<id>/truck_<id>.glb)")
+    ap.add_argument("--buildings", help="story landmark / roadside building name, or 'all' (story_buildings.py)")
     ap.add_argument("--body", help="body id or 'all' (writes game/Assets/Bodies/body_<id>/body_<id>.glb)")
     ap.add_argument("--preview", default="", help="with --truck ID or --sample: also render a Cycles still to this PNG")
     ap.add_argument("--view", default="three_quarter", choices=["three_quarter", "cab"])
@@ -744,6 +749,29 @@ def main() -> int:
                 out = ""
             Path(out).parent.mkdir(parents=True, exist_ok=True) if out else None
             rc |= export_truck(tid, out, a.preview if len(ids) == 1 else "", a.view)
+        return rc
+    if a.buildings:
+        import story_buildings  # type: ignore
+        names = sorted(story_buildings.BUILDERS) if a.buildings == "all" else [a.buildings]
+        rc = 0
+        for name in names:
+            story_buildings.BUILDERS[name]()
+            budget = LANDMARK_BUDGET if name.startswith("lmk_") else KIT_BUDGET
+            errors, report = validate(*budget)
+            print(json.dumps({"building": name, "tris": report["total_tris_visual"], "materials": report["materials"]}))
+            if errors:
+                for e in errors:
+                    print("ERROR", e)
+                rc = 1
+                continue
+            apply_transforms()
+            out = Path(__file__).resolve().parents[2] / "game" / "Assets" / story_buildings.out_dir(name) / f"{name}.glb"
+            out.parent.mkdir(parents=True, exist_ok=True)
+            bpy.ops.export_scene.gltf(filepath=str(out), **PRESET)
+            print(f"EXPORTED {out}")
+            if a.preview and len(names) == 1:
+                w = 40.0
+                render_preview(a.preview, "three_quarter", {"front_y": -w / 2, "rear_y": w / 2})
         return rc
     if a.body:
         import truck_bodies  # type: ignore

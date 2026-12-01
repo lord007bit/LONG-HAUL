@@ -135,8 +135,8 @@ In an exported build: `LongHaul.exe -- --bench-route --bench-tier=high`. The JSO
 **Known issues still open:**
 - **S2, waived by you:** synthesised engine banks (§5).
 - **S3:**
-  - Truck models are below the GDD triangle target, and there is no decal truck art.
-  - Hero set-pieces (story-location interiors, unique dhaba, fuel and toll buildings) are not built.
+  - Truck models are below the GDD triangle target, and there is no decal truck art. *(Fixed in Stage 8 C: see [stage-8-report.md](../stage-8/stage-8-report.md).)*
+  - Hero set-pieces (story-location interiors, unique dhaba, fuel and toll buildings) are not built. *(Stage 8 D: five story landmarks plus unique dhaba, fuel and toll buildings are built. Story locations are exteriors; the game has no on-foot mode to enter them.)*
   - Wheel and force feedback are not implemented.
   - Vidarbha level-1 boards are thin early on: fixed in Stage 6 A3 (every town has ≥ 2 takeable loads), kept on watch.
   - Fleet maintenance share is low-ish (10.8–11.6 %).

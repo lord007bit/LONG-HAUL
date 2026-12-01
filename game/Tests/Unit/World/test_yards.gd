@@ -14,6 +14,20 @@ func _yard_of(kind: StringName) -> Dictionary:
 	return {}
 
 
+## First yard of a kind whose building is the generic role building (not a
+## Stage 8 D landmark).
+func _generic_yard_of(kind: StringName) -> Dictionary:
+	for y: Dictionary in YardRules.yards(_net()):
+		if y["kind"] != kind:
+			continue
+		for poi: RoadPoi in _net().pois:
+			if poi.id == int(y["poi"]):
+				var p: Dictionary = {"id": poi.id, "kind": poi.kind, "name_key": poi.name_key, "place": poi.place_id}
+				if WorldTile.building_for(p) == WorldTile.POI_BLOCKOUT[kind]:
+					return y
+	return {}
+
+
 func test_every_service_and_freight_site_has_a_yard() -> void:
 	var by_role: Dictionary = {}
 	for y: Dictionary in YardRules.yards(_net()):
@@ -163,7 +177,9 @@ func test_each_yard_has_its_own_building_on_the_bay_line() -> void:
 	for kind: StringName in want:
 		assert_eq(WorldTile.POI_BLOCKOUT[kind], want[kind], "%s building" % kind)
 	for kind: StringName in [&"workshop", &"dealership", &"depot_plot", &"freight_site"]:
-		var y: Dictionary = _yard_of(kind)
+		# Stage 8 D: story landmarks replace the role building at a few sites
+		# (test_story_buildings covers them); check a generic yard here.
+		var y: Dictionary = _generic_yard_of(kind)
 		var kit_id: StringName = want[kind]
 		var tb: TileBuilder = TileBuilder.new(_net(), MacroRelief.shared(), WorldData.shared(), TileBuilder.tile_of(y["origin"]))
 		var wt: WorldTile = WorldTile.new()

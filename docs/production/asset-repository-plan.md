@@ -267,6 +267,37 @@ Load bodies are `Assets/Bodies/body_<id>/body_<id>.glb` (`tools/blender/truck_bo
 
 `tools/blender/export_glb.py --sample bld_yard_<role>` builds the building that stands behind each drive-in yard (`tools/blender/yard_buildings.py`, YardRules): **workshop** (an open two-bay motor garage with an inspection pit on the service bay, tyre stacks, oil drums, bench and tool board, office, painted fascia and a marigold toran), **dealer** (a glass-fronted showroom with a display cab and entrance canopy, brand-neutral fascia), **depot** (a transport company godown: corrugated cladding on a brick plinth, three rolling shutters with dock bumpers on the bay door, office windows, roof water tank) and **dock** (a freight shed with a raised 1.2 m loading dock: open door with seal, leveller lip, bumpers, hazard striping, dock light, goods on the platform). Freight sites and transport nagars share the dock shed. Each building is 22–24 m wide and 10.2 m deep, so its front wall sits on the bay's back line (`YardRules.BAY_BACK`) with the bay or dock door centred on it; 0.7k–2.6k triangles, one material (`M_yard_palette`: a 64 px palette plus ORM map, the truck palette scheme), one box collision hull. WorldTile hangs the site's name on the fascia (`YARD_SIGN_Y`). `--preview p.png` renders a Cycles still. Test: `test_yards.gd` (each role's building, fascia name, wall on the bay line).
 
+**Stage 8 D shared module.** The palette kit (`Kit`, palette and ORM images, cell UVs) moved from `truck_models.py` to `tools/blender/palette_kit.py` when the Stage 8 C truck rebuild replaced that file; `yard_buildings.py` imports it from there (the yards re-export unchanged).
+
+#### 5.3.9 Stage 8 D story landmarks and unique roadside buildings
+
+`tools/blender/export_glb.py -- --buildings NAME|all` builds them from `tools/blender/story_buildings.py`, in the yard palette (15 cells appended, so existing UVs are untouched): one material, one box `-convcolonly` hull per closed block (never over a forecourt or apron a truck drives onto), Blender −Y facing the road.
+
+**Landmarks** (`game/Assets/Landmarks/`, new `landmark` category in `validate_asset.py`: ≤ 30k triangles, ≤ 2 materials). Each is the hero building of a story place and replaces the generic building at its site (`WorldTile.LANDMARKS` by site name key, `LANDMARK_PLACES` by kind and place):
+
+| Asset | Site | What it shows | Tris |
+|---|---|---|---|
+| `lmk_sahyadri_dhaba` | Sunanda's dhaba, Mohol (NH65), new `landmark` site | Mangalore-tiled family hall with veranda, open dining shed with charpais and thali planks, brick kitchen with tandoor, chulhas and degchis, matka stand, hand pump, tulsi vrindavan, toran, big painted board | 5.9k |
+| `lmk_datta_stall` | Datta's puncture and tea stall, Dharashiv (NH52), new `landmark` site | tin lean-to on a brick wall, compressor, tube-testing tub, tyre stacks, painted-tyre PUNCTURE pole, tea counter with stove, kettle, glasses and biscuit jars, benches, neem | 2.6k |
+| `lmk_anwar_works` | Solapur workshop (Anwar Shaikh's garage) | three open bays, chain-hoist gantry with an engine on the hook, cab on blocks, axle on trestles, lathe and benches, office and stores, fascia | 3.2k |
+| `lmk_jnpa_gate` | JNPA gate (freight site) | four-booth gate canopy with boom barriers and RFID readers, port authority block, boundary wall, watch tower, container stacks, RTG crane, high masts | 29.2k |
+| `lmk_tuljapur_mandi` | Tuljapur mandi (freight site) | arched APMC entrance over the bay, trussed auction shed with grain heaps and sack piles, auction desks, market committee office, weighbridge and scale cabin | 4.1k |
+
+Landmarks on a yard site keep the yard building's front line (`YardRules.BAY_BACK`), so the drive-in bay and docking rules are unchanged.
+
+**Unique roadside buildings** (`game/Assets/Buildings/`, `building_kit` ≤ 8k):
+
+- **Dhabas.** Each dhaba picks one of `bld_dhaba_punjabi` (open hall, saffron columns, bright fascia, charpais, tandoor; 2.8k), `bld_dhaba_hotel` (Maharashtrian lime-washed "hotel", tiled veranda, tea counter; 1.2k) or the original tin shed, by a hash of its POI id (`WorldTile.POI_VARIANTS`). Vishram Ghar rest stops use the first two.
+- **Fuel.** Each station is built in its fictional brand's colours (`bld_fuel_bharatjyot` red, `_surya` orange, `_narmada` teal; 0.8k each): an 18 × 10 m canopy with 5.8 m clearance, four dispensers on two islands, a sales kiosk, a toilet block, an air/water post and a price totem.
+- **Tolls.** Each toll plaza gets an office beside the outer island with a 12 m clear gap, on a side chosen by POI id: `bld_toll_office` (two storeys, FASTag board, ambulance and crane bays) on expressways and NHs, and `bld_toll_office_small` (tiled, single storey, FASTag counter) on state highways.
+
+Every one carries the site's localized name on its board (`WorldTile.BUILDING_SIGN`, from `story_buildings.SIGNS`). Two story places that had no world presence became `landmark` rows in `sites.json` (map pin: dhaba glyph). Tests: `test_story_buildings.gd` covers:
+- every building is a kit asset with a board;
+- every landmark is built exactly once, at its `story.json` place;
+- variants are deterministic and all in use;
+- hero tiles build with their name and collision;
+- the toll office stays clear of the lanes.
+
 ## 6. Audio strategy
 
 | Category | Source | Notes |

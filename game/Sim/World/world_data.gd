@@ -74,7 +74,7 @@ static func load_from(dir: String) -> WorldData:
 	return d
 
 
-const SITE_KINDS: Array[StringName] = [&"depot_plot", &"dealership", &"workshop", &"weighbridge", &"transport_nagar", &"vishram_ghar", &"freight_site"]
+const SITE_KINDS: Array[StringName] = [&"depot_plot", &"dealership", &"workshop", &"weighbridge", &"transport_nagar", &"vishram_ghar", &"freight_site", &"landmark"]
 
 
 ## Cross-file reference checks (corridor legs, sites, classes, ghats).
