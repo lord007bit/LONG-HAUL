@@ -38,6 +38,28 @@ const ACTIONS: Dictionary = {
 	&"photo_capture": {"key": KEY_ENTER},
 }
 
+## One-handed keyboard presets (GDD §7, Stage 7 S7-E): keyboard keys that
+## differ from ACTIONS. "left_hand" keeps every key within reach of the left
+## hand (WASD side, number row, F1-F8); "right_hand" puts driving on the arrow
+## keys and the rest around them. Gamepad bindings never change.
+const PRESETS: Dictionary = {
+	&"default": {},
+	&"left_hand": {
+		&"horn": KEY_B, &"open_map": KEY_TAB, &"parking_brake": KEY_X,
+		&"retarder_down": KEY_1, &"retarder_up": KEY_2, &"diff_lock": KEY_3, &"lift_axle": KEY_4,
+		&"engine_toggle": KEY_5, &"open_jobs": KEY_F5, &"open_skills": KEY_F6, &"open_profile": KEY_F7,
+		&"open_journal": KEY_F8, &"photo_capture": KEY_CAPSLOCK,
+	},
+	&"right_hand": {
+		&"accelerate": KEY_UP, &"brake": KEY_DOWN, &"steer_left": KEY_LEFT, &"steer_right": KEY_RIGHT,
+		&"shift_up": KEY_BRACKETRIGHT, &"shift_down": KEY_BRACKETLEFT, &"handbrake": KEY_END,
+		&"horn": KEY_ENTER, &"camera_next": KEY_HOME, &"reset_vehicle": KEY_INSERT,
+		&"pause_menu": KEY_BACKSPACE, &"trailer_couple": KEY_Y, &"open_garage": KEY_PAGEUP,
+		&"rest_stop": KEY_SLASH, &"roadside_fix": KEY_APOSTROPHE, &"radio_next": KEY_MINUS,
+		&"photo_mode": KEY_F12, &"toggle_perf_hud": KEY_F11, &"photo_capture": KEY_PAGEDOWN,
+	},
+}
+
 
 static func register_defaults() -> void:
 	for action: StringName in ACTIONS.keys():
@@ -62,6 +84,16 @@ static func register_defaults() -> void:
 
 static func reset_to_defaults() -> void:
 	register_defaults()
+
+
+## Defaults, then the preset's keyboard keys.
+static func apply_preset(preset: StringName) -> void:
+	register_defaults()
+	var keys: Dictionary = PRESETS.get(preset, {})
+	for action: StringName in keys.keys():
+		var k: InputEventKey = InputEventKey.new()
+		k.physical_keycode = keys[action]
+		rebind(action, k)
 
 
 ## Replaces the keyboard binding of an action (gamepad bindings unchanged).

@@ -6,6 +6,7 @@ extends HBoxContainer
 
 const VOLUME_SCENE: String = "res://UI/Screens/Settings/volume_row.tscn"
 const BINDING_SCENE: String = "res://UI/Screens/Settings/binding_row.tscn"
+const TOGGLE_SCENE: String = "res://UI/Screens/Settings/toggle_row.tscn"
 
 @export var label: LocLabel
 @export var control: Control

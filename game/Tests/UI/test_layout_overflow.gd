@@ -77,6 +77,16 @@ func test_settings_fits() -> void:
 	await _check(func() -> Control: return SettingsScreen.create(), "Settings")
 
 
+## Stage 7: every Settings tab (the crawler only sees the visible one).
+func test_settings_tabs_fit() -> void:
+	for t: Dictionary in SettingsScreen.TABS:
+		var id: StringName = t["id"]
+		await _check(func() -> Control:
+			var s: SettingsScreen = SettingsScreen.create()
+			s.apply_params({"tab": id})
+			return s, "Settings_" + String(id))
+
+
 func test_ledger_fits() -> void:
 	await _check(func() -> Control: return LedgerScreen.create(), "Ledger")
 
@@ -144,6 +154,15 @@ func test_photo_mode_panel_fits() -> void:
 		var p: PhotoModePanel = PhotoModePanel.create()
 		p.show_settings({"fov": 70.0, "roll": 0.0, "hour": 12.0, "exposure": 1.0, "blur": 0.0, "filter": &"film"})
 		return p, "PhotoModePanel")
+
+
+## Stage 7: the pause menu (over the paused road) and the credits screen.
+func test_pause_menu_fits() -> void:
+	await _check(func() -> Control: return PauseMenu.create(), "PauseMenu")
+
+
+func test_credits_fits() -> void:
+	await _check(func() -> Control: return CreditsScreen.create(), "Credits")
 
 
 func test_gallery_fits() -> void:

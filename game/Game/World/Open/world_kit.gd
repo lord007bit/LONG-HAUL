@@ -47,12 +47,23 @@ static func shared() -> WorldKit:
 	return _shared
 
 
+## Starts the threaded loads. Sub-threads stay off: with them the loader
+## leaves one LoadToken per shared dependency behind (Stage 7: the
+## "ObjectDB instances leaked at exit" warning), and each kit asset still
+## loads on its own worker thread.
 func request() -> void:
 	if _requested:
 		return
 	_requested = true
 	for id: StringName in PATHS:
-		ResourceLoader.load_threaded_request(String(PATHS[id]), "PackedScene", true)
+		ResourceLoader.load_threaded_request(String(PATHS[id]), "PackedScene", false)
+
+
+## Collects loads still in flight (a world left while loading), so none is
+## pending when the game quits. Blocks until they finish; no-op otherwise.
+static func finish_pending() -> void:
+	if _shared != null and _shared._requested and not _shared.is_loaded():
+		_shared.load_all()
 
 
 ## Non-blocking: true once every kit asset has loaded and been extracted.

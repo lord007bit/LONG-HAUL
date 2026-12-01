@@ -57,9 +57,14 @@ static func toasts(world: SimWorld, e: SimEvent) -> Array[Array]:
 ## Payload -> LocaleService args (money, plates, counts).
 static func display_args(world: SimWorld, p: Dictionary) -> Dictionary:
 	var out: Dictionary = {}
+	# "limit" is money (the overdraft limit) except on emi_missed, where it is
+	# the number of missed EMIs the bank allows (it carries "count" too).
+	var limit_is_count: bool = p.has("count") and p.has("truck")
 	for k: String in ["amount", "drawn", "limit", "emi", "proceeds", "old_emi"]:
-		if p.has(k):
+		if p.has(k) and not (k == "limit" and limit_is_count):
 			out[k] = {"money": int(p[k])}
+	if limit_is_count and p.has("limit"):
+		out["limit"] = int(p["limit"])
 	for k2: String in ["days_left", "months", "count"]:
 		if p.has(k2):
 			out[k2] = int(p[k2])

@@ -7,7 +7,7 @@
 [ext_resource type="PackedScene" path="res://UI/Components/General/scroll_list.tscn" id="5"]
 [ext_resource type="PackedScene" path="res://UI/Components/Base/loc_button.tscn" id="6"]
 
-[node name="SettingsScreen" type="MarginContainer" node_paths=PackedStringArray("tabs", "general_page", "language", "ui_scale", "ui_scale_value", "graphics_page", "graphics", "audio_page", "controls_page", "bindings_list", "reset_bindings_button", "back_button")]
+[node name="SettingsScreen" type="MarginContainer" node_paths=PackedStringArray("tabs", "general_page", "language", "ui_scale", "ui_scale_value", "graphics_page", "graphics", "audio_page", "controls_page", "bindings_list", "reset_bindings_button", "access_page", "access_toggles", "controls_preset", "back_button")]
 script = ExtResource("1")
 layout_mode = 3
 anchors_preset = 15
@@ -27,6 +27,9 @@ audio_page = NodePath("BodyScroll/Root/PageHost/Pages/Audio")
 controls_page = NodePath("BodyScroll/Root/PageHost/Pages/Controls")
 bindings_list = NodePath("BodyScroll/Root/PageHost/Pages/Controls/Bindings")
 reset_bindings_button = NodePath("BodyScroll/Root/PageHost/Pages/Controls/ResetBindings")
+access_page = NodePath("BodyScroll/Root/PageHost/Pages/Access")
+access_toggles = NodePath("BodyScroll/Root/PageHost/Pages/Access/Toggles")
+controls_preset = NodePath("BodyScroll/Root/PageHost/Pages/Access/Preset/Dropdown")
 back_button = NodePath("BodyScroll/Root/Back")
 
 [node name="BodyScroll" type="ScrollContainer" parent="."]
@@ -137,6 +140,33 @@ layout_mode = 2
 theme_type_variation = &"ButtonGhost"
 key = &"SET_KEY_RESET_DEFAULTS"
 
+[node name="Access" type="VBoxContainer" parent="BodyScroll/Root/PageHost/Pages"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Toggles" type="VBoxContainer" parent="BodyScroll/Root/PageHost/Pages/Access"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Preset" type="VBoxContainer" parent="BodyScroll/Root/PageHost/Pages/Access"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Label" parent="BodyScroll/Root/PageHost/Pages/Access/Preset" instance=ExtResource("2")]
+layout_mode = 2
+autowrap_mode = 3
+key = &"SET_ACCESS_CONTROLS_PRESET"
+
+[node name="Dropdown" parent="BodyScroll/Root/PageHost/Pages/Access/Preset" instance=ExtResource("4")]
+layout_mode = 2
+size_flags_horizontal = 0
+
+[node name="Note" parent="BodyScroll/Root/PageHost/Pages/Access" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelCaption"
+autowrap_mode = 3
+key = &"SET_ACCESS_NOTE"
+
 [node name="Back" parent="BodyScroll/Root" instance=ExtResource("6")]
 layout_mode = 2
 theme_type_variation = &"ButtonSecondary"
@@ -147,4 +177,5 @@ key = &"UI_COMMON_BACK"
 [connection signal="value_changed" from="BodyScroll/Root/PageHost/Pages/General/UiScale/ScaleBox/Slider" to="." method="_on_ui_scale_changed"]
 [connection signal="value_changed" from="BodyScroll/Root/PageHost/Pages/Graphics/Tier/Dropdown" to="." method="_on_graphics_changed"]
 [connection signal="pressed" from="BodyScroll/Root/PageHost/Pages/Controls/ResetBindings" to="." method="_on_reset_bindings_pressed"]
+[connection signal="value_changed" from="BodyScroll/Root/PageHost/Pages/Access/Preset/Dropdown" to="." method="_on_preset_changed"]
 [connection signal="pressed" from="BodyScroll/Root/Back" to="." method="_on_back_pressed"]

@@ -1,0 +1,97 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://UI/Screens/pause_menu.gd" id="1"]
+[ext_resource type="PackedScene" path="res://UI/Components/Base/loc_label.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://UI/Components/Base/loc_button.tscn" id="3"]
+
+[node name="PauseMenu" type="Control" node_paths=PackedStringArray("title", "resume_button", "save_button", "settings_button", "exit_button", "quit_button", "note")]
+script = ExtResource("1")
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+title = NodePath("Scroll/Center/Card/VBox/Title")
+resume_button = NodePath("Scroll/Center/Card/VBox/Resume")
+save_button = NodePath("Scroll/Center/Card/VBox/Save")
+settings_button = NodePath("Scroll/Center/Card/VBox/Settings")
+exit_button = NodePath("Scroll/Center/Card/VBox/Exit")
+quit_button = NodePath("Scroll/Center/Card/VBox/Quit")
+note = NodePath("Scroll/Center/Card/VBox/Note")
+
+[node name="Dimmer" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.55)
+
+[node name="Scroll" type="ScrollContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+horizontal_scroll_mode = 0
+vertical_scroll_mode = 1
+
+[node name="Center" type="CenterContainer" parent="Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="Card" type="PanelContainer" parent="Scroll/Center"]
+layout_mode = 2
+custom_minimum_size = Vector2(420, 0)
+theme_type_variation = &"PanelCard"
+
+[node name="VBox" type="VBoxContainer" parent="Scroll/Center/Card"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Title" parent="Scroll/Center/Card/VBox" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelTitle"
+horizontal_alignment = 1
+key = &"UI_PAUSE_TITLE"
+
+[node name="Resume" parent="Scroll/Center/Card/VBox" instance=ExtResource("3")]
+layout_mode = 2
+key = &"UI_PAUSE_RESUME"
+
+[node name="Save" parent="Scroll/Center/Card/VBox" instance=ExtResource("3")]
+layout_mode = 2
+theme_type_variation = &"ButtonSecondary"
+key = &"UI_PAUSE_SAVE"
+
+[node name="Settings" parent="Scroll/Center/Card/VBox" instance=ExtResource("3")]
+layout_mode = 2
+theme_type_variation = &"ButtonSecondary"
+key = &"UI_MAIN_SETTINGS"
+
+[node name="Exit" parent="Scroll/Center/Card/VBox" instance=ExtResource("3")]
+layout_mode = 2
+theme_type_variation = &"ButtonSecondary"
+key = &"UI_PAUSE_EXIT_MENU"
+
+[node name="Quit" parent="Scroll/Center/Card/VBox" instance=ExtResource("3")]
+layout_mode = 2
+theme_type_variation = &"ButtonGhost"
+key = &"UI_PAUSE_QUIT"
+
+[node name="Note" parent="Scroll/Center/Card/VBox" instance=ExtResource("2")]
+layout_mode = 2
+custom_minimum_size = Vector2(380, 0)
+theme_type_variation = &"LabelCaption"
+autowrap_mode = 3
+key = &"UI_PAUSE_AUTOSAVE_NOTE"
+
+[connection signal="pressed" from="Scroll/Center/Card/VBox/Resume" to="." method="_on_resume_pressed"]
+[connection signal="pressed" from="Scroll/Center/Card/VBox/Save" to="." method="_on_save_pressed"]
+[connection signal="pressed" from="Scroll/Center/Card/VBox/Settings" to="." method="_on_settings_pressed"]
+[connection signal="pressed" from="Scroll/Center/Card/VBox/Exit" to="." method="_on_exit_pressed"]
+[connection signal="pressed" from="Scroll/Center/Card/VBox/Quit" to="." method="_on_quit_pressed"]

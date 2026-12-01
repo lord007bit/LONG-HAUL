@@ -17,14 +17,30 @@ var diff_lock_toggle_requested: bool = false
 var lift_axle_toggle_requested: bool = false
 var couple_toggle_requested: bool = false
 var engine_toggle_requested: bool = false
+## Accessibility (GDD §7 hold / toggle): a tap latches the handbrake / clutch
+## instead of holding the key. Set by SettingsService.
+static var toggle_handbrake: bool = false
+static var toggle_clutch: bool = false
+var _handbrake_latched: bool = false
+var _clutch_latched: bool = false
 
 
 func read_player_input() -> void:
 	throttle = Input.get_action_strength(&"accelerate")
 	brake = Input.get_action_strength(&"brake")
 	steer = Input.get_action_strength(&"steer_right") - Input.get_action_strength(&"steer_left")
-	clutch = Input.get_action_strength(&"clutch")
-	handbrake = Input.is_action_pressed(&"handbrake")
+	if toggle_clutch:
+		if Input.is_action_just_pressed(&"clutch"):
+			_clutch_latched = not _clutch_latched
+		clutch = 1.0 if _clutch_latched else 0.0
+	else:
+		clutch = Input.get_action_strength(&"clutch")
+	if toggle_handbrake:
+		if Input.is_action_just_pressed(&"handbrake"):
+			_handbrake_latched = not _handbrake_latched
+		handbrake = _handbrake_latched
+	else:
+		handbrake = Input.is_action_pressed(&"handbrake")
 	shift_up_requested = shift_up_requested or Input.is_action_just_pressed(&"shift_up")
 	shift_down_requested = shift_down_requested or Input.is_action_just_pressed(&"shift_down")
 	parking_toggle_requested = parking_toggle_requested or Input.is_action_just_pressed(&"parking_brake")

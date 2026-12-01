@@ -1,0 +1,23 @@
+{
+  "balances": {
+    "bank": 0,
+    "cash": 500000000,
+    "fines": 0,
+    "food_rest": 0,
+    "freight_income": 0,
+    "fuel": 0,
+    "interest": 0,
+    "loans": 0,
+    "maintenance": 0,
+    "owner_equity": 500000000,
+    "receivables": 0,
+    "salaries": 0,
+    "tolls": 0,
+    "vehicles": 0
+  },
+  "cash": 500000000,
+  "game_seconds": 280800,
+  "state_hash": "6ec4b5ac673f7e04c6ccec77c04463d724faf50ef591af65da217d4e7735f2e9",
+  "trucks": 0,
+  "version": 1
+}

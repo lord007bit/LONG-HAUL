@@ -140,3 +140,57 @@ func test_photo_mode_in_the_open_world() -> void:
 	assert_true(world.camera.current)
 	await wait_process_frames(2)
 	assert_null(world.get_node_or_null(^"PhotoMode"), "photo mode freed")
+
+
+func _action(name: StringName) -> InputEventAction:
+	var ev: InputEventAction = InputEventAction.new()
+	ev.action = name
+	ev.pressed = true
+	return ev
+
+
+## Stage 7: Esc / Start opens a pause menu (it no longer drops straight to
+## the main menu); the Sim clock stops while it is open.
+func test_pause_menu_stops_the_clock_and_resumes() -> void:
+	SimHost.career_id = ""
+	world._unhandled_input(_action(&"pause_menu"))
+	var pm: PauseMenu = world.pause_menu
+	assert_not_null(pm, "Esc opens the pause menu")
+	if pm == null:
+		return
+	assert_true(get_tree().paused, "the game pauses")
+	assert_false(pm.save_button.visible, "a world without a career id has nothing to save")
+	var t0: int = SimHost.world.clock.game_seconds
+	await wait_process_frames(5)
+	assert_eq(SimHost.world.clock.game_seconds, t0, "game time stands still")
+	pm._unhandled_input(_action(&"pause_menu"))
+	assert_null(world.pause_menu, "Esc again resumes")
+	assert_false(get_tree().paused, "play resumes")
+	await wait_process_frames(2)
+	assert_null(world.get_node_or_null(^"PauseLayer"), "menu freed")
+
+
+func test_pause_menu_saves_and_exits() -> void:
+	var root: String = "user://test_pause_saves_%d" % Time.get_ticks_usec()
+	SaveService.root_dir = root
+	SimHost.career_id = "career-1"
+	var pm: PauseMenu = world.open_pause_menu()
+	assert_true(pm.save_button.visible, "a career can be saved")
+	world.truck.condition.odometer_km += 3.0
+	var km: float = world.truck.condition.odometer_km
+	watch_signals(world)
+	pm.save_button.pressed.emit()
+	assert_signal_emitted_with_parameters(world, "notify", [&"HUD_GAME_SAVED", {}])
+	var loaded: SimWorld = SaveService.load_world("career-1")
+	assert_not_null(loaded, "the save is on disk")
+	if loaded != null:
+		assert_almost_eq(loaded.fleet.active().condition.odometer_km, km, 0.01, "with this drive's odometer")
+	assert_not_null(world.pause_menu, "saving keeps the menu open")
+	pm.exit_button.pressed.emit()
+	assert_signal_emitted(world, "exit_requested", "exit asks AppRoot to leave the road")
+	assert_null(world.pause_menu)
+	assert_false(get_tree().paused)
+	SaveService.delete_career("career-1")
+	DirAccess.remove_absolute(root)
+	SaveService.root_dir = SaveService.ROOT
+	SimHost.career_id = ""

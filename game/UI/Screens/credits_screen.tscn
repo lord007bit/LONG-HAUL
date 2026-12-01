@@ -1,0 +1,96 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://UI/Screens/credits_screen.gd" id="1"]
+[ext_resource type="PackedScene" path="res://UI/Components/Base/loc_label.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://UI/Components/Base/loc_button.tscn" id="3"]
+
+[node name="CreditsScreen" type="MarginContainer" node_paths=PackedStringArray("picker", "licence_text")]
+script = ExtResource("1")
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"ScreenMargin"
+picker = NodePath("BodyScroll/Root/LicenceCard/VBox/Picker")
+licence_text = NodePath("BodyScroll/Root/LicenceCard/VBox/Text")
+
+[node name="BodyScroll" type="ScrollContainer" parent="."]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+vertical_scroll_mode = 1
+
+[node name="Root" type="VBoxContainer" parent="BodyScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 12
+
+[node name="Head" type="HFlowContainer" parent="BodyScroll/Root"]
+layout_mode = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+
+[node name="Title" parent="BodyScroll/Root/Head" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelTitle"
+key = &"CRD_TITLE"
+
+[node name="Back" parent="BodyScroll/Root/Head" instance=ExtResource("3")]
+layout_mode = 2
+theme_type_variation = &"ButtonSecondary"
+key = &"UI_COMMON_BACK"
+
+[node name="AboutCard" type="PanelContainer" parent="BodyScroll/Root"]
+layout_mode = 2
+theme_type_variation = &"PanelCard"
+
+[node name="VBox" type="VBoxContainer" parent="BodyScroll/Root/AboutCard"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Heading" parent="BodyScroll/Root/AboutCard/VBox" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelHeading"
+key = &"UI_GAME_TITLE"
+
+[node name="About" parent="BodyScroll/Root/AboutCard/VBox" instance=ExtResource("2")]
+layout_mode = 2
+autowrap_mode = 3
+key = &"CRD_ABOUT"
+
+[node name="LicenceCard" type="PanelContainer" parent="BodyScroll/Root"]
+layout_mode = 2
+theme_type_variation = &"PanelCard"
+
+[node name="VBox" type="VBoxContainer" parent="BodyScroll/Root/LicenceCard"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Heading" parent="BodyScroll/Root/LicenceCard/VBox" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelHeading"
+key = &"CRD_LICENCES"
+
+[node name="Hint" parent="BodyScroll/Root/LicenceCard/VBox" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelCaption"
+autowrap_mode = 3
+key = &"CRD_LICENCES_HINT"
+
+[node name="Picker" type="OptionButton" parent="BodyScroll/Root/LicenceCard/VBox"]
+layout_mode = 2
+size_flags_horizontal = 0
+custom_minimum_size = Vector2(360, 0)
+metadata/loc_exempt = true
+
+[node name="Text" type="Label" parent="BodyScroll/Root/LicenceCard/VBox"]
+layout_mode = 2
+theme_type_variation = &"LabelCaption"
+autowrap_mode = 3
+metadata/loc_exempt = true
+
+[connection signal="pressed" from="BodyScroll/Root/Head/Back" to="." method="_on_back_pressed"]

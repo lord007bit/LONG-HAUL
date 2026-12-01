@@ -62,8 +62,8 @@ static func _box(bg: Color, border: Color, radius: int, border_w: int = 1, pad: 
 	return sb
 
 
-static func build(variant: UiTokens.Variant = UiTokens.Variant.DARK) -> Theme:
-	var c: Dictionary = UiTokens.palette(variant)
+static func build(variant: UiTokens.Variant = UiTokens.Variant.DARK, colour_blind: bool = false) -> Theme:
+	var c: Dictionary = UiTokens.palette(variant, colour_blind)
 	var t: Theme = Theme.new()
 	t.default_font = build_font()
 	t.default_font_size = UiTokens.FONT_SIZE[&"body"]

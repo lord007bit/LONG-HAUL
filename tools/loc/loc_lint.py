@@ -177,6 +177,25 @@ DYNAMIC["BIZ_ALERT_"] = DYNAMIC["BIZ_ALERT_"] + _gd_names("Sim/Business/finance_
 DYNAMIC["FIN_TOAST_"] = _gd_names("Sim/Business/finance_notices.gd", "TOAST_EVENTS")
 
 
+# Settings > Accessibility (Stage 7): SET_ACCESS_<OPTION> per
+# SettingsService.ACCESS_TOGGLES and SET_PRESET_<ID> per InputSetup.PRESETS.
+def _access_toggles() -> list[str]:
+    src = (GAME / "Game" / "Services" / "settings_service.gd").read_text(encoding="utf-8")
+    line = next(l for l in src.splitlines() if l.startswith("const ACCESS_TOGGLES"))
+    return [m.upper() for m in re.findall(r'"(\w+)"', line)]
+
+
+def _input_presets() -> list[str]:
+    src = (GAME / "Game" / "Input" / "input_setup.gd").read_text(encoding="utf-8")
+    block = src[src.index("const PRESETS"):]
+    block = block[:block.index("\n}\n")]
+    return [m.upper() for m in re.findall(r'^\t&"(\w+)":', block, re.M)]
+
+
+DYNAMIC["SET_ACCESS_"] = _access_toggles()
+DYNAMIC["SET_PRESET_"] = _input_presets()
+
+
 # Person names: LocaleService.person_name() looks up NAME_<PART> for every part
 # of a generated driver's name (business.json name pools) and story drivers.
 def _name_parts() -> list[str]:

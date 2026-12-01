@@ -14,6 +14,9 @@ step() { printf '\n=== %s\n' "$*"; }
 scan() { # fail on engine/script errors in a log
   if grep -nE 'SCRIPT ERROR|Parse Error|^ERROR:|Failed to load script|Compile Error' "$1" | grep -vE 'Condition "!FileAccess::exists|res://Tests/.*expected_error' ; then
     echo "!! errors found in $1"; return 1; fi; return 0; }
+leaks() { # Stage 7: objects or resources still alive at exit
+  if grep -nE 'ObjectDB instances were leaked|resources still in use at exit' "$1"; then
+    echo "!! leaks at exit in $1"; return 1; fi; return 0; }
 scan_scripts() { # GUT already fails tests on unexpected push_error/engine errors
   # (and lets tests assert expected ones), so only script failures matter here.
   if grep -nE 'SCRIPT ERROR|Parse Error|Failed to load script|Compile Error' "$1"; then
@@ -37,6 +40,8 @@ else
 fi
 step "lint: recorded voice lines (keys, languages, formats)"
 python3 "$ROOT/tools/audio/voice_lines.py" check || fail=1
+step "audit: licences, provenance and placeholders (Stage 7 S7-B)"
+python3 "$ROOT/tools/audit/release_audit.py" --json "$OUT/release_audit.json" || fail=1
 step "lint: boundaries + deprecated API"
 python3 "$ROOT/tools/lint/boundary_lint.py" || fail=1
 python3 "$ROOT/tools/lint/deprecated_api_lint.py" || fail=1
@@ -91,6 +96,7 @@ gut_rc=$?
 tail -n 40 "$OUT/gut.log"
 [ $gut_rc -eq 0 ] || { echo "!! GUT exit $gut_rc"; fail=1; }
 scan_scripts "$OUT/gut.log" || fail=1
+leaks "$OUT/gut.log" || fail=1
 
 step "vehicles: §9 envelope bench (all roster trucks, rollover, slosh, jackknife, fade, repeatability)"
 "$GODOT" --headless --path "$GAME" --fixed-fps 120 -s res://Tests/Bench/envelope_bench.gd \
@@ -103,6 +109,15 @@ scan_scripts "$OUT/envelope.log" || fail=1
 step "smoke: main scene 300 frames"
 "$GODOT" --headless --path "$GAME" --quit-after 300 >"$OUT/smoke.log" 2>&1
 scan "$OUT/smoke.log" || fail=1
+leaks "$OUT/smoke.log" || fail=1
+
+step "release flow: new career, pause, save, exit, Continue, credits (the same check runs in exported builds)"
+"$GODOT" --headless --path "$GAME" -- --release-smoke >"$OUT/release_smoke.log" 2>&1
+rs_rc=$?
+grep -E "^RELEASE_SMOKE" "$OUT/release_smoke.log"
+{ [ $rs_rc -eq 0 ] && grep -q "^RELEASE_SMOKE OK" "$OUT/release_smoke.log"; } || { echo "!! release smoke exit $rs_rc"; fail=1; }
+scan "$OUT/release_smoke.log" || fail=1
+leaks "$OUT/release_smoke.log" || fail=1
 
 echo; [ $fail -eq 0 ] && echo "ALL CHECKS PASSED" || echo "CHECKS FAILED"
 exit $fail

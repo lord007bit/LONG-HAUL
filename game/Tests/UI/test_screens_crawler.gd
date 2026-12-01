@@ -74,6 +74,25 @@ func test_settings() -> void:
 	await _check_screen(func() -> Control: return SettingsScreen.create(), "Settings")
 
 
+## Stage 7: every Settings tab, Accessibility included (hidden pages are
+## skipped by the crawl).
+func test_settings_tabs() -> void:
+	for t: Dictionary in SettingsScreen.TABS:
+		var id: StringName = t["id"]
+		await _check_screen(func() -> Control:
+			var s: SettingsScreen = SettingsScreen.create()
+			s.apply_params({"tab": id})
+			return s, "Settings_" + String(id))
+
+
+func test_credits() -> void:
+	await _check_screen(func() -> Control: return CreditsScreen.create(), "Credits")
+
+
+func test_pause_menu() -> void:
+	await _check_screen(func() -> Control: return PauseMenu.create(), "PauseMenu")
+
+
 func test_component_gallery() -> void:
 	await _check_screen(func() -> Control: return ComponentGallery.create(), "ComponentGallery")
 
@@ -180,6 +199,8 @@ func test_every_screen_in_hindi() -> void:
 		["JobBoard", func() -> Control: return JobBoardScreen.create()],
 		["Profile", func() -> Control: return ProfileScreen.create()],
 		["SkillTree", func() -> Control: return SkillTreeScreen.create()],
+		["Credits", func() -> Control: return CreditsScreen.create()],
+		["PauseMenu", func() -> Control: return PauseMenu.create()],
 		["ComponentGallery", func() -> Control: return ComponentGallery.create()],
 	]
 	for id: StringName in DialogueScreen.TABS:

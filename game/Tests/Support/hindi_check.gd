@@ -72,6 +72,10 @@ static func _walk(n: Node, res: Dictionary) -> void:
 	var ctl: Control = n as Control
 	if ctl == null or not ctl.is_visible_in_tree():
 		return
+	# Legal text that must stay in its original language (licence texts and
+	# component names on the credits screen) is marked in its scene.
+	if ctl.has_meta(&"loc_exempt"):
+		return
 	var t: String = control_text(ctl)
 	if t.strip_edges() == "":
 		return

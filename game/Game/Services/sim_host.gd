@@ -13,6 +13,10 @@ const TIME_SCALE: int = 20
 
 var world: SimWorld = null
 var paused: bool = true
+## Save folder of the active career (SaveService), or "" for a world that is
+## never saved (the developer verification area, test fixtures). Set by
+## AppRoot when a career starts or loads (Stage 7: careers are saved).
+var career_id: String = ""
 var _accumulator: float = 0.0
 var _game_seconds_debt: float = 0.0
 
@@ -22,6 +26,7 @@ func has_world() -> bool:
 
 
 func new_world(seed_value: int, starting_capital_paise: int) -> SimWorld:
+	career_id = ""
 	world = SimWorld.new(seed_value, 6 * SimClock.SECONDS_PER_HOUR)
 	var r: SimResult = world.execute(LedgerCommands.InjectCapital.new(starting_capital_paise))
 	if not r.ok:
@@ -34,6 +39,7 @@ func new_world(seed_value: int, starting_capital_paise: int) -> SimWorld:
 ## Stage 3 career start: a fresh seeded world with the finance.json starter
 ## (owner capital, the used LP1109 on a loan, the starter cash in hand).
 func new_career(seed_value: int) -> SimWorld:
+	career_id = ""
 	world = SimWorld.new(seed_value, 6 * SimClock.SECONDS_PER_HOUR)
 	var r: SimResult = world.execute(FleetCommands.SetupStarterCareer.new())
 	if not r.ok:

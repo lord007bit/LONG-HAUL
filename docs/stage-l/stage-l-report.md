@@ -1,7 +1,7 @@
 # Stage L Report: English + Hindi Localization
 
 **Date:** 2026-11-29. **Engine:** Godot 4.7.2-stable. **Branch:** `arena/930926a0-long-haul`. Stage 6 and its follow-ups are in PR #9. Stage L is on the same branch, in the PR named in §8.
-**Status:** complete in the sandbox. **Your Hindi review (step 8) is imported (§9).** Waiting for the regional reviewers (D-9) and your approval. Stage 7 has **not** been started.
+**Status:** approved by you (merged in PR #11). Your Hindi review (step 8) is imported (§9). The regional reviewers (D-9) come after Stage 7, at your request.
 
 Labels follow the Stage 0 convention:
 - **Impl** means the thing exists in code.

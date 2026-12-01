@@ -39,6 +39,10 @@ var truck: TruckBody
 var _driven_truck: StringName = &""
 var camera: ChaseCamera
 var ui_layer: CanvasLayer
+## Open pause menu (Esc / Start), or null.
+var pause_menu: PauseMenu
+var _pause_layer: CanvasLayer
+var _pause_was_paused: bool = false
 var hud: DrivingHud
 var world_hud: WorldHud
 var perf: PerfHud
@@ -126,6 +130,8 @@ static func _load_data() -> void:
 
 
 func _exit_tree() -> void:
+	if pause_menu != null:
+		close_pause_menu()
 	record_truck_use()
 	if SimHost.sim_event.is_connected(_on_story_event):
 		SimHost.sim_event.disconnect(_on_story_event)
@@ -542,6 +548,61 @@ func open_photo_mode() -> PhotoMode:
 	return pm
 
 
+## The pause menu (Stage 7): pauses the tree (and so the Sim clock) and
+## waits for Resume / Save / Settings / Exit / Quit.
+func open_pause_menu() -> PauseMenu:
+	if pause_menu != null:
+		return pause_menu
+	_pause_was_paused = get_tree().paused
+	get_tree().paused = true
+	_pause_layer = CanvasLayer.new()
+	_pause_layer.name = &"PauseLayer"
+	_pause_layer.layer = 9
+	_pause_layer.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(_pause_layer)
+	pause_menu = PauseMenu.create()
+	if ui_theme != null:
+		pause_menu.theme = ui_theme
+	_pause_layer.add_child(pause_menu)
+	pause_menu.set_saveable(SimHost.career_id != "")
+	pause_menu.resume_requested.connect(close_pause_menu)
+	pause_menu.save_requested.connect(save_now)
+	pause_menu.settings_requested.connect(func() -> void: _leave_for(&"settings"))
+	pause_menu.exit_requested.connect(func() -> void:
+		close_pause_menu()
+		exit_requested.emit())
+	pause_menu.quit_requested.connect(func() -> void: _leave_for(&"quit"))
+	return pause_menu
+
+
+func close_pause_menu() -> void:
+	if pause_menu == null:
+		return
+	_pause_layer.queue_free()
+	_pause_layer = null
+	pause_menu = null
+	get_tree().paused = _pause_was_paused
+
+
+## Manual save (pause menu): the truck's use is recorded first so the save
+## holds the wear, fuel and odometer of this drive.
+func save_now() -> Error:
+	record_truck_use()
+	var err: Error = SaveService.save_active(&"manual")
+	if err == OK:
+		notify.emit(&"HUD_GAME_SAVED", {})
+	else:
+		notify.emit(&"ERR_SAVE_FAILED", {})
+	return err
+
+
+func _leave_for(screen: StringName) -> void:
+	close_pause_menu()
+	record_truck_use()
+	_driven_truck = &""
+	screen_requested.emit(screen, {})
+
+
 func _toasts(list: Array) -> void:
 	for t: Variant in list:
 		var pair: Array = t
@@ -716,4 +777,5 @@ func _unhandled_input(event: InputEvent) -> void:
 		record_truck_use()
 		_toasts(career.rest(SimHost.world, network, Vector2(gp2.x, gp2.z), truck.speed_ms(), region))
 	elif event.is_action_pressed(&"pause_menu"):
-		exit_requested.emit()
+		open_pause_menu()
+		get_viewport().set_input_as_handled()

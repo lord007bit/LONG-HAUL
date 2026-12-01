@@ -14,6 +14,9 @@ const ZOOM_MAX: float = 0.25
 ## POI pins appear once zoomed in this far (pixels per game metre).
 const POI_ZOOM: float = 0.03
 const CLASS_WIDTH: Dictionary = {&"expressway": 3.0, &"nh6": 3.0, &"nh4": 2.5, &"nh2": 2.0, &"sh2": 1.5, &"urban4": 1.5, &"village": 1.0}
+## Active-route dash length on screen (pixels): dash, gap.
+const ROUTE_DASH: Vector2 = Vector2(10.0, 8.0)
+const STORY_RING_GAPS: int = 8
 const CLASS_COLOR: Dictionary = {&"expressway": &"accent", &"nh6": &"warn", &"nh4": &"warn", &"nh2": &"text", &"sh2": &"text_muted", &"urban4": &"text_muted", &"village": &"text_muted"}
 const POI_PIN: Dictionary = {&"fuel": MapPin.PinType.FUEL, &"dhaba": MapPin.PinType.DHABA, &"toll": MapPin.PinType.TOLL,
 	&"workshop": MapPin.PinType.WORKSHOP, &"depot": MapPin.PinType.DEPOT, &"vishram_ghar": MapPin.PinType.DHABA,
@@ -197,14 +200,46 @@ func _draw() -> void:
 			scr.append(to_screen(q2))
 		var col: Color = ThemeFactory.color(self, CLASS_COLOR.get(cls, &"text_muted"))
 		var w: float = float(CLASS_WIDTH.get(cls, 1.0))
-		if on_route.has(int(e[2])):
+		var routed: bool = on_route.has(int(e[2]))
+		if routed:
 			draw_polyline(scr, ThemeFactory.color(self, &"info"), w + 4.0, true)
 		draw_polyline(scr, col, w, true)
+		# Patterns as well as colours (GDD §7, colour-blind safe): expressways
+		# are a double line, the active route carries dashes.
+		if cls == &"expressway":
+			draw_polyline(scr, ThemeFactory.color(self, &"surface"), maxf(1.0, w - 2.0), true)
+		if routed:
+			_draw_dashes(scr, ThemeFactory.color(self, &"text"), 2.0, ROUTE_DASH)
 	for place: StringName in story_places:
 		var sc: Vector2 = to_screen(world_data.places[place]["pos"])
-		var col2: Color = ThemeFactory.color(self, &"accent" if bool(story_places[place]) else &"info")
-		draw_arc(sc, 16.0, 0.0, TAU, 32, col2, 2.5, true)
+		var main: bool = bool(story_places[place])
+		var col2: Color = ThemeFactory.color(self, &"accent" if main else &"info")
+		if main:
+			draw_arc(sc, 16.0, 0.0, TAU, 32, col2, 2.5, true)
+		else:
+			# Side stories: a broken ring, so main and side differ by shape too.
+			for i: int in STORY_RING_GAPS:
+				var a0: float = TAU * float(i) / float(STORY_RING_GAPS)
+				draw_arc(sc, 16.0, a0, a0 + TAU / float(STORY_RING_GAPS) * 0.6, 6, col2, 2.5, true)
 	if _highlight_pin != null:
 		var c: Vector2 = to_screen(_highlight_pin.get_meta(&"game_pos"))
 		draw_arc(c, 18.0, 0.0, TAU, 32, ThemeFactory.color(self, &"accent"), 3.0, true)
 		draw_arc(c, 26.0, 0.0, TAU, 32, ThemeFactory.color(self, &"accent"), 1.5, true)
+
+
+## Dashes along a screen-space polyline (the pattern continues across vertices).
+func _draw_dashes(pts: PackedVector2Array, col: Color, width: float, dash: Vector2) -> void:
+	var period: float = dash.x + dash.y
+	var phase: float = 0.0
+	for i: int in range(1, pts.size()):
+		var a: Vector2 = pts[i - 1]
+		var b: Vector2 = pts[i]
+		var seg: float = a.distance_to(b)
+		var t: float = 0.0
+		while t < seg:
+			var in_dash: bool = phase < dash.x
+			var step: float = minf(seg - t, (dash.x - phase) if in_dash else (period - phase))
+			if in_dash and step > 0.0:
+				draw_line(a.lerp(b, t / seg), a.lerp(b, (t + step) / seg), col, width, true)
+			t += step
+			phase = fmod(phase + step, period)
