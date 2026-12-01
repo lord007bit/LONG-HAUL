@@ -100,18 +100,27 @@ jobs:
         with:
           name: long-haul-windows
           path: game
-      - name: Run the Windows export (release smoke)
+      - name: Run the Windows export (release smoke, 5 times)
         shell: pwsh
         run: |
-          $log = "windows-smoke.log"
-          $p = Start-Process -FilePath "game\LongHaul.console.exe" -ArgumentList "--headless","--","--release-smoke" `
-            -RedirectStandardOutput $log -RedirectStandardError "windows-smoke.err" -PassThru -NoNewWindow
-          if (-not $p.WaitForExit(900000)) { $p.Kill(); Write-Error "timeout"; exit 1 }
-          Get-Content $log
-          Get-Content "windows-smoke.err"
-          # Key lines as annotations (readable through the API without the log).
-          $keys = @(Get-Content $log, "windows-smoke.err" | Select-String -Pattern "RELEASE_SMOKE|SCRIPT ERROR|ERROR|leaked|still in use|rror" | Select-Object -Last 15)
-          foreach ($k in $keys) { Write-Output "::notice title=windows smoke::$($k.Line)" }
-          Write-Output "::notice title=windows smoke::exit code $($p.ExitCode)"
-          if (-not (Select-String -Path $log -Pattern "^RELEASE_SMOKE OK" -Quiet)) { Write-Output "::error title=windows smoke::no RELEASE_SMOKE OK"; exit 1 }
+          # Five runs: a crash that shows up only now and then still fails the job.
+          $failed = 0
+          foreach ($n in 1..5) {
+            $log = "windows-smoke-$n.log"; $err = "windows-smoke-$n.err"
+            $p = Start-Process -FilePath "game\LongHaul.console.exe" -ArgumentList "--headless","--","--release-smoke" `
+              -RedirectStandardOutput $log -RedirectStandardError $err -PassThru -NoNewWindow
+            if (-not $p.WaitForExit(600000)) { $p.Kill(); Write-Output "::error title=windows smoke $n::timeout"; $failed++; continue }
+            Write-Output "===== run $n (exit code $($p.ExitCode))"
+            Get-Content $log, $err
+            if (Select-String -Path $log -Pattern "^RELEASE_SMOKE OK" -Quiet) {
+              Write-Output "::notice title=windows smoke $n::OK"
+            } else {
+              $failed++
+              # Key lines as annotations (readable through the API without the log).
+              $keys = @(Get-Content $log, $err | Select-String -Pattern "RELEASE_SMOKE|ERROR|rror|rash|^\[\d+\]" | Select-Object -Last 8)
+              foreach ($k in $keys) { Write-Output "::notice title=windows smoke $n::$($k.Line)" }
+              Write-Output "::error title=windows smoke $n::no RELEASE_SMOKE OK (exit code $($p.ExitCode))"
+            }
+          }
+          if ($failed -gt 0) { exit 1 }
           exit 0

@@ -91,6 +91,7 @@ func _run() -> void:
 	_say("open world playing after %d ms" % (Time.get_ticks_msec() - t_load))
 	var ow: OpenWorld = app.world_area as OpenWorld
 	await get_tree().create_timer(2.0).timeout
+	_say("step: pause and save")
 	var pm: PauseMenu = ow.open_pause_menu()
 	if not get_tree().paused:
 		_fail("pause menu did not pause the game")
@@ -100,6 +101,7 @@ func _run() -> void:
 		return
 	var career: String = SimHost.career_id
 	var hash_saved: String = SaveService.load_world(career).state_hash()
+	_say("step: exit to menu")
 	pm.exit_button.pressed.emit()
 	await get_tree().process_frame
 	menu = app.current_screen as MainMenuScreen
@@ -107,6 +109,7 @@ func _run() -> void:
 		_fail("Continue is not available after exiting to the menu")
 		return
 	var expected: String = SaveService.load_world(career).state_hash()
+	_say("step: continue")
 	menu._on_continue_pressed()
 	if SimHost.career_id != career or SimHost.world.state_hash() != expected:
 		_fail("Continue did not load the saved career")
@@ -115,6 +118,7 @@ func _run() -> void:
 		_fail("open world did not reload")
 		return
 	_say("continue reloaded %s (saved state %s)" % [career, hash_saved.left(8)])
+	_say("step: credits")
 	app.show_screen(&"credits")
 	var credits: CreditsScreen = app.current_screen as CreditsScreen
 	if credits == null or credits.entries.size() < 4 or credits.licence_text.text.length() < 200:
