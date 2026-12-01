@@ -20,12 +20,12 @@ Every number below was produced by a tool in the repository. "How to re-check" a
 | BBCode preserved | No string uses BBCode today; the tag-match rule is in place for when one does |
 | Hard-coded UI strings | `hardcoded_lint`: **0** |
 | Stray English in Hindi | **0** (lint: no Latin word except an allow-list, see §4) |
-| Hindi longer than `_max_length` | **0** (lint, measured in grapheme clusters). Closest: `UPG_STATUS_NOT_COMPATIBLE`, 14 of 16 |
+| Hindi longer than `_max_length` | **0** (lint, measured in grapheme clusters). Closest: `UPG_STATUS_NOT_COMPATIBLE`, 14 of 16 (unchanged after the review) |
 | Glyph coverage and shaping | HarfBuzz through the game's font chain: 2,520 strings plus 9 stress lines, **0 `.notdef`, 0 dotted circles** |
 | Overflow and clipping | Overflow detector in Hindi at 1600×900, 2150×900, 1280×720 and 800×450 on 16 screen groups: **0 findings** |
 | Missing keys at runtime | **0** over three full Hindi playthroughs and the Hindi screen crawl |
 | Gameplay in both languages | All three endings complete in Hindi; the sim state hash is **identical** in English and Hindi |
-| Native-speaker review (step 8) | **Pending: yours.** Review pack in `hindi-review.csv`, guide in `hindi-review-guide.md` |
+| Native-speaker review (step 8) | **Done.** 235 lines corrected by you, 2,285 approved as-is; 9 follow-up lines (port) approved by you; glossary and style guide updated (§9) |
 
 ## 2. The 13 steps
 
@@ -38,7 +38,7 @@ Every number below was produced by a tool in the repository. "How to re-check" a
 | 5 | Add the `hi` column | Done | Plus `_hi_src` (8-character SHA-1 of the English the Hindi was made from) |
 | 6 | Translate | Done | 22 batches; `glossary.md`, `style-guide.md` |
 | 7 | Preserve placeholders, BBCode, escapes | Done | `loc_lint` Hindi rules (§4) |
-| 8 | Native-speaker review | **Waiting for you** | `hindi-review-guide.md` §2–§5; regional reviewers §6 (D-9) |
+| 8 | Native-speaker review | Done | Your review, imported on 2026-11-29 (§9). Regional reviewers still open (D-9, guide §6) |
 | 9 | Coverage | Done | 100 %, 0 stale |
 | 10 | Import and configure `hi` in Godot | Done | Both CSVs import to `hi` translations; Hindi in Settings; follows the OS language on first run; persisted in settings |
 | 11 | Switch on every screen and flow | Done | §5 |
@@ -110,20 +110,20 @@ Every number below was produced by a tool in the repository. "How to re-check" a
 - **Shaping.** `tools/loc/hindi_shaping.py` shapes every Hindi string with HarfBuzz through the same font chain. It fails on any `.notdef` glyph or dotted circle (a broken matra or conjunct). It runs in the gate, and CI installs its requirements. Result: 0 errors on 2,520 strings and 9 stress lines (conjunct-heavy words, nukta, chandrabindu, reph, half forms).
 - **Engine.** `test_typography.gd` checks for the advanced text server with ICU line breaking, that every stress line shapes without `.notdef` inside Godot, and that wrapped Hindi is never clipped. `locale/include_text_server_data` is on, so exported builds ship the line-break data.
 - **Line height.** Devanagari has tall matras above and below the line. The theme switches to Devanagari line spacing when the language is Hindi (`apply_script_metrics`, tested).
-- **Length.** Hindi takes 47,448 grapheme clusters where the English has 72,414 characters (0.66×). Measured in code points it is 0.99×. Hindi is shorter on screen in most places.
+- **Length.** Hindi takes 47,422 grapheme clusters where the English has 72,414 characters (0.65×). Measured in code points it is 0.99×. Hindi is shorter on screen in most places.
 - **Not verified here:** how the Hindi looks on your monitor at your resolution. The sandbox has no display, so all of the above are headless measurements.
 
 ## 7. Decisions recorded
 
-- **Driver names.** The save keeps the Latin name. Each name part (first name, surname) has a `NAME_<PART>` row, and screens call `LocaleService.person_name()`. The simulation passes only plain `{"person": name}` values (the boundary lint keeps text out of the sim). A name part with no row is shown as written and is not reported as missing, so a future name never breaks a screen. Transliterations follow Hindi spelling; Marathi ळ is written as ल (पाटिल, not पाटीळ).
-- **Register.** The player is addressed as आप with -एँ imperatives; elders and Patil use तुम. Player lines and lines addressed to the player avoid gendered verb endings, because the game does not know the player's gender (style guide §3). Four lines that slipped were fixed in `af8d3a7`.
-- **Same Hindi for different English.** Three pairs were made distinct (Reliable / Trustworthy tiers, Mentor trait / Ustad tier, CH2 title / truck name). The rest are listed for your decision in the review guide §4.
+- **Driver names.** The save keeps the Latin name. Each name part (first name, surname) has a `NAME_<PART>` row, and screens call `LocaleService.person_name()`. The simulation passes only plain `{"person": name}` values (the boundary lint keeps text out of the sim). A name part with no row is shown as written and is not reported as missing, so a future name never breaks a screen. Transliterations follow Hindi spelling, but Marathi surnames keep ळ where they have it (काळे, साळुंखे, कांबळे; your review decision, §9). पाटिल has no ळ and is unchanged.
+- **Register.** The player is addressed as आप with -एँ imperatives in the UI. Elders, Patil Seth and Inspector More use तुम; business contacts and other officials use आप (style guide §2).
+- **Protagonist voice.** The translation was first gender-neutral for the player. Your review switched story dialogue, phone messages and narrative choices to natural masculine Hindi; UI buttons, tutorials, errors and achievements keep polite imperatives (style guide §3).
+- **Same Hindi for different English.** Three pairs were made distinct (Reliable / Trustworthy tiers, Mentor trait / Ustad tier, CH2 title / truck name). You confirmed the remaining five pairs as-is.
 
 ## 8. Remaining defects and open items
 
 | Item | Severity | Owner |
 |---|---|---|
-| Native-speaker review of all 2,520 strings (step 8) | Required before release | You (`hindi-review-guide.md`) |
 | Regional and cultural review: Marathi idiom, Dakhni, pilgrimage scenes, Kannada and Punjabi touches (D-9) | Required before release | Reviewers still to be arranged (guide §6) |
 | Hindi on real hardware: by eye at your resolution | Verify in Stage 7 | You |
 | No voice recordings in either language (D-8) | Known gap, text-only dialogue | Open |
@@ -131,6 +131,29 @@ Every number below was produced by a tool in the repository. "How to re-check" a
 | GUT prints "8 ObjectDB instances leaked at exit" after the full suite (not in any Stage L test file alone; smoke run clean) | Test hygiene | Stage 7 |
 
 No known placeholder, BBCode, coverage, overflow or glyph defects remain.
+
+## 9. Native-speaker review (step 8)
+
+**Reviewer:** you (D-9 for the Hindi as a whole). **Imported:** 2026-11-29 with `hindi.py import-review`.
+
+| Measure | Result |
+|---|---|
+| Lines corrected in `your_hindi` | **235** (233 MasterText, 2 WorldText); blank rows approved as-is |
+| Comments | 0 |
+| Pre-import check | Sheet matched the current English and Hindi on all 2,520 rows; every correction passed every Hindi lint rule before it was written |
+| Biggest areas | Places and map 39, Story dialogue 35, Quests 26, Business 17, Skills 13, Errors 12; 43 lines from story speakers |
+| Follow-up lines (your decisions after the import) | 9: `बंदरगाह` → `पोर्ट` for "port" (MAP_CORRIDOR_C12, QST_CH3_JNPA_OBJ/DESC, DLG_CH03_JNPA_001, DLG_CH05_DEPOT_002, QST_CH5_MEHTA_OBJ, DLG_CH06_MERGER_002, QST_CH6_TENDER_TITLE/DESC) |
+| After the import | 2,520 / 2,520 current, 0 stale; `loc_lint --strict` 0/0; shaping 0 errors; `hardcoded_lint` 0; full gate passed (GUT 562/562), including the Hindi overflow (16/16), crawler (16/16), locale (21/21), typography (4/4) and the three Hindi endings (0 problems, same hours as before: 96.1 / 58.7 / 92.1 h) |
+
+**Rules changed by the review** (now in `glossary.md` and `style-guide.md`):
+- **Protagonist voice:** masculine Hindi in story dialogue, phone messages and narrative choices; neutral polite imperatives in the UI, tutorials, errors and achievements.
+- **Address:** Patil Seth and Inspector More use तुम; elders use तुम; business contacts and other officials use आप.
+- **Marathi ळ** is kept in Maharashtra place names, Marathi surnames and cultural words that have it, with the Hindi गाँव suffix: तुळजापूर, चिपळूण, लोणावळा, खंडाळा, तळेगाँव, नळदुर्ग, भुसावळ, जळगाँव, धुळे, चाळीसगाँव, वाळूज, काळे, साळुंखे, कांबळे, बाळा, पुरणपोळी. 60 strings contain ळ; all shape cleanly (Noto Sans Devanagari has the glyph).
+- **Terms:** background → परिचय, specialisation → महारत, UI scale → यूआई साइज़, quest → मिशन, Accept → मंज़ूर करें, cash → नक़द (cash flow stays कैश-फ़्लो), accident → एक्सीडेंट, toll plaza → टोल प्लाज़ा, finance tab → फ़ाइनेंस, depreciation → डेप्रिसिएशन, driver rest house → ड्राइवर अड्डा, specifications → स्पेसिफ़िकेशन, port → पोर्ट; लेवल everywhere.
+- **Workshop:** WSH_INSPECTED is "जाँच: दिन {day} ({shop})" and WSH_SHOP_DIY is ख़ुद.
+- **Same-Hindi pairs:** all five confirmed.
+
+**Consistency checks after the import:** no row still uses a term the new glossary replaced, except where you decided to keep it (cash flow) and "working capital" as a plain noun (BIZ_LOAN_NO_OFFER), which matches the English (only the compound "working-capital loan" is hyphenated). The translator note on the 87 `NAME_*` rows now states the ळ rule (note column only; Hindi untouched).
 
 ## How to re-check
 
