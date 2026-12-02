@@ -34,7 +34,9 @@ var _win_sum_ms: float = 0.0
 var _win_worst_ms: float = 0.0
 var _win_stream_ms: float = 0.0
 var _win_traffic_ms: float = 0.0
-var _last: Dictionary = {"avg": 0.0, "worst": 0.0, "stream": 0.0, "traffic": 0.0}
+var _win_steps: int = 0
+var _last_physics_frame: int = -1
+var _last: Dictionary = {"avg": 0.0, "worst": 0.0, "stream": 0.0, "traffic": 0.0, "steps": 0.0}
 var _has_parts: bool = false
 var _measuring: bool = false
 
@@ -58,13 +60,20 @@ func feed_parts(parts: Dictionary) -> void:
 ## Adds one frame to the window; rolls the window every WINDOW_S seconds.
 func add_frame(delta: float) -> void:
 	var ms: float = delta * 1000.0
+	# Physics steps actually run this frame (capped by the project's
+	# max_physics_steps_per_frame), counted, not estimated from fps.
+	var pf: int = Engine.get_physics_frames()
+	if _last_physics_frame >= 0:
+		_win_steps += pf - _last_physics_frame
+	_last_physics_frame = pf
 	_win_time += delta
 	_win_frames += 1
 	_win_sum_ms += ms
 	_win_worst_ms = maxf(_win_worst_ms, ms)
 	if _win_time >= WINDOW_S:
 		_last = {"avg": _win_sum_ms / float(maxi(_win_frames, 1)), "worst": _win_worst_ms,
-			"stream": _win_stream_ms, "traffic": _win_traffic_ms}
+			"stream": _win_stream_ms, "traffic": _win_traffic_ms, "steps": float(_win_steps) / float(maxi(_win_frames, 1))}
+		_win_steps = 0
 		_win_time = 0.0
 		_win_frames = 0
 		_win_sum_ms = 0.0
@@ -82,7 +91,7 @@ func sample() -> Dictionary:
 		&"PERF_GPU_MS": 0.0,
 		&"PERF_CPU_RENDER_MS": 0.0,
 		&"PERF_PHYSICS_STEP_MS": Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0,
-		&"PERF_PHYSICS_STEPS": float(Engine.physics_ticks_per_second) / maxf(fps, 1.0),
+		&"PERF_PHYSICS_STEPS": float(_last["steps"]),
 		&"PERF_STREAM_MS": float(_last["stream"]),
 		&"PERF_TRAFFIC_MS": float(_last["traffic"]),
 		&"PERF_DRAW_CALLS": Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),

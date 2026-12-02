@@ -90,6 +90,7 @@ func _ready() -> void:
 	kit.request()
 	sky = SkyController.new()
 	add_child(sky)
+	SettingsService.setting_changed.connect(_on_setting_changed)
 	ui_layer = CanvasLayer.new()
 	add_child(ui_layer)
 	world_hud = WorldHud.create()
@@ -133,8 +134,24 @@ static func _load_data() -> void:
 	RoadNetwork.shared()
 
 
+## Stage 8 E2: a graphics-tier change while driving reaches the sun
+## shadows, the tile draw distances and the traffic draw distance now (the
+## viewport part is SettingsService's).
+func _on_setting_changed(section: String, key: String, _value: Variant) -> void:
+	if section != "graphics" or key != "tier":
+		return
+	if sky != null:
+		GraphicsProfile.apply_sun(sky.sun)
+	if streamer != null:
+		streamer.rescale_tiles()
+	if traffic != null:
+		traffic.rescale()
+
+
 func _exit_tree() -> void:
 	DriveMouse.release()
+	if SettingsService.setting_changed.is_connected(_on_setting_changed):
+		SettingsService.setting_changed.disconnect(_on_setting_changed)
 	if pause_menu != null:
 		close_pause_menu()
 	record_truck_use()
@@ -173,6 +190,8 @@ func _update_mouse() -> void:
 	var driving: bool = phase == Phase.PLAYING and camera != null and not map_panel.visible and pause_menu == null \
 		and get_window() != null and get_window().has_focus()
 	DriveMouse.apply(DriveMouse.wanted(driving, camera))
+	if camera != null:
+		camera.input_enabled = driving
 
 
 func _on_data_ready() -> void:
@@ -745,9 +764,6 @@ func _unhandled_input(event: InputEvent) -> void:
 			exit_requested.emit()
 		return
 	if map_panel.visible:
-		return
-	if camera.handle_look_input(event):
-		get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed(&"camera_next"):
 		camera.cycle_mode()

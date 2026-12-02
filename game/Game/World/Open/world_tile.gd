@@ -123,6 +123,12 @@ var region: StringName = &""
 var colliders: Array[StaticBody3D] = []
 var _steps: Array[Callable] = []
 var _kit: WorldKit
+## Name of the step that ran last (hitch attribution; WorldStreamer).
+var last_step_name: StringName = &""
+## Unloading (Stage 8 E2): the tile is hidden at once and its children are
+## freed a few per frame (freeing a whole row of tiles in one frame was the
+## 50 ms streaming spike in the owner's E1 benchmark).
+var unloading: bool = false
 
 
 static func tile_origin(t: Vector2i) -> Vector3:
@@ -135,7 +141,10 @@ func setup(p_data: Dictionary, kit: WorldKit) -> void:
 	region = data.get("region", &"")
 	name = "Tile_%d_%d" % [tile.x, tile.y]
 	_kit = kit
-	_steps = [_build_terrain, _build_roads, _build_vegetation, _build_buildings, _build_signs, _build_pois, _build_yards]
+	# Stage 8 E2: each step is one mesh, one collider, one sign or one POI;
+	# the group steps below only queue their parts (WorldStreamer runs as
+	# many steps per frame as its time budget allows).
+	_steps = [_terrain_mesh, _terrain_collider, _build_roads, _build_vegetation, _build_buildings, _build_signs, _build_pois, _build_yards]
 
 
 ## Runs the next build step; returns true when the tile is complete.
@@ -143,8 +152,44 @@ func step_build() -> bool:
 	if _steps.is_empty():
 		return true
 	var f: Callable = _steps.pop_front()
+	last_step_name = StringName(f.get_method())
 	f.call()
 	return _steps.is_empty()
+
+
+## Puts `parts` at the front of the queue, in order (group steps).
+func _queue_parts(parts: Array[Callable]) -> void:
+	for i: int in range(parts.size() - 1, -1, -1):
+		_steps.push_front(parts[i])
+
+
+func steps_left() -> int:
+	return _steps.size()
+
+
+## Starts unloading: hidden at once (it is beyond the load ring, so nothing
+## touches its colliders); step_unload() then frees its nodes a few per frame.
+func begin_unload() -> void:
+	unloading = true
+	_steps.clear()
+	visible = false
+	colliders.clear()
+
+
+## Frees up to `count` children; returns true once the tile is gone.
+func step_unload(count: int) -> bool:
+	var n: int = 0
+	for c: Node in get_children():
+		if n >= count:
+			return false
+		if c.is_queued_for_deletion():
+			continue
+		c.queue_free()
+		n += 1
+	if n == 0:
+		queue_free()
+		return true
+	return false
 
 
 func build_all() -> void:
@@ -179,11 +224,27 @@ static func _mesh_from(surf: Dictionary, mat: Material) -> ArrayMesh:
 	return m
 
 
+## Stage 8 E2: draw distance of `g` for its layer's `range_end`, scaled by
+## the graphics tier (GraphicsProfile.draw_scale, 1.0 on Ultra). Terrain and
+## roads (range_end >= VIS_ROAD) are never scaled. The layer range is kept
+## as metadata so a tier change rescales tiles already built (rescale).
+static func set_range(g: GeometryInstance3D, range_end: float) -> void:
+	g.set_meta(&"base_range", range_end)
+	g.visibility_range_end = range_end if range_end >= VIS_ROAD else range_end * GraphicsProfile.draw_scale()
+	g.visibility_range_end_margin = VIS_MARGIN
+
+
+## Re-applies the current tier's draw scale to everything this tile drew.
+func rescale() -> void:
+	for c: Node in find_children("*", "GeometryInstance3D", true, false):
+		if c.has_meta(&"base_range"):
+			set_range(c as GeometryInstance3D, float(c.get_meta(&"base_range")))
+
+
 func _instance(mesh: Mesh, range_end: float, shadows: bool = true) -> MeshInstance3D:
 	var mi: MeshInstance3D = MeshInstance3D.new()
 	mi.mesh = mesh
-	mi.visibility_range_end = range_end
-	mi.visibility_range_end_margin = VIS_MARGIN
+	set_range(mi, range_end)
 	mi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
 	if not shadows:
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -207,7 +268,7 @@ func _collider(faces: PackedVector3Array, surface: StringName, body_name: String
 	colliders.append(body)
 
 
-func _build_terrain() -> void:
+func _terrain_mesh() -> void:
 	var t: Dictionary = data["terrain"]
 	var arrays: Array = []
 	arrays.resize(Mesh.ARRAY_MAX)
@@ -221,6 +282,10 @@ func _build_terrain() -> void:
 	var mi: MeshInstance3D = _instance(m, VIS_TERRAIN)
 	mi.name = "Terrain"
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+func _terrain_collider() -> void:
+	var t: Dictionary = data["terrain"]
 	# Height field collider (much cheaper for Jolt than a 12.8k-triangle
 	# trimesh): same 81 x 81 samples as the visual mesh, centred on the tile.
 	var body: StaticBody3D = StaticBody3D.new()
@@ -242,21 +307,27 @@ func _build_terrain() -> void:
 
 func _build_roads() -> void:
 	var r: Dictionary = data["roads"]
+	var parts: Array[Callable] = []
 	for id: StringName in [&"asphalt", &"concrete", &"barrier"]:
-		var m: ArrayMesh = _mesh_from(r[String(id)], _kit.materials[id])
-		if m != null:
-			var mi: MeshInstance3D = _instance(m, VIS_ROAD, id == &"barrier")
-			mi.name = "Road_" + String(id)
+		parts.append(_road_mesh.bind(id, "Road_" + String(id), VIS_ROAD, id == &"barrier"))
 	for id: StringName in [&"paint_white", &"paint_yellow"]:
-		var m2: ArrayMesh = _mesh_from(r[String(id)], _kit.materials[id])
-		if m2 != null:
-			var mi2: MeshInstance3D = _instance(m2, VIS_MARKING, false)
-			mi2.name = "Marking_" + String(id)
+		parts.append(_road_mesh.bind(id, "Marking_" + String(id), VIS_MARKING, false))
 	var col: Dictionary = r["collision"]
 	var keys: Array = col.keys()
 	keys.sort()
 	for surface: Variant in keys:
-		_collider(col[surface], StringName(surface), "Road_" + str(surface))
+		parts.append(_road_collider.bind(StringName(surface)))
+	_queue_parts(parts)
+
+
+func _road_mesh(id: StringName, node_name: String, range_end: float, shadows: bool) -> void:
+	var m: ArrayMesh = _mesh_from(data["roads"][String(id)], _kit.materials[id])
+	if m != null:
+		_instance(m, range_end, shadows).name = node_name
+
+
+func _road_collider(surface: StringName) -> void:
+	_collider(data["roads"]["collision"][surface], surface, "Road_" + String(surface))
 
 
 func _multimesh(mesh: Mesh, xforms: Array[Transform3D], range_end: float, node_name: String, shadows: bool = true) -> void:
@@ -271,19 +342,28 @@ func _multimesh(mesh: Mesh, xforms: Array[Transform3D], range_end: float, node_n
 	var mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
 	mmi.name = node_name
 	mmi.multimesh = mm
-	mmi.visibility_range_end = range_end
-	mmi.visibility_range_end_margin = VIS_MARGIN
+	set_range(mmi, range_end)
 	if not shadows:
 		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mmi)
 
 
 func _build_vegetation() -> void:
-	var v: Dictionary = data["vegetation"]
-	_multimesh(_kit.meshes.get(&"neem", null), v["trees"], VIS_TREE, "Trees")
-	_multimesh(_kit.meshes.get(&"babul", null), v["shrubs"], VIS_SHRUB, "Shrubs", false)
+	var parts: Array[Callable] = [_veg_trees, _veg_shrubs, _veg_trunks]
+	_queue_parts(parts)
+
+
+func _veg_trees() -> void:
+	_multimesh(_kit.meshes.get(&"neem", null), data["vegetation"]["trees"], VIS_TREE, "Trees")
+
+
+func _veg_shrubs() -> void:
+	_multimesh(_kit.meshes.get(&"babul", null), data["vegetation"]["shrubs"], VIS_SHRUB, "Shrubs", false)
+
+
+func _veg_trunks() -> void:
 	# Tree trunks collide (real-scale clearance and collision testing).
-	var trees: Array[Transform3D] = v["trees"]
+	var trees: Array[Transform3D] = data["vegetation"]["trees"]
 	if trees.is_empty():
 		return
 	var body: StaticBody3D = StaticBody3D.new()
@@ -303,12 +383,23 @@ func _build_vegetation() -> void:
 
 
 func _build_buildings() -> void:
+	var parts: Array[Callable] = [_bld_houses, _bld_shops]
+	if not (data["buildings"]["boxes"] as Array).is_empty():
+		parts.append(_bld_occluder)
+		parts.append(_bld_collider)
+	_queue_parts(parts)
+
+
+func _bld_houses() -> void:
+	_multimesh(_kit.meshes.get(&"house", null), data["buildings"]["houses"], VIS_BUILDING, "Houses")
+
+
+func _bld_shops() -> void:
+	_multimesh(_kit.meshes.get(&"shop", null), data["buildings"]["shops"], VIS_BUILDING, "Shops")
+
+
+func _bld_occluder() -> void:
 	var b: Dictionary = data["buildings"]
-	_multimesh(_kit.meshes.get(&"house", null), b["houses"], VIS_BUILDING, "Houses")
-	_multimesh(_kit.meshes.get(&"shop", null), b["shops"], VIS_BUILDING, "Shops")
-	var boxes: Array = b["boxes"]
-	if boxes.is_empty():
-		return
 	# Occlusion culling (project setting use_occlusion_culling): town
 	# frontage hides the streets and fields behind it.
 	var occ: Dictionary = b["occluder"]
@@ -318,6 +409,11 @@ func _build_buildings() -> void:
 	oi.name = "BuildingOccluders"
 	oi.occluder = ao
 	add_child(oi)
+
+
+func _bld_collider() -> void:
+	var b: Dictionary = data["buildings"]
+	var boxes: Array = b["boxes"]
 	var body: StaticBody3D = StaticBody3D.new()
 	body.name = "Buildings"
 	body.set_meta(&"surface_dry", &"concrete_dry")
@@ -359,22 +455,29 @@ static func make_sign_label(text: String, pos: Vector3, font_size: int = 64, wid
 
 
 func _build_signs() -> void:
-	for sgn: Dictionary in data["signs"]:
-		var kind: StringName = sgn["kind"]
-		var ps: PackedScene = _kit.scenes.get(&"sign_warning" if kind == &"warning" else &"sign_board", null)
-		if ps == null:
-			continue
-		var n: Node3D = ps.instantiate() as Node3D
-		n.transform = sgn["xform"]
-		_cap_visibility(n, VIS_PROP)
-		add_child(n)
-		var label: Label3D
-		if kind == &"warning":
-			label = make_sign_label("", Vector3(0, 1.5, 0.05), 40, 300.0, translator(StringName(sgn["text_key"])))
-			label.modulate = Color(0.1, 0.1, 0.1)
-		else:
-			label = make_sign_label("", Vector3(0, 3.1, 0.05), 64, 600.0, func() -> String: return sign_text(sgn))
-		n.add_child(label)
+	var parts: Array[Callable] = []
+	for i: int in (data["signs"] as Array).size():
+		parts.append(_sign.bind(i))
+	_queue_parts(parts)
+
+
+func _sign(i: int) -> void:
+	var sgn: Dictionary = data["signs"][i]
+	var kind: StringName = sgn["kind"]
+	var ps: PackedScene = _kit.scenes.get(&"sign_warning" if kind == &"warning" else &"sign_board", null)
+	if ps == null:
+		return
+	var n: Node3D = ps.instantiate() as Node3D
+	n.transform = sgn["xform"]
+	_cap_visibility(n, VIS_PROP)
+	add_child(n)
+	var label: Label3D
+	if kind == &"warning":
+		label = make_sign_label("", Vector3(0, 1.5, 0.05), 40, 300.0, translator(StringName(sgn["text_key"])))
+		label.modulate = Color(0.1, 0.1, 0.1)
+	else:
+		label = make_sign_label("", Vector3(0, 3.1, 0.05), 64, 600.0, func() -> String: return sign_text(sgn))
+	n.add_child(label)
 
 
 ## A resolver for a plain world-text key (make_sign_label).
@@ -395,9 +498,7 @@ static func sign_text(sgn: Dictionary) -> String:
 
 static func _cap_visibility(root: Node, range_end: float) -> void:
 	for c: Node in root.find_children("*", "GeometryInstance3D", true, false):
-		var g: GeometryInstance3D = c as GeometryInstance3D
-		g.visibility_range_end = range_end
-		g.visibility_range_end_margin = VIS_MARGIN
+		set_range(c as GeometryInstance3D, range_end)
 
 
 func _place(id: StringName, xf: Transform3D, range_end: float = VIS_PROP) -> Node3D:
@@ -430,13 +531,22 @@ func _build_yards() -> void:
 	var y: Dictionary = data.get("yards", {})
 	if int(y.get("count", 0)) == 0:
 		return
+	var parts: Array[Callable] = [_yard_meshes, _yard_collider]
+	_queue_parts(parts)
+
+
+func _yard_meshes() -> void:
+	var y: Dictionary = data["yards"]
 	var m: ArrayMesh = _mesh_from(y["apron"], _kit.materials[&"concrete"])
 	if m != null:
 		_instance(m, VIS_ROAD, false).name = "Yard_apron"
 	var m2: ArrayMesh = _mesh_from(y["paint"], _kit.materials[&"paint_yellow"])
 	if m2 != null:
 		_instance(m2, VIS_MARKING, false).name = "Yard_bays"
-	_collider(y["collision"], &"concrete_dry", "Yard_concrete")
+
+
+func _yard_collider() -> void:
+	_collider(data["yards"]["collision"], &"concrete_dry", "Yard_concrete")
 
 
 ## The localized name on a building's fascia / board (yard buildings and the
@@ -459,43 +569,50 @@ func _add_building_sign(bld: Node3D, kit_id: StringName, sign_key: StringName) -
 
 
 func _build_pois() -> void:
-	for p: Dictionary in data["pois"]:
-		var kind: StringName = p["kind"]
-		var pos: Vector3 = p["pos"]
-		var fwd: Vector3 = p["forward"]
-		var face: Vector3 = p["face"]
-		var basis_face: Basis = Basis.looking_at(-face, Vector3.UP) if face.length_squared() > 0.0 else Basis.looking_at(fwd, Vector3.UP)
-		var back: Vector3 = -face * 18.0
-		match kind:
-			&"toll":
-				# Toll islands at real scale (KitDims, IRC SP:84): one beyond
-				# each shoulder and one on a wide-enough median, so every lane
-				# keeps clear room for a 2.6 m legal-width truck. (Per-lane booths need a widened plaza apron: road
-				# geometry for the art pass.)
-				var side_axis: Vector3 = Vector3(fwd.z, 0, -fwd.x)  # left of travel
-				var booth_basis: Basis = Basis.looking_at(fwd, Vector3.UP)
-				var offs: PackedFloat32Array = toll_island_offsets(float(p["half_width"]), float(p["median_w"]))
-				for off: float in offs:
-					_place(&"toll_booth", Transform3D(booth_basis, pos + side_axis * off), VIS_BUILDING)
-				# Stage 8 D: the plaza office, on the left or right by POI id.
-				var office: StringName = toll_office_for(p.get("road_class", &""))
-				var dir: Vector3 = side_axis * (1.0 if variant_index(int(p.get("id", 0)), 2) == 0 else -1.0)
-				var depth: float = 4.5
-				var o_pos: Vector3 = pos + dir * (absf(offs[1]) + KitDims.TOLL_ISLAND_W * 0.5 + TOLL_OFFICE_GAP + depth)
-				var o_bld: Node3D = _place(office, Transform3D(Basis.looking_at(dir, Vector3.UP), o_pos), VIS_BUILDING)
-				_add_building_sign(o_bld, office, p.get("name_key", &""))
-			&"weighbridge":
-				_place(&"toll_booth", Transform3D(Basis.looking_at(fwd, Vector3.UP), pos + Vector3(fwd.z, 0, -fwd.x) * (float(p["half_width"]) + 3.0)), VIS_BUILDING)
-			_:
-				var kit_id: StringName = building_for(p)
-				if kit_id != &"":
-					var setback: float = YARD_SETBACK if at_yard_line(p, kit_id) else 1.0
-					var bld: Node3D = _place(kit_id, Transform3D(basis_face, pos + back * setback), VIS_BUILDING)
-					_add_building_sign(bld, kit_id, p.get("name_key", &""))
-		# Name board at the roadside.
-		var key: StringName = p.get("name_key", &"")
-		if key != &"" and kind != &"toll":
-			var board_pos: Vector3 = pos - face * 2.0 if face.length_squared() > 0.0 else pos
-			var n: Node3D = _place(&"sign_board", Transform3D(Basis.looking_at(fwd, Vector3.UP), board_pos))
-			if n != null:
-				n.add_child(make_sign_label("", Vector3(0, 3.1, 0.05), 64, 600.0, translator(key)))
+	var parts: Array[Callable] = []
+	for i: int in (data["pois"] as Array).size():
+		parts.append(_poi.bind(i))
+	_queue_parts(parts)
+
+
+func _poi(i: int) -> void:
+	var p: Dictionary = data["pois"][i]
+	var kind: StringName = p["kind"]
+	var pos: Vector3 = p["pos"]
+	var fwd: Vector3 = p["forward"]
+	var face: Vector3 = p["face"]
+	var basis_face: Basis = Basis.looking_at(-face, Vector3.UP) if face.length_squared() > 0.0 else Basis.looking_at(fwd, Vector3.UP)
+	var back: Vector3 = -face * 18.0
+	match kind:
+		&"toll":
+			# Toll islands at real scale (KitDims, IRC SP:84): one beyond
+			# each shoulder and one on a wide-enough median, so every lane
+			# keeps clear room for a 2.6 m legal-width truck. (Per-lane booths need a widened plaza apron: road
+			# geometry for the art pass.)
+			var side_axis: Vector3 = Vector3(fwd.z, 0, -fwd.x)  # left of travel
+			var booth_basis: Basis = Basis.looking_at(fwd, Vector3.UP)
+			var offs: PackedFloat32Array = toll_island_offsets(float(p["half_width"]), float(p["median_w"]))
+			for off: float in offs:
+				_place(&"toll_booth", Transform3D(booth_basis, pos + side_axis * off), VIS_BUILDING)
+			# Stage 8 D: the plaza office, on the left or right by POI id.
+			var office: StringName = toll_office_for(p.get("road_class", &""))
+			var dir: Vector3 = side_axis * (1.0 if variant_index(int(p.get("id", 0)), 2) == 0 else -1.0)
+			var depth: float = 4.5
+			var o_pos: Vector3 = pos + dir * (absf(offs[1]) + KitDims.TOLL_ISLAND_W * 0.5 + TOLL_OFFICE_GAP + depth)
+			var o_bld: Node3D = _place(office, Transform3D(Basis.looking_at(dir, Vector3.UP), o_pos), VIS_BUILDING)
+			_add_building_sign(o_bld, office, p.get("name_key", &""))
+		&"weighbridge":
+			_place(&"toll_booth", Transform3D(Basis.looking_at(fwd, Vector3.UP), pos + Vector3(fwd.z, 0, -fwd.x) * (float(p["half_width"]) + 3.0)), VIS_BUILDING)
+		_:
+			var kit_id: StringName = building_for(p)
+			if kit_id != &"":
+				var setback: float = YARD_SETBACK if at_yard_line(p, kit_id) else 1.0
+				var bld: Node3D = _place(kit_id, Transform3D(basis_face, pos + back * setback), VIS_BUILDING)
+				_add_building_sign(bld, kit_id, p.get("name_key", &""))
+	# Name board at the roadside.
+	var key: StringName = p.get("name_key", &"")
+	if key != &"" and kind != &"toll":
+		var board_pos: Vector3 = pos - face * 2.0 if face.length_squared() > 0.0 else pos
+		var n: Node3D = _place(&"sign_board", Transform3D(Basis.looking_at(fwd, Vector3.UP), board_pos))
+		if n != null:
+			n.add_child(make_sign_label("", Vector3(0, 3.1, 0.05), 64, 600.0, translator(key)))

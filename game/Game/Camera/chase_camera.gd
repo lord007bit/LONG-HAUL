@@ -54,6 +54,10 @@ var look_pitch: float = 0.0
 var _idle_s: float = 0.0
 ## Right mouse button held (hold mode).
 var holding: bool = false
+## Set every frame by the driving scene (DriveMouse.driving): mouse look is
+## read in _input, before the GUI, only while this is on. (E1 playtest: the
+## full-screen UI host swallowed every mouse event before _unhandled_input.)
+var input_enabled: bool = false
 
 
 func cycle_mode() -> void:
@@ -72,8 +76,16 @@ func mouse_looks() -> bool:
 	return mode != Mode.TOP and (look_mode == LookMode.ALWAYS or holding)
 
 
-## Mouse and right-mouse-button handling, called by the driving scene's
-## _unhandled_input while no menu or map is open. Returns true if used.
+func _input(event: InputEvent) -> void:
+	if not input_enabled:
+		holding = false
+		return
+	if handle_look_input(event):
+		get_viewport().set_input_as_handled()
+
+
+## Mouse and right-mouse-button handling (from _input while driving).
+## Returns true if the event was used.
 func handle_look_input(event: InputEvent) -> bool:
 	var mb: InputEventMouseButton = event as InputEventMouseButton
 	if mb != null and mb.button_index == MOUSE_BUTTON_RIGHT:
@@ -108,7 +120,7 @@ func _clamp_look() -> void:
 
 ## Look keys (numpad by default) and the right stick, every frame.
 func _axis_look(delta: float) -> void:
-	if not InputMap.has_action(&"look_left"):
+	if not InputMap.has_action(&"look_left") or not input_enabled:
 		return
 	var x: float = Input.get_axis(&"look_left", &"look_right")
 	var y: float = Input.get_axis(&"look_down", &"look_up")
@@ -137,9 +149,28 @@ func _target_speed() -> float:
 	return 0.0
 
 
+## The target's glazing mode last set (set_cab_view), so it changes only
+## when the camera mode does.
+var _cab_view_applied: bool = false
+var _cab_view_target: Node3D = null
+
+
+func _sync_cab_view() -> void:
+	var on: bool = mode == Mode.CAB
+	if on == _cab_view_applied and target == _cab_view_target:
+		return
+	if _cab_view_target != null and is_instance_valid(_cab_view_target) and _cab_view_target != target and _cab_view_target.has_method(&"set_cab_view"):
+		_cab_view_target.call(&"set_cab_view", false)
+	_cab_view_applied = on
+	_cab_view_target = target
+	if target.has_method(&"set_cab_view"):
+		target.call(&"set_cab_view", on)
+
+
 func _physics_process(delta: float) -> void:
 	if target == null:
 		return
+	_sync_cab_view()
 	_axis_look(delta)
 	_recenter(delta)
 	var tb: Basis = target.global_transform.basis

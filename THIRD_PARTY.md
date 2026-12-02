@@ -27,7 +27,7 @@ All of these are original work of the LONG-HAUL project, made from code in this 
 third-party content and use the project's licence. `tools/audit/release_audit.py` checks this list against
 the tree on every gate run, together with the provenance rules below.
 
-<!-- own-asset-counts: glb=68 ogg=152 png=40 -->
+<!-- own-asset-counts: glb=68 ogg=152 png=44 -->
 
 | What | Where | How it is made | Provenance check |
 |---|---|---|---|

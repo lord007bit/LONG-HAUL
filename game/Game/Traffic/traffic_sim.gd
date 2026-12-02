@@ -50,6 +50,12 @@ var _seg_region: Dictionary = {}
 var _populated: bool = false
 var _lengths: Dictionary = {}
 var _lengths_focus: Vector2 = Vector2(INF, INF)
+## Stage 8 E2: once the area is populated, the road lengths near a moved
+## focus are summed a few index cells per step (the full 1.8 km scan every
+## 50 m was the periodic 10 ms "Traffic max" in the owner's E1 benchmark).
+## {"focus", "cells": Array[Vector2i], "i", "seen", "out"} or empty.
+var _len_job: Dictionary = {}
+const LENGTH_CELLS_PER_STEP: int = 12
 var _spawn_timer: float = 0.0
 var _decide_timer: float = 0.0
 var _step_index: int = 0
@@ -125,6 +131,7 @@ func step(dt: float) -> void:
 	for e: TrafficAgent in ended:
 		agents.erase(e)
 	_despawn()
+	_update_lengths()
 	_spawn_timer += dt
 	if _spawn_timer >= 0.5 or not _populated:
 		_spawn_timer = 0.0
@@ -570,13 +577,7 @@ func _turnover() -> void:
 func nearby_lengths() -> Dictionary:
 	var out: Dictionary = {}
 	for code: int in network.pieces_near(focus, SPAWN_RADIUS):
-		var sid: int = RoadNetwork.code_segment(code)
-		var i: int = RoadNetwork.code_piece(code)
-		var s: RoadSegment = network.segments[sid]
-		var mid: Vector2 = (s.points[i] + s.points[i + 1]) * 0.5
-		if mid.distance_to(focus) > SPAWN_RADIUS:
-			continue
-		out[sid] = float(out.get(sid, 0.0)) + s.cum[i + 1] - s.cum[i]
+		_add_piece_length(out, code, focus)
 	return out
 
 
@@ -601,10 +602,51 @@ func present_by_context() -> Dictionary:
 	return out
 
 
+## Keeps _lengths current: synchronous until populated (and on a jump far
+## from the last sums), time-sliced while driving.
+func _update_lengths() -> void:
+	var moved: float = _lengths_focus.distance_to(focus)
+	if not _populated or _lengths.is_empty() or moved > SPAWN_RADIUS * 0.5:
+		if moved > 50.0:
+			_lengths = nearby_lengths()
+			_lengths_focus = focus
+			_len_job = {}
+		return
+	if _len_job.is_empty():
+		if moved <= 50.0:
+			return
+		_len_job = {"focus": focus, "cells": network.cells_near(focus, SPAWN_RADIUS), "i": 0, "seen": {}, "out": {}}
+	var cells: Array[Vector2i] = _len_job["cells"]
+	var i: int = int(_len_job["i"])
+	var stop: int = mini(i + LENGTH_CELLS_PER_STEP, cells.size())
+	var at: Vector2 = _len_job["focus"]
+	var seen: Dictionary = _len_job["seen"]
+	var out: Dictionary = _len_job["out"]
+	while i < stop:
+		for code: int in network.cell_pieces(cells[i]):
+			if seen.has(code):
+				continue
+			seen[code] = true
+			_add_piece_length(out, code, at)
+		i += 1
+	_len_job["i"] = i
+	if i >= cells.size():
+		_lengths = out
+		_lengths_focus = at
+		_len_job = {}
+
+
+func _add_piece_length(out: Dictionary, code: int, at: Vector2) -> void:
+	var sid: int = RoadNetwork.code_segment(code)
+	var k: int = RoadNetwork.code_piece(code)
+	var s: RoadSegment = network.segments[sid]
+	var mid: Vector2 = (s.points[k] + s.points[k + 1]) * 0.5
+	if mid.distance_to(at) > SPAWN_RADIUS:
+		return
+	out[sid] = float(out.get(sid, 0.0)) + s.cum[k + 1] - s.cum[k]
+
+
 func _spawn() -> void:
-	if _lengths_focus.distance_to(focus) > 50.0:
-		_lengths = nearby_lengths()
-		_lengths_focus = focus
 	var lengths: Dictionary = _lengths
 	if lengths.is_empty():
 		return

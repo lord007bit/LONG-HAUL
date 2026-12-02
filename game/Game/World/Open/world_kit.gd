@@ -156,6 +156,11 @@ func _build_materials() -> void:
 	# the colours were read as linear and the ground looked washed out
 	# (Stage 8 E1, item-e-audit V2).
 	terrain.vertex_color_is_srgb = true
+	# Stage 8 E3 (item-e-audit V3): dark, rough, textured asphalt and
+	# brushed concrete. The tile textures cover 4 m and tile seamlessly; the
+	# road/apron UVs are 1 unit = 4 m, so the texture repeats once per tile.
+	_apply_surface_texture(asphalt, &"T_asphalt")
+	_apply_surface_texture(concrete, &"T_concrete")
 	terrain.roughness = 1.0
 	var label_board: StandardMaterial3D = StandardMaterial3D.new()
 	label_board.albedo_color = Color("0b6b38")
@@ -171,3 +176,23 @@ func set_wetness(w: float) -> void:
 			continue
 		m.roughness = lerpf(0.92, 0.25, clampf(w, 0.0, 1.0))
 		m.metallic_specular = lerpf(0.5, 0.9, clampf(w, 0.0, 1.0))
+
+
+## Loads res://Assets/World/Surfaces/<stem>_{albedo,normal}.png and wires them
+## onto a StandardMaterial3D. AO is baked into the albedo by the generator, so
+## the material keeps its own roughness/metallic authority (set_wetness).
+## The textures tile by UV: the road/apron UVs are authored 1 unit = 4 m, so
+## UVs past 1.0 repeat the 4 m tile automatically (Texture2D has no repeat
+## flag in Godot 4; tiling is UV-driven).
+func _apply_surface_texture(m: StandardMaterial3D, stem: StringName) -> void:
+	var base: String = "res://Assets/World/Surfaces/%s" % stem
+	var albedo: Texture2D = load(base + "_albedo.png")
+	var normal: Texture2D = load(base + "_normal.png")
+	if albedo == null or normal == null:
+		push_warning("WorldKit: missing surface texture for %s" % stem)
+		return
+	m.albedo_color = Color.WHITE           # texture provides the true tone
+	m.albedo_texture = albedo
+	m.normal_enabled = true
+	m.normal_texture = normal
+	m.normal_scale = 0.8

@@ -417,6 +417,8 @@ func _fuel_tank(spec: TruckSpec, w: float, g: float, front_z: float, cab_len: fl
 
 
 static var _glass: StandardMaterial3D = null
+static var _cab_glass: StandardMaterial3D = null
+const GLASS_TINT: Color = Color(0.10, 0.14, 0.16, 0.22)
 
 
 ## Tinted, see-through glazing for the model's _glass mesh (glTF alpha is not
@@ -424,12 +426,55 @@ static var _glass: StandardMaterial3D = null
 static func glass_material() -> StandardMaterial3D:
 	if _glass == null:
 		_glass = StandardMaterial3D.new()
-		_glass.albedo_color = Color(0.10, 0.14, 0.16, 0.22)
+		_glass.albedo_color = GLASS_TINT
 		_glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		_glass.roughness = 0.05
 		_glass.metallic = 0.3
 		_glass.cull_mode = BaseMaterial3D.CULL_DISABLED
 	return _glass
+
+
+## Stage 8 E2: the glazing seen from the driver's seat. From inside, the
+## windscreen and side windows cover most of the screen, and the outside
+## glass (blended, double-sided, lit, shadow- and fog-sampled) was drawn two
+## layers deep over all of it: the owner's E1 benchmark showed the cab view
+## costing 15 to 25 ms more GPU time than the chase view with fewer draw
+## calls. Here: one layer (only the inner faces, which face away from an
+## eye inside the cab), unshaded, no fog. Same tint and alpha; glass
+## reflections cannot be seen from inside anyway.
+static func cab_glass_material() -> StandardMaterial3D:
+	if _cab_glass == null:
+		_cab_glass = StandardMaterial3D.new()
+		_cab_glass.resource_name = "M_glass_cab_view"
+		_cab_glass.albedo_color = GLASS_TINT
+		_cab_glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_cab_glass.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_cab_glass.cull_mode = BaseMaterial3D.CULL_FRONT
+		_cab_glass.disable_fog = true
+	return _cab_glass
+
+
+## Whether the cheap inside glazing is on (the cab camera is active).
+var cab_view: bool = false
+
+
+## Swaps every glazing surface between the outside glass and the cab-view
+## glass (ChaseCamera calls this through TruckBody.set_cab_view).
+func set_cab_view(on: bool) -> void:
+	if on == cab_view:
+		return
+	cab_view = on
+	var from: Material = glass_material() if on else cab_glass_material()
+	var to: Material = cab_glass_material() if on else glass_material()
+	for n: Node in find_children("*", "MeshInstance3D", true, false):
+		var mi: MeshInstance3D = n
+		if mi.material_override == from:
+			mi.material_override = to
+		if mi.mesh == null:
+			continue
+		for i: int in mi.mesh.get_surface_count():
+			if mi.get_surface_override_material(i) == from:
+				mi.set_surface_override_material(i, to)
 
 
 ## Steering wheel hub in the visual's frame for a seat point `s`.

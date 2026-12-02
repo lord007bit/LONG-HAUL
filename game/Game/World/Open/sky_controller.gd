@@ -51,7 +51,7 @@ func _ready() -> void:
 	sun = DirectionalLight3D.new()
 	sun.name = "Sun"
 	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 250.0
+	GraphicsProfile.apply_sun(sun)   # Stage 8 E2: per tier; Ultra = 250 m, 4 splits
 	add_child(sun)
 	moon = DirectionalLight3D.new()
 	moon.name = "Moon"

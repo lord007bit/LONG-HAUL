@@ -632,6 +632,12 @@ func telemetry() -> Dictionary:
 		"fade_start_c": rig.wheels[0].brake.fade_start_c if not rig.wheels.is_empty() else 250.0}
 
 
+## Cab camera on/off: the visual swaps to its cheap inside glazing.
+func set_cab_view(on: bool) -> void:
+	if _visual != null:
+		_visual.set_cab_view(on)
+
+
 ## Driver's eye point in the truck's local frame (cockpit camera).
 func cab_eye_local() -> Vector3:
 	return (_visual.transform * _visual.cab_eye) if _visual != null else Vector3(-0.55, 1.0, 2.2)
