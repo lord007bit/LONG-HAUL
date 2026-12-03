@@ -42,8 +42,19 @@ var _streams: Dictionary = {}
 var _rj_turn: int = 0
 ## Music level under a spoken line (VoiceLines.speaking -> set_duck).
 const DUCK_DB: float = -9.0
+## Dashboard speaker trim and engine-load ducking in Mode.RADIO (Stage 8 A4):
+## score on menus stays full-range stereo, while the cab radio plays through a
+## band-limited dashboard speaker EQ and yields gently when pulling hard.
+const RADIO_HPF_HZ: float = 285.0
+const RADIO_LPF_HZ: float = 3400.0
+const LOAD_DUCK_MAX_DB: float = -3.5
 var _duck_db: float = 0.0
+var _load_duck_db: float = 0.0
+var _target_load_duck_db: float = 0.0
 var _active: bool = false
+static var _radio_hpf: AudioEffectHighPassFilter = null
+static var _radio_lpf: AudioEffectLowPassFilter = null
+static var _radio_eq: AudioEffectEQ6 = null
 
 
 static func load_data(path: String = DATA_PATH) -> Dictionary:
@@ -131,8 +142,12 @@ func _save_station(id: StringName) -> void:
 func play_score() -> void:
 	var t: StringName = StringName(str((data.get("score", {}) as Dictionary).get("menu", "")))
 	if mode == Mode.SCORE and current_track == t and _active:
+		_apply_radio_eq(false)
 		return
 	mode = Mode.SCORE
+	_load_duck_db = 0.0
+	_target_load_duck_db = 0.0
+	_apply_radio_eq(false)
 	_start(t, 0.0)
 
 
@@ -150,6 +165,9 @@ func is_playing() -> bool:
 func stop() -> void:
 	mode = Mode.SILENT
 	current_track = &""
+	_load_duck_db = 0.0
+	_target_load_duck_db = 0.0
+	_apply_radio_eq(false)
 	_start(&"", 0.0)
 
 
@@ -170,12 +188,14 @@ func tune(id: StringName, remember: bool = true) -> void:
 	if id == OFF or station_data(id).is_empty():
 		station = OFF
 		current_track = &""
+		_apply_radio_eq(false)
 		_start(&"", 0.0)
 		if remember:
 			announce.emit(&"HUD_RADIO_OFF", {})
 		return
 	if remember:
 		announce.emit(&"HUD_RADIO_TUNED", {"station": StringName(station_data(id)["name_key"])})
+	_apply_radio_eq(mode == Mode.RADIO)
 	var on_air: Dictionary = programme(id, clock_s)
 	_start(StringName(on_air["track"]), float(on_air["offset"]))
 	_introduce()
@@ -218,7 +238,74 @@ func _introduce() -> void:
 func set_duck(on: bool) -> void:
 	_duck_db = DUCK_DB if on else 0.0
 	if _active:
-		player.volume_db = _duck_db
+		player.volume_db = _effective_volume_db()
+
+
+## Gentle engine-load ducking in Mode.RADIO (Stage 8 A4): pulling hard on a
+## climb ducks the dashboard speaker up to LOAD_DUCK_MAX_DB so the diesel sits
+## in front without muting the station.
+func set_engine_load(throttle: float, rpm_norm: float = 0.0) -> void:
+	if mode != Mode.RADIO:
+		_target_load_duck_db = 0.0
+		return
+	var effort: float = clampf(throttle, 0.0, 1.0) * (0.55 + 0.45 * clampf(rpm_norm, 0.0, 1.0))
+	_target_load_duck_db = LOAD_DUCK_MAX_DB * effort
+
+
+func _effective_volume_db() -> float:
+	return _duck_db + (_load_duck_db if mode == Mode.RADIO else 0.0)
+
+
+func _ensure_music_bus_effects() -> int:
+	var idx: int = AudioServer.get_bus_index(&"Music")
+	if idx < 0:
+		return -1
+	if _radio_hpf == null:
+		_radio_hpf = AudioEffectHighPassFilter.new()
+		_radio_hpf.cutoff_hz = RADIO_HPF_HZ
+		_radio_hpf.resonance = 0.65
+	if _radio_lpf == null:
+		_radio_lpf = AudioEffectLowPassFilter.new()
+		_radio_lpf.cutoff_hz = RADIO_LPF_HZ
+		_radio_lpf.resonance = 0.65
+	if _radio_eq == null:
+		_radio_eq = AudioEffectEQ6.new()
+		# Small dashboard speaker cone curve (32, 100, 320, 1000, 3200, 10000 Hz).
+		var gains: Array[float] = [-12.0, -7.0, -3.5, -1.8, -4.5, -12.0]
+		for b: int in mini(gains.size(), _radio_eq.get_band_count()):
+			_radio_eq.set_band_gain_db(b, gains[b])
+	for fx: AudioEffect in [_radio_hpf, _radio_lpf, _radio_eq]:
+		var present: bool = false
+		for i: int in AudioServer.get_bus_effect_count(idx):
+			if AudioServer.get_bus_effect(idx, i) == fx:
+				present = true
+				break
+		if not present:
+			AudioServer.add_bus_effect(idx, fx)
+			AudioServer.set_bus_effect_enabled(idx, AudioServer.get_bus_effect_count(idx) - 1, false)
+	return idx
+
+
+func _apply_radio_eq(on: bool) -> void:
+	var idx: int = _ensure_music_bus_effects()
+	if idx < 0:
+		return
+	for i: int in AudioServer.get_bus_effect_count(idx):
+		var fx: AudioEffect = AudioServer.get_bus_effect(idx, i)
+		if fx == _radio_hpf or fx == _radio_lpf or fx == _radio_eq:
+			AudioServer.set_bus_effect_enabled(idx, i, on)
+
+
+func is_radio_eq_active() -> bool:
+	var idx: int = AudioServer.get_bus_index(&"Music")
+	if idx < 0 or _radio_hpf == null or _radio_lpf == null or _radio_eq == null:
+		return false
+	var active_count: int = 0
+	for i: int in AudioServer.get_bus_effect_count(idx):
+		var fx: AudioEffect = AudioServer.get_bus_effect(idx, i)
+		if (fx == _radio_hpf or fx == _radio_lpf or fx == _radio_eq) and AudioServer.is_bus_effect_enabled(idx, i):
+			active_count += 1
+	return active_count == 3
 
 
 func _start(track: StringName, offset: float) -> void:
@@ -235,7 +322,7 @@ func _start(track: StringName, offset: float) -> void:
 	player.stream = s
 	if s == null:
 		return
-	player.volume_db = _duck_db
+	player.volume_db = _effective_volume_db()
 	_active = true
 	if audible:
 		player.play(clampf(offset, 0.0, maxf(track_length(track) - 0.5, 0.0)))
@@ -257,6 +344,11 @@ func _on_finished() -> void:
 
 func _process(delta: float) -> void:
 	clock_s += delta
+	if not is_equal_approx(_load_duck_db, _target_load_duck_db):
+		var rate: float = 6.0 if _target_load_duck_db < _load_duck_db else 2.5
+		_load_duck_db = move_toward(_load_duck_db, _target_load_duck_db, absf(LOAD_DUCK_MAX_DB) * rate * delta)
+		if _active:
+			player.volume_db = _effective_volume_db()
 	if _fade_left > 0.0:
 		_fade_left -= delta
 		_fading.volume_db = linear_to_db(maxf(_fade_left / FADE_S, 0.0001))
@@ -267,6 +359,7 @@ func _process(delta: float) -> void:
 ## Stop playback before the players go: a stream still playing at quit is
 ## held by the AudioServer and reported as leaked.
 func _exit_tree() -> void:
+	_apply_radio_eq(false)
 	player.stop()
 	_fading.stop()
 	player.stream = null

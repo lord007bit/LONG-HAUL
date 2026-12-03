@@ -5,7 +5,10 @@ extends Node3D
 ##    the read-only Sim world data; the kit GLBs it instances are loaded with
 ##    ResourceLoader.load_threaded_request (WorldKit).
 ##  * Finished tiles are turned into nodes on the main thread in small steps
-##    under a per-frame time budget, so streaming never stalls a frame.
+##    (one mesh, collider, sign or POI each; Stage 8 E2) under a per-frame
+##    time budget, so streaming never stalls a frame. Unloading is budgeted
+##    the same way: a far tile is hidden and leaves the physics space at
+##    once, then its nodes are freed a few per frame.
 ##  * Floating origin: the scene origin follows the player in whole tiles
 ##    once they are REBASE_DISTANCE from it; everything world-placed shifts
 ##    by the same delta (signal `rebased`), physics state included.
@@ -28,6 +31,13 @@ var jobs_total: int = 0
 var max_jobs: int = clampi(OS.get_processor_count() - 1, 1, MAX_JOBS)
 ## Main-thread budget per frame for node construction.
 const FRAME_BUDGET_USEC: int = 4000
+## Children of an unloading tile freed per unload step.
+const UNLOAD_NODES_PER_STEP: int = 12
+## Slowest single build / unload step so far, by step name (hitch probe,
+## F3): {name: usec}. `worst_step` is the slowest of all.
+var step_max_usec: Dictionary = {}
+var worst_step: StringName = &""
+var worst_step_usec: int = 0
 
 var network: RoadNetwork
 var relief: MacroRelief
@@ -46,6 +56,7 @@ var _jobs: Dictionary = {}  # Vector2i -> WorkerThreadPool task id
 ## holds a call on this node (the node can be freed while tiles build).
 var _box: JobBox = JobBox.new()
 var _building: Array[WorldTile] = []
+var _unloading: Array[WorldTile] = []
 var _relevant_cache: Dictionary = {}
 
 
@@ -122,6 +133,9 @@ func _rebase(player_scene_pos: Vector3) -> void:
 	origin_offset += delta
 	for k: Vector2i in tiles:
 		(tiles[k] as WorldTile).position -= delta
+	for wt: WorldTile in _unloading:
+		if is_instance_valid(wt):
+			wt.position -= delta
 	rebased.emit(delta)
 
 
@@ -150,7 +164,8 @@ func _refresh_wanted() -> void:
 		if maxi(d.x, d.y) > UNLOAD_RADIUS:
 			var wt: WorldTile = tiles[k]
 			_building.erase(wt)
-			wt.queue_free()
+			wt.begin_unload()
+			_unloading.append(wt)
 			tiles.erase(k)
 			unloaded_total += 1
 	_box.mutex.lock()
@@ -175,6 +190,13 @@ func _schedule() -> void:
 			continue
 		jobs_total += 1
 		_jobs[t] = WorkerThreadPool.add_task(_run_job.bind(_box, network, relief, world_data, t), false, "world tile")
+
+
+## Stage 8 E2: a graphics-tier change rescales the draw distances of the
+## tiles already built (new tiles read the tier when they build).
+func rescale_tiles() -> void:
+	for t: Vector2i in tiles:
+		(tiles[t] as WorldTile).rescale()
 
 
 func _collect_results() -> void:
@@ -211,15 +233,38 @@ func _build_some() -> void:
 	var start: int = Time.get_ticks_usec()
 	_building.sort_custom(func(a: WorldTile, b: WorldTile) -> bool:
 		return (a.tile - focus_tile).length_squared() < (b.tile - focus_tile).length_squared())
+	# Unloading first (it frees memory and physics bodies), then building;
+	# both share the budget and always make some progress.
+	while not _unloading.is_empty() and Time.get_ticks_usec() - start < FRAME_BUDGET_USEC / 2:
+		var u: WorldTile = _unloading[0]
+		var t0: int = Time.get_ticks_usec()
+		if not is_instance_valid(u) or u.step_unload(UNLOAD_NODES_PER_STEP):
+			_unloading.pop_front()
+		_note_step(&"unload", Time.get_ticks_usec() - t0)
 	while not _building.is_empty() and Time.get_ticks_usec() - start < FRAME_BUDGET_USEC:
 		var wt: WorldTile = _building[0]
-		if wt.step_build():
+		var t1: int = Time.get_ticks_usec()
+		var done: bool = wt.step_build()
+		_note_step(wt.last_step_name, Time.get_ticks_usec() - t1)
+		if done:
 			_building.pop_front()
 			built_total += 1
 			wt.apply_wetness(wet)
 			tile_ready.emit(wt.tile)
 	last_frame_build_usec = Time.get_ticks_usec() - start
 	max_frame_build_usec = maxi(max_frame_build_usec, last_frame_build_usec)
+
+
+func _note_step(step: StringName, usec: int) -> void:
+	if usec > int(step_max_usec.get(step, 0)):
+		step_max_usec[step] = usec
+	if usec > worst_step_usec:
+		worst_step_usec = usec
+		worst_step = step
+
+
+func unloading_count() -> int:
+	return _unloading.size()
 
 
 func set_wet(p_wet: bool) -> void:
@@ -243,4 +288,4 @@ func is_area_ready(radius: int = 1) -> bool:
 
 
 func pending_count() -> int:
-	return _jobs.size() + _building.size()
+	return _jobs.size() + _building.size() + _unloading.size()

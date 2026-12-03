@@ -30,6 +30,7 @@ func _cam(mode: ChaseCamera.Mode) -> ChaseCamera:
 	add_child_autofree(cam)
 	cam.target = target
 	cam.mode = mode
+	cam.input_enabled = true
 	return cam
 
 
@@ -151,6 +152,39 @@ func test_cursor_outside_driving_and_look_actions() -> void:
 	cam._axis_look(0.5)
 	Input.action_release(&"look_left")
 	assert_gt(cam.look_yaw, 0.0, "the look-left key turns left")
+
+
+## E1 playtest: a full-screen Control (the app's screen host) swallowed
+## every mouse event, so mouse look never reached _unhandled_input. Mouse
+## look now reads _input (before the GUI), only while driving.
+func test_mouse_look_gets_past_full_screen_ui() -> void:
+	var layer: CanvasLayer = CanvasLayer.new()
+	add_child_autofree(layer)
+	var blocker: Control = Control.new()
+	blocker.set_anchors_preset(Control.PRESET_FULL_RECT)
+	blocker.mouse_filter = Control.MOUSE_FILTER_STOP
+	layer.add_child(blocker)
+	var cam: ChaseCamera = _cam(ChaseCamera.Mode.CHASE)
+	# A small relative: Viewport.push_input scales the event's coordinates by
+	# the headless stretch transform (observed 20x), so a large relative wraps
+	# the chase yaw past PI and flips its sign. -1 px still turns left after
+	# scaling without wrapping; direction is covered in full by the direct
+	# handle_look_input tests above.
+	var ev: InputEventMouseMotion = _motion(-1.0, 0.0)
+	ev.position = Vector2(100, 100)
+	get_viewport().push_input(ev)
+	assert_gt(cam.look_yaw, 0.0, "the mouse turns the view under a full-screen Control")
+	cam.reset_look()
+	cam.input_enabled = false   # pause menu, map, photo mode
+	get_viewport().push_input(ev)
+	assert_eq(cam.look_yaw, 0.0, "no look outside driving")
+
+
+func test_screen_host_lets_the_mouse_through() -> void:
+	var main: Node = (load("res://Game/App/main.tscn") as PackedScene).instantiate(PackedScene.GEN_EDIT_STATE_DISABLED)
+	var host: Control = main.get_node("UiLayer/ScreenHost") as Control
+	assert_eq(host.mouse_filter, Control.MOUSE_FILTER_IGNORE, "the screen host never eats driving input")
+	main.free()
 
 
 func test_dismiss_key_closes_the_newest_toast() -> void:

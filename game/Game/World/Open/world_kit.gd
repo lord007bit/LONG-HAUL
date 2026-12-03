@@ -146,8 +146,8 @@ func _build_materials() -> void:
 	asphalt.roughness = 0.92
 	var concrete: StandardMaterial3D = asphalt.duplicate() as StandardMaterial3D
 	concrete.albedo_color = Color("8d8c86")
-	var yellow: StandardMaterial3D = paint.duplicate() as StandardMaterial3D
-	yellow.albedo_color = Color("e0b02a")
+	var paint_white_mat: ShaderMaterial = _make_marking_material(paint.albedo_color if paint != null else Color("f0eee6"))
+	var yellow: ShaderMaterial = _make_marking_material(Color("e0b02a"))
 	var barrier: StandardMaterial3D = concrete.duplicate() as StandardMaterial3D
 	barrier.albedo_color = Color("b8b6ae")
 	var terrain: StandardMaterial3D = StandardMaterial3D.new()
@@ -156,11 +156,136 @@ func _build_materials() -> void:
 	# the colours were read as linear and the ground looked washed out
 	# (Stage 8 E1, item-e-audit V2).
 	terrain.vertex_color_is_srgb = true
+	# Stage 8 E3 (item-e-audit V3): dark, rough, textured asphalt and
+	# brushed concrete. The tile textures cover 4 m and tile seamlessly; the
+	# road/apron UVs are 1 unit = 4 m, so the texture repeats once per tile.
+	_apply_surface_texture(asphalt, &"T_asphalt")
+	_apply_surface_texture(concrete, &"T_concrete")
 	terrain.roughness = 1.0
 	var label_board: StandardMaterial3D = StandardMaterial3D.new()
 	label_board.albedo_color = Color("0b6b38")
-	materials = {&"asphalt": asphalt, &"concrete": concrete, &"paint_white": paint, &"paint_yellow": yellow,
+	_enable_foliage_tinting()
+	meshes[&"km_stone"] = _make_km_stone_mesh()
+	meshes[&"utility_pole"] = _make_utility_pole_mesh()
+	materials = {&"asphalt": asphalt, &"concrete": concrete, &"paint_white": paint_white_mat, &"paint_yellow": yellow,
 		&"barrier": barrier, &"terrain": terrain, &"sign_green": label_board}
+
+
+## Stage 8 E3 (V7): road markings pull slightly toward the camera along the
+## view ray in world space so shallow highway grazing angles never Z-fight
+## with the road deck or adjacent segment overlaps.
+static func _make_marking_material(col: Color) -> ShaderMaterial:
+	var sh: Shader = Shader.new()
+	sh.code = """shader_type spatial;
+render_mode cull_back, world_vertex_coords;
+uniform vec4 paint_color : source_color = vec4(0.94, 0.93, 0.90, 1.0);
+void vertex() {
+	vec3 to_cam = CAMERA_POSITION_WORLD - VERTEX;
+	float d = length(to_cam);
+	if (d > 0.01) {
+		VERTEX += (to_cam / d) * clamp(d * 0.0018, 0.008, 0.24);
+	}
+}
+void fragment() {
+	ALBEDO = paint_color.rgb;
+	ROUGHNESS = 0.80;
+	SPECULAR = 0.25;
+}
+"""
+	var sm: ShaderMaterial = ShaderMaterial.new()
+	sm.shader = sh
+	sm.set_shader_parameter("paint_color", col)
+	sm.render_priority = 1
+	return sm
+
+
+## Stage 8 E3 (V6): allow per-instance MultiMesh colour tinting on the leaf
+## surfaces of neem and babul while keeping trunks/stems natural bark brown.
+func _enable_foliage_tinting() -> void:
+	for id: StringName in [&"neem", &"babul"]:
+		var src_mesh: ArrayMesh = meshes.get(id, null) as ArrayMesh
+		if src_mesh == null:
+			continue
+		var copy_mesh: ArrayMesh = src_mesh.duplicate() as ArrayMesh
+		for s: int in copy_mesh.get_surface_count():
+			var m: StandardMaterial3D = copy_mesh.surface_get_material(s) as StandardMaterial3D
+			if m != null and String(m.resource_name).contains("leaf"):
+				var dm: StandardMaterial3D = m.duplicate() as StandardMaterial3D
+				dm.vertex_color_use_as_albedo = true
+				dm.vertex_color_is_srgb = true
+				copy_mesh.surface_set_material(s, dm)
+		meshes[id] = copy_mesh
+
+
+## Stage 8 E3 (V6): Indian highway milestone / 200 m stone mesh (2 surfaces:
+## white limewashed body + per-instance tinted semicircular cap for NH/SH).
+static func _make_km_stone_mesh() -> ArrayMesh:
+	var m: ArrayMesh = ArrayMesh.new()
+	var st: SurfaceTool = SurfaceTool.new()
+	# Surface 0: white stone body (0.44 x 0.62 x 0.18 m).
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_st_box(st, Vector3(0.0, 0.31, 0.0), Vector3(0.44, 0.62, 0.18))
+	st.generate_normals()
+	var white_mat: StandardMaterial3D = StandardMaterial3D.new()
+	white_mat.albedo_color = Color("eeece4")
+	white_mat.roughness = 0.92
+	st.set_material(white_mat)
+	st.commit(m)
+	# Surface 1: arched crown cap (uses MultiMesh instance colour: NH yellow, SH green, 200m white).
+	var st2: SurfaceTool = SurfaceTool.new()
+	st2.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_st_box(st2, Vector3(0.0, 0.71, 0.0), Vector3(0.44, 0.18, 0.18))
+	_st_box(st2, Vector3(0.0, 0.84, 0.0), Vector3(0.30, 0.09, 0.18))
+	st2.generate_normals()
+	var cap_mat: StandardMaterial3D = StandardMaterial3D.new()
+	cap_mat.vertex_color_use_as_albedo = true
+	cap_mat.vertex_color_is_srgb = true
+	cap_mat.roughness = 0.85
+	st2.set_material(cap_mat)
+	st2.commit(m)
+	return m
+
+
+## Stage 8 E3 (V6): Indian PSC concrete utility pole (8.4 m) with steel
+## cross-arm and three porcelain insulators.
+static func _make_utility_pole_mesh() -> ArrayMesh:
+	var st: SurfaceTool = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_color(Color("9d9a92"))
+	_st_box(st, Vector3(0.0, 4.2, 0.0), Vector3(0.18, 8.4, 0.18))
+	st.set_color(Color("45494e"))
+	_st_box(st, Vector3(0.0, 7.85, 0.0), Vector3(1.55, 0.09, 0.09))
+	st.set_color(Color("5d4332"))
+	for ix: float in [-0.68, 0.0, 0.68]:
+		_st_box(st, Vector3(ix, 8.0, 0.0), Vector3(0.07, 0.18, 0.07))
+	st.generate_normals()
+	var mat: StandardMaterial3D = StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	mat.vertex_color_is_srgb = true
+	mat.roughness = 0.88
+	st.set_material(mat)
+	return st.commit()
+
+
+static func _st_box(st: SurfaceTool, c: Vector3, sz: Vector3) -> void:
+	var h: Vector3 = sz * 0.5
+	var p: Array[Vector3] = [
+		c + Vector3(-h.x, -h.y, -h.z), c + Vector3(h.x, -h.y, -h.z),
+		c + Vector3(h.x, h.y, -h.z), c + Vector3(-h.x, h.y, -h.z),
+		c + Vector3(-h.x, -h.y, h.z), c + Vector3(h.x, -h.y, h.z),
+		c + Vector3(h.x, h.y, h.z), c + Vector3(-h.x, h.y, h.z),
+	]
+	const F: Array = [
+		[4, 5, 6, 7], [1, 0, 3, 2], [5, 1, 2, 6],
+		[0, 4, 7, 3], [7, 6, 2, 3], [0, 1, 5, 4],
+	]
+	for q: Array in F:
+		st.add_vertex(p[q[0]])
+		st.add_vertex(p[q[1]])
+		st.add_vertex(p[q[2]])
+		st.add_vertex(p[q[0]])
+		st.add_vertex(p[q[2]])
+		st.add_vertex(p[q[3]])
 
 
 ## Applies wet/dry looks to the shared road materials (one change, every tile).
@@ -171,3 +296,23 @@ func set_wetness(w: float) -> void:
 			continue
 		m.roughness = lerpf(0.92, 0.25, clampf(w, 0.0, 1.0))
 		m.metallic_specular = lerpf(0.5, 0.9, clampf(w, 0.0, 1.0))
+
+
+## Loads res://Assets/World/Surfaces/<stem>_{albedo,normal}.png and wires them
+## onto a StandardMaterial3D. AO is baked into the albedo by the generator, so
+## the material keeps its own roughness/metallic authority (set_wetness).
+## The textures tile by UV: the road/apron UVs are authored 1 unit = 4 m, so
+## UVs past 1.0 repeat the 4 m tile automatically (Texture2D has no repeat
+## flag in Godot 4; tiling is UV-driven).
+func _apply_surface_texture(m: StandardMaterial3D, stem: StringName) -> void:
+	var base: String = "res://Assets/World/Surfaces/%s" % stem
+	var albedo: Texture2D = load(base + "_albedo.png")
+	var normal: Texture2D = load(base + "_normal.png")
+	if albedo == null or normal == null:
+		push_warning("WorldKit: missing surface texture for %s" % stem)
+		return
+	m.albedo_color = Color.WHITE           # texture provides the true tone
+	m.albedo_texture = albedo
+	m.normal_enabled = true
+	m.normal_texture = normal
+	m.normal_scale = 0.8

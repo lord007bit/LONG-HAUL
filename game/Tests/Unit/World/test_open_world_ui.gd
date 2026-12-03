@@ -89,3 +89,59 @@ func test_world_hud_renders_view_model() -> void:
 	hud.show_world({"route_key": &"MAP_CITY_LATUR", "route_km": 21, "route_workshop": true})
 	assert_eq(hud.route_row.value_label.text, LocaleService.text(&"HUD_WORLD_ROUTE_WORKSHOP", {"place": &"MAP_CITY_LATUR", "km": 21}),
 		"GPS row names the workshop")
+
+
+## Stage 8 E5 (G1, G2, G6, G7): gauge cluster, mini-map, active contract card,
+## F1 help toggle, and contextual Pehla Load tutorial steps.
+func test_stage8_hud_cluster_contract_minimap_and_tutorial() -> void:
+	var dhud: DrivingHud = DrivingHud.create()
+	add_child_autofree(dhud)
+	dhud.set_dev_rows(false)
+	assert_false(dhud.dev_box.visible, "raw dev rows hidden during normal play")
+	dhud.show_telemetry({
+		"speed_kmh": 62.4, "rpm": 1480.0, "redline_rpm": 2600.0, "idle_rpm": 700.0,
+		"gear": 0, "target_gear": 5, "shift_from": 4, "shifting": true,
+		"fuel_l": 140.0, "fuel_tank_l": 200.0, "air_bar": 7.8,
+		"indicator": -1, "hazard": false, "blinker_lit": true,
+		"headlights": &"high", "wipers": &"on", "cruise_kmh": 60.0,
+	}, &"HUD_MODEL_CUSTOM_RIGID", 34.0)
+	assert_eq(dhud.cluster.speed_value.text, "62")
+	assert_eq(dhud.cluster.gear_value.text, "4→5")
+	assert_true(dhud.cluster.cruise_label.visible)
+	assert_true(dhud.cluster.fatigue_label.visible)
+
+	var whud: WorldHud = WorldHud.create()
+	add_child_autofree(whud)
+	whud.set_loading(false)
+	var net: RoadNetwork = RoadNetwork.shared()
+	var route: RoadRoute = RoadRouter.new(net).find_places(&"dharashiv", &"solapur")
+	whud.update_minimap(net, WorldData.shared().places[&"dharashiv"]["pos"], 0.4, route)
+	assert_true(whud.mini_map.visible, "mini-map visible once road network is supplied")
+	assert_false(whud.help_panel.visible, "controls wall hidden until F1")
+	assert_true(whud.toggle_help(), "F1 opens help panel")
+	assert_true(whud.help_panel.visible)
+	assert_false(whud.toggle_help(), "second F1 hides help panel")
+
+	var w: SimWorld = SimWorld.new(4242, 6 * SimClock.SECONDS_PER_HOUR)
+	w.execute(StoryCommands.StartStory.new())
+	var tut_call: Dictionary = OpenWorld.tutorial_view_model(w, false, false)
+	assert_eq(StringName(tut_call["key"]), &"HUD_TUT_CALL", "starts by prompting Raju's waiting call")
+	# Advance through ch1_keys dialogue so the player reaches the job step.
+	var guard: int = 0
+	while (not w.story.current_node().is_empty() or not w.story.queue.is_empty()) and guard < 20:
+		guard += 1
+		var opts: Array = w.story.current_node().get("choices", []) as Array
+		w.execute(StoryCommands.AdvanceDialogue.new(0 if not opts.is_empty() else -1))
+	var tut_jobs: Dictionary = OpenWorld.tutorial_view_model(w, false, false)
+	assert_eq(StringName(tut_jobs["key"]), &"HUD_TUT_JOBS", "prompts Job Board when no contract active")
+
+	whud.show_world({
+		"game_seconds": 28800, "season": &"winter", "weather": &"clear",
+		"road_key": &"MAP_CORRIDOR_C4", "near_key": &"MAP_CITY_DHARASHIV",
+		"contract": {"cargo_key": &"CARGO_GRAIN_BAGS", "to_key": &"MAP_CITY_SOLAPUR",
+			"step_key": &"CON_STEP_PICKUP", "step_args": {"place": &"MAP_CITY_DHARASHIV"},
+			"hours_left": 6.5},
+		"tutorial": tut_jobs,
+	})
+	assert_true(whud.contract_panel.visible, "active contract card shown")
+	assert_true(whud.tutorial_panel.visible, "Pehla Load tutorial banner shown")

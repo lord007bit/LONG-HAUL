@@ -80,6 +80,17 @@ var _clutch_j_prev: float = 0.0
 var _overrev_prev: float = 0.0
 var _service_km: Dictionary = {}
 var _events: Array[StringName] = []
+## Stage 8 E5 (G6): cab electricals & cruise control state.
+const HEADLIGHT_MODES: Array[StringName] = [&"auto", &"on", &"high", &"off"]
+const WIPER_MODES: Array[StringName] = [&"auto", &"on", &"off"]
+const CRUISE_MIN_KMH: float = 18.0
+var indicator_dir: int = 0                   # -1 left, 0 off, +1 right
+var hazard_on: bool = false
+var headlight_mode: StringName = &"auto"
+var wiper_mode: StringName = &"auto"
+var cruise_kmh: float = 0.0
+var _blinker_phase: float = 0.0
+var _turn_armed: bool = false
 
 
 func _init(p_spec: TruckSpec = null) -> void:
@@ -273,6 +284,43 @@ func _consume_controls(fwd_speed: float) -> void:
 	if controls.engine_toggle_requested:
 		controls.engine_toggle_requested = false
 		powertrain.toggle_engine()
+	if controls.indicator_left_requested:
+		controls.indicator_left_requested = false
+		indicator_dir = 0 if indicator_dir == -1 else -1
+		_turn_armed = false
+		_blinker_phase = 0.0
+	if controls.indicator_right_requested:
+		controls.indicator_right_requested = false
+		indicator_dir = 0 if indicator_dir == 1 else 1
+		_turn_armed = false
+		_blinker_phase = 0.0
+	if controls.hazard_toggle_requested:
+		controls.hazard_toggle_requested = false
+		hazard_on = not hazard_on
+		_blinker_phase = 0.0
+	if controls.headlight_cycle_requested:
+		controls.headlight_cycle_requested = false
+		var hi: int = (HEADLIGHT_MODES.find(headlight_mode) + 1) % HEADLIGHT_MODES.size()
+		headlight_mode = HEADLIGHT_MODES[hi]
+		_events.append(StringName("lights_" + String(headlight_mode)))
+	if controls.wipers_cycle_requested:
+		controls.wipers_cycle_requested = false
+		var wi: int = (WIPER_MODES.find(wiper_mode) + 1) % WIPER_MODES.size()
+		wiper_mode = WIPER_MODES[wi]
+		_events.append(StringName("wipers_" + String(wiper_mode)))
+	if controls.cruise_toggle_requested:
+		controls.cruise_toggle_requested = false
+		if cruise_kmh > 0.0:
+			cruise_kmh = 0.0
+			_events.append(&"cruise_off")
+		elif fwd_speed * 3.6 >= CRUISE_MIN_KMH and powertrain.engine_running and not air.parking_applied:
+			var cap_kmh: float = speed_limit_kmh if speed_limit_kmh > 0.0 else 95.0
+			cruise_kmh = clampf(roundf(fwd_speed * 3.6), 20.0, cap_kmh)
+			_events.append(&"cruise_set")
+	if cruise_kmh > 0.0 and (controls.brake > 0.08 or controls.handbrake or air.parking_applied
+			or not powertrain.engine_running or powertrain.target_gear <= 0):
+		cruise_kmh = 0.0
+		_events.append(&"cruise_off")
 
 
 func set_diff_lock(on: bool, fwd_speed: float = 0.0) -> bool:
@@ -317,6 +365,12 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 	var target: float = clampf(controls.steer, -1.0, 1.0) * max_steer if analog_steer \
 		else SteeringModel.speed_limited_target(controls.steer, max_steer, fwd_speed)
 	steer_angle = move_toward(steer_angle, target, max_steer / STEER_LOCK_TIME_S * dt)
+	if indicator_dir != 0 and max_steer > 0.01:
+		if float(indicator_dir) * steer_angle > max_steer * 0.28:
+			_turn_armed = true
+		elif _turn_armed and absf(steer_angle) < max_steer * 0.08:
+			indicator_dir = 0
+			_turn_armed = false
 	# 1) Contacts + suspension.
 	var exclude: Array[RID] = [get_rid()]
 	if trailer != null:
@@ -332,6 +386,9 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 		trailer.brake_spring = air.spring_fraction()
 	# 3) Powertrain and tyres, sub-stepped.
 	var throttle: float = controls.throttle
+	if cruise_kmh > 0.0 and controls.brake <= 0.05:
+		var cruise_thr: float = clampf((cruise_kmh - fwd_speed * 3.6) * 0.12 + 0.16, 0.0, 1.0)
+		throttle = maxf(throttle, cruise_thr)
 	if speed_limit_kmh > 0.0 and fwd_speed * 3.6 > speed_limit_kmh:
 		throttle = 0.0
 	if spec.has_abs:
@@ -596,8 +653,14 @@ func articulation_rad() -> float:
 
 
 func _process(delta: float) -> void:
+	if indicator_dir != 0 or hazard_on:
+		_blinker_phase = fmod(_blinker_phase + delta * 1.5, 1.0)
+	else:
+		_blinker_phase = 0.0
 	if _visual != null:
 		_visual.update_wheels(rig, steer_angle, delta)
+		_visual.update_gauges(absf(speed_ms()) * 3.6, engine_rpm, spec.engine.redline_rpm,
+			powertrain.fuel_l / maxf(spec.fuel_tank_l, 1.0))
 	for e: StringName in _events:
 		vehicle_event.emit(e)
 	_events.clear()
@@ -617,7 +680,9 @@ func telemetry() -> Dictionary:
 		warnings.append(&"brakes_hot")
 	for f: StringName in condition.failures:
 		warnings.append(StringName("fail_" + String(f)))
-	return {"speed_kmh": speed_ms() * 3.6, "rpm": engine_rpm, "gear": powertrain.gear(), "target_gear": powertrain.target_gear,
+	return {"speed_kmh": speed_ms() * 3.6, "rpm": engine_rpm, "redline_rpm": spec.engine.redline_rpm,
+		"idle_rpm": spec.engine.idle_rpm, "gear": powertrain.gear(), "target_gear": powertrain.target_gear,
+		"shift_from": powertrain.shift_from_gear, "shifting": powertrain.is_shifting(),
 		"brake_temp_c": rig.max_brake_temp(), "surface": surface, "script_usec": last_script_usec,
 		"air_bar": air.reservoir_bar, "air_system": air.system, "parking": air.parking_applied or air.spring_fraction() > 0.5,
 		"retarder_stage": retarder.stage, "retarder_max": retarder.max_stage(), "retarder_oil_c": retarder.oil_c,
@@ -627,9 +692,17 @@ func telemetry() -> Dictionary:
 		"articulation_deg": rad_to_deg(articulation_rad()), "coupled": trailer != null, "abs": spec.has_abs,
 		"cargo_damage": cargo.damage if cargo != null else 0.0, "steer_deg": rad_to_deg(steer_angle),
 		"odometer_km": condition.odometer_km, "auto_shift": powertrain.auto_shift, "warnings": warnings,
+		"indicator": indicator_dir, "hazard": hazard_on, "blinker_lit": (indicator_dir != 0 or hazard_on) and _blinker_phase < 0.52,
+		"headlights": headlight_mode, "wipers": wiper_mode, "cruise_kmh": cruise_kmh,
 		"mass_kg": spec.total_mass(), "wheel_locked": rig.any_locked(),
 		"lateral_g": _body_accel.x / 9.81, "long_g": _body_accel.z / 9.81,
 		"fade_start_c": rig.wheels[0].brake.fade_start_c if not rig.wheels.is_empty() else 250.0}
+
+
+## Cab camera on/off: the visual swaps to its cheap inside glazing.
+func set_cab_view(on: bool) -> void:
+	if _visual != null:
+		_visual.set_cab_view(on)
 
 
 ## Driver's eye point in the truck's local frame (cockpit camera).

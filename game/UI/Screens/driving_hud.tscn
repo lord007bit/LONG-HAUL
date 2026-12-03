@@ -3,58 +3,80 @@
 [ext_resource type="Script" path="res://UI/Screens/driving_hud.gd" id="1"]
 [ext_resource type="PackedScene" path="res://UI/Components/Data/key_value_row.tscn" id="2"]
 [ext_resource type="PackedScene" path="res://UI/Components/Base/loc_label.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://UI/Components/Hud/hud_gauge_cluster.tscn" id="4"]
 
-[node name="DrivingHud" type="MarginContainer" node_paths=PackedStringArray("panel", "speed_row", "rpm_row", "gear_row", "surface_row", "brake_row", "model_row", "hint", "aids_box")]
+[node name="DrivingHud" type="MarginContainer" node_paths=PackedStringArray("panel", "cluster", "dev_box", "speed_row", "rpm_row", "gear_row", "surface_row", "brake_row", "model_row", "hint", "aids_box")]
 script = ExtResource("1")
 layout_mode = 3
-anchors_preset = 2
+anchors_preset = 3
+anchor_left = 1.0
 anchor_top = 1.0
+anchor_right = 1.0
 anchor_bottom = 1.0
+grow_horizontal = 0
 grow_vertical = 0
 mouse_filter = 2
-theme_override_constants/margin_left = 16
-theme_override_constants/margin_bottom = 16
+theme_override_constants/margin_right = 14
+theme_override_constants/margin_bottom = 14
 panel = NodePath("Panel")
-speed_row = NodePath("Panel/Rows/Speed")
-rpm_row = NodePath("Panel/Rows/Rpm")
-gear_row = NodePath("Panel/Rows/Gear")
-surface_row = NodePath("Panel/Rows/Surface")
-brake_row = NodePath("Panel/Rows/BrakeTemp")
-model_row = NodePath("Panel/Rows/PhysicsModel")
+cluster = NodePath("Panel/Rows/Cluster")
+dev_box = NodePath("Panel/Rows/DevRows")
+speed_row = NodePath("Panel/Rows/DevRows/Speed")
+rpm_row = NodePath("Panel/Rows/DevRows/Rpm")
+gear_row = NodePath("Panel/Rows/DevRows/Gear")
+surface_row = NodePath("Panel/Rows/DevRows/Surface")
+brake_row = NodePath("Panel/Rows/DevRows/BrakeTemp")
+model_row = NodePath("Panel/Rows/DevRows/PhysicsModel")
 hint = NodePath("Panel/Rows/Hint")
 aids_box = NodePath("Panel/Rows/Aids")
 
 [node name="Panel" type="PanelContainer" parent="."]
 layout_mode = 2
 theme_type_variation = &"PanelHud"
-custom_minimum_size = Vector2(300, 0)
+custom_minimum_size = Vector2(280, 0)
 mouse_filter = 2
 
 [node name="Rows" type="VBoxContainer" parent="Panel"]
 layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 3
+
+[node name="Cluster" parent="Panel/Rows" instance=ExtResource("4")]
+layout_mode = 2
+
+[node name="Aids" type="VBoxContainer" parent="Panel/Rows"]
+visible = false
+layout_mode = 2
+mouse_filter = 2
 theme_override_constants/separation = 2
 
-[node name="Speed" parent="Panel/Rows" instance=ExtResource("2")]
+[node name="DevRows" type="VBoxContainer" parent="Panel/Rows"]
+visible = false
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 2
+
+[node name="Speed" parent="Panel/Rows/DevRows" instance=ExtResource("2")]
 layout_mode = 2
 label_key = &"HUD_SPEED"
 
-[node name="Rpm" parent="Panel/Rows" instance=ExtResource("2")]
+[node name="Rpm" parent="Panel/Rows/DevRows" instance=ExtResource("2")]
 layout_mode = 2
 label_key = &"HUD_RPM"
 
-[node name="Gear" parent="Panel/Rows" instance=ExtResource("2")]
+[node name="Gear" parent="Panel/Rows/DevRows" instance=ExtResource("2")]
 layout_mode = 2
 label_key = &"HUD_GEAR"
 
-[node name="Surface" parent="Panel/Rows" instance=ExtResource("2")]
-layout_mode = 2
-label_key = &"HUD_SURFACE"
-
-[node name="BrakeTemp" parent="Panel/Rows" instance=ExtResource("2")]
+[node name="BrakeTemp" parent="Panel/Rows/DevRows" instance=ExtResource("2")]
 layout_mode = 2
 label_key = &"HUD_BRAKE_TEMP"
 
-[node name="PhysicsModel" parent="Panel/Rows" instance=ExtResource("2")]
+[node name="Surface" parent="Panel/Rows/DevRows" instance=ExtResource("2")]
+layout_mode = 2
+label_key = &"HUD_SURFACE"
+
+[node name="PhysicsModel" parent="Panel/Rows/DevRows" instance=ExtResource("2")]
 layout_mode = 2
 label_key = &"HUD_PHYSICS_MODEL"
 
@@ -62,9 +84,3 @@ label_key = &"HUD_PHYSICS_MODEL"
 layout_mode = 2
 theme_type_variation = &"LabelCaption"
 key = &"HUD_CONTROLS_HINT"
-
-[node name="Aids" type="VBoxContainer" parent="Panel/Rows"]
-visible = false
-layout_mode = 2
-mouse_filter = 2
-theme_override_constants/separation = 2

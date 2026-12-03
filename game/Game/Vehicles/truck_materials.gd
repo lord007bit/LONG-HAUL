@@ -20,8 +20,10 @@ const SHEETS: Dictionary = {
 	&"M_truck_cabin": "T_truck_cabin",
 	&"M_truck_decals": "T_truck_decals",
 }
-const PAINT_ROUGHNESS: float = 0.42
-const PAINT_METALLIC: float = 0.15
+const PAINT_ROUGHNESS: float = 0.34
+const PAINT_METALLIC: float = 0.18
+const PAINT_CLEARCOAT: float = 0.45
+const PAINT_CLEARCOAT_ROUGHNESS: float = 0.16
 const DECAL_ALPHA_CUT: float = 0.5
 
 static var _sheets: Dictionary = {}
@@ -61,6 +63,9 @@ static func paint(c: Color) -> StandardMaterial3D:
 		m.albedo_color = c
 		m.roughness = PAINT_ROUGHNESS
 		m.metallic = PAINT_METALLIC
+		m.clearcoat_enabled = true
+		m.clearcoat = PAINT_CLEARCOAT
+		m.clearcoat_roughness = PAINT_CLEARCOAT_ROUGHNESS
 		_paints[key] = m
 	return _paints[key]
 
@@ -73,7 +78,10 @@ static func _tex(path: String) -> Texture2D:
 ## `root`, by the glTF material name: the sheets, the glazing, `cab_paint`
 ## on M_paint_cab and `body_paint` on M_paint_body.
 static func apply(root: Node, cab_paint: Color, body_paint: Color) -> void:
-	for n: Node in root.find_children("*", "MeshInstance3D", true, false):
+	var list: Array[Node] = root.find_children("*", "MeshInstance3D", true, false)
+	if root is MeshInstance3D:
+		list.push_front(root)
+	for n: Node in list:
 		var mi: MeshInstance3D = n
 		if mi.mesh == null:
 			continue

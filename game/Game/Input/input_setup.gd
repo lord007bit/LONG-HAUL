@@ -44,6 +44,14 @@ const ACTIONS: Dictionary = {
 	&"look_down": {"key": KEY_KP_2, "joy_axis": JOY_AXIS_RIGHT_Y, "axis_sign": 1.0},
 	# Closes the newest toast without the mouse (item-e-audit G5).
 	&"dismiss_toast": {"key": KEY_DELETE},
+	# Stage 8 E5 (item-e-audit G2, G6): F1 controls help and cab electricals / cruise.
+	&"toggle_help": {"key": KEY_F1},
+	&"indicator_left": {"key": KEY_BRACKETLEFT},
+	&"indicator_right": {"key": KEY_BRACKETRIGHT},
+	&"hazard_lights": {"key": KEY_0},
+	&"headlight_mode": {"key": KEY_B},
+	&"wipers": {"key": KEY_X},
+	&"cruise_toggle": {"key": KEY_EQUAL},
 }
 
 ## One-handed keyboard presets (GDD §7, Stage 7 S7-E): keyboard keys that
@@ -57,6 +65,8 @@ const PRESETS: Dictionary = {
 		&"retarder_down": KEY_1, &"retarder_up": KEY_2, &"diff_lock": KEY_3, &"lift_axle": KEY_4,
 		&"engine_toggle": KEY_5, &"open_jobs": KEY_F5, &"open_skills": KEY_F6, &"open_profile": KEY_F7,
 		&"open_journal": KEY_F8, &"photo_capture": KEY_CAPSLOCK, &"dismiss_toast": KEY_6,
+		&"indicator_left": KEY_7, &"indicator_right": KEY_8, &"hazard_lights": KEY_9,
+		&"headlight_mode": KEY_F4, &"wipers": KEY_QUOTELEFT, &"cruise_toggle": KEY_F9,
 	},
 	&"right_hand": {
 		&"accelerate": KEY_UP, &"brake": KEY_DOWN, &"steer_left": KEY_LEFT, &"steer_right": KEY_RIGHT,
@@ -65,6 +75,7 @@ const PRESETS: Dictionary = {
 		&"pause_menu": KEY_BACKSPACE, &"trailer_couple": KEY_Y, &"open_garage": KEY_PAGEUP,
 		&"rest_stop": KEY_SLASH, &"roadside_fix": KEY_APOSTROPHE, &"radio_next": KEY_MINUS,
 		&"photo_mode": KEY_F12, &"toggle_perf_hud": KEY_F11, &"photo_capture": KEY_PAGEDOWN,
+		&"toggle_help": KEY_F10, &"indicator_left": KEY_SEMICOLON, &"indicator_right": KEY_BACKSLASH,
 	},
 }
 

@@ -95,6 +95,11 @@ func autosave(reason: StringName) -> Error:
 func _process(delta: float) -> void:
 	if not (world_area is OpenWorld) or SimHost.paused or get_tree().paused:
 		return
+	var ow: OpenWorld = world_area as OpenWorld
+	if music != null and ow.truck != null:
+		var t: Dictionary = ow.truck.telemetry()
+		var red: float = maxf(ow.truck.spec.engine.redline_rpm, 1000.0)
+		music.set_engine_load(ow.truck.controls.throttle, float(t.get("rpm", 0.0)) / red)
 	autosave_clock += delta
 	if autosave_clock >= AUTOSAVE_INTERVAL_S:
 		autosave_clock = 0.0

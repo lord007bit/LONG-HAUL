@@ -509,102 +509,11 @@ def build_babul_shrub() -> None:
     _join("veg_babul_shrub_body", parts)
 
 
-def _wheels(parts: list, mat, positions, r: float, w: float) -> None:
-    for (x, y) in positions:
-        parts.append(_cyl("wheel", r, w, (x, y, r), mat, segments=12))
-
-
-def build_traffic_car() -> None:
-    """Compact hatchback (fictional), ~3.8 x 1.7 x 1.5 m. Body paint is
-    near-white so Godot can tint each instance."""
-    bpy.ops.wm.read_factory_settings(use_empty=True)
-    body = _mat("M_paint_body", (0.9, 0.9, 0.9))
-    dark = _mat("M_trim_dark", (0.06, 0.07, 0.08))
-    # KitDims.car: Maruti Swift class 3845 x 1735 x 1530 mm.
-    parts = [_cube("lower", (1.735, 3.845, 0.75), (0, 0, 0.62), body), _cube("cabin", (1.55, 2.2, 0.54), (0, 0.25, 1.26), body),
-             _cube("glass", (1.57, 2.0, 0.38), (0, 0.25, 1.27), dark), _cube("bumper", (1.735, 0.12, 0.25), (0, -1.86, 0.4), dark)]
-    _wheels(parts, dark, [(-0.75, -1.2), (0.75, -1.2), (-0.75, 1.25), (0.75, 1.25)], 0.3, 0.2)
-    _join("traffic_car_hatch_body", parts)
-
-
-def build_traffic_auto() -> None:
-    """Auto-rickshaw (three-wheeler): yellow-green livery set in Godot."""
-    bpy.ops.wm.read_factory_settings(use_empty=True)
-    body = _mat("M_paint_body", (0.9, 0.9, 0.9))
-    dark = _mat("M_canopy_black", (0.05, 0.05, 0.05))
-    # KitDims.auto: Bajaj RE class 2635 x 1300 x 1700 mm.
-    parts = [_cube("tub", (1.3, 2.1, 0.6), (0, 0.35, 0.55), body), _cube("nose", (0.6, 0.6, 0.9), (0, -0.9, 0.7), body),
-             _cube("canopy", (1.3, 2.42, 0.08), (0, 0.19, 1.66), dark), _cube("frame", (1.28, 0.05, 0.9), (0, -0.85, 1.2), dark)]
-    _wheels(parts, dark, [(0, -1.0), (-0.6, 0.9), (0.6, 0.9)], 0.22, 0.12)
-    _join("traffic_auto_rickshaw_body", parts)
-
-
-def build_traffic_two_wheeler() -> None:
-    """Commuter motorcycle with rider (the most common vehicle in town)."""
-    bpy.ops.wm.read_factory_settings(use_empty=True)
-    body = _mat("M_paint_body", (0.9, 0.9, 0.9))
-    dark = _mat("M_trim_dark", (0.06, 0.06, 0.06))
-    # KitDims.two_wheeler: Hero Splendor+ class 2000 x 720 mm (handlebar),
-    # 1.236 m wheelbase; seated rider to ~1.75 m.
-    parts = [_cube("frame", (0.3, 1.3, 0.35), (0, 0, 0.6), body), _cube("tank", (0.32, 0.5, 0.2), (0, -0.2, 0.85), body),
-             _cube("bar", (0.72, 0.05, 0.05), (0, -0.5, 1.02), dark), _cube("carrier", (0.25, 0.4, 0.05), (0, 0.8, 0.8), dark),
-             _cube("rider", (0.42, 0.35, 0.6), (0, 0.15, 1.15), dark), _blob("helmet", 0.14, (0, 0.05, 1.61), dark, subdiv=1, squash=1.0)]
-    _wheels(parts, dark, [(0, -0.62), (0, 0.62)], 0.3, 0.1)
-    _join("traffic_two_wheeler_body", parts)
-
-
-def build_traffic_bicycle() -> None:
-    """28-inch roadster bicycle with rider (KitDims.bicycle: ~1.78 m long,
-    0.6 m handlebar, ~1.7 m with the seated rider)."""
-    bpy.ops.wm.read_factory_settings(use_empty=True)
-    body = _mat("M_paint_body", (0.9, 0.9, 0.9))
-    dark = _mat("M_trim_dark", (0.06, 0.06, 0.06))
-    parts = [_cube("frame", (0.06, 1.0, 0.06), (0, 0, 0.62), body), _cube("seatpost", (0.05, 0.05, 0.4), (0, 0.25, 0.8), body),
-             _cube("fork", (0.05, 0.05, 0.55), (0, -0.52, 0.7), body), _cube("bar", (0.6, 0.04, 0.04), (0, -0.48, 1.02), dark),
-             _cube("rider", (0.4, 0.3, 0.6), (0, 0.15, 1.25), dark), _blob("head", 0.12, (0, 0.05, 1.58), dark, subdiv=1, squash=1.0)]
-    _wheels(parts, dark, [(0, -0.54), (0, 0.54)], 0.35, 0.05)
-    _join("traffic_bicycle_body", parts)
-
-
-def build_traffic_bus() -> None:
-    """State transport bus (red livery set in Godot), 11 x 2.5 x 3.1 m."""
-    bpy.ops.wm.read_factory_settings(use_empty=True)
-    body = _mat("M_paint_body", (0.9, 0.9, 0.9))
-    dark = _mat("M_trim_dark", (0.06, 0.07, 0.08))
-    # KitDims.bus: 11 m state transport bus at the 2.6 m legal width.
-    parts = [_cube("box", (2.58, 11.0, 2.5), (0, 0, 1.75), body), _cube("glass", (2.6, 9.8, 0.8), (0, 0.4, 2.3), dark),
-             _cube("wind", (2.3, 0.05, 1.0), (0, -5.51, 2.2), dark), _cube("rack", (2.2, 7.0, 0.15), (0, 0.5, 3.1), dark)]
-    _wheels(parts, dark, [(-1.05, -3.6), (1.05, -3.6), (-1.05, 3.0), (1.05, 3.0)], 0.5, 0.35)
-    _join("traffic_bus_state_body", parts)
-
-
-def build_traffic_tractor() -> None:
-    """Farm tractor with a cane trolley (Oct-Mar crushing season)."""
-    bpy.ops.wm.read_factory_settings(use_empty=True)
-    body = _mat("M_paint_body", (0.9, 0.9, 0.9))
-    dark = _mat("M_trim_dark", (0.07, 0.07, 0.06))
-    parts = [_cube("bonnet", (0.9, 1.6, 0.8), (0, -1.6, 1.1), body), _cube("seat", (1.2, 0.8, 0.5), (0, -0.4, 1.4), dark),
-             _cube("trolley", (2.2, 4.6, 1.4), (0, 3.45, 1.5), body), _cube("cane", (2.3, 4.7, 0.9), (0, 3.45, 2.6), dark),
-             _cube("hitch", (0.15, 1.4, 0.15), (0, 0.6, 0.7), dark)]
-    # KitDims.tractor: 3.5 m tractor + drawbar + 4.7 m trolley = 8.2 m.
-    _wheels(parts, dark, [(-0.6, -1.9), (0.6, -1.9)], 0.4, 0.2)
-    _wheels(parts, dark, [(-0.85, -0.4), (0.85, -0.4)], 0.75, 0.4)
-    _wheels(parts, dark, [(-1.0, 3.45), (1.0, 3.45)], 0.5, 0.3)
-    _join("traffic_tractor_trolley_body", parts)
-
-
-def build_traffic_truck() -> None:
-    """10-wheeler goods truck with the painted 'Horn OK Please' tailboard
-    (decals later), 9.5 x 2.5 x 3.4 m."""
-    bpy.ops.wm.read_factory_settings(use_empty=True)
-    body = _mat("M_paint_body", (0.9, 0.9, 0.9))
-    dark = _mat("M_trim_dark", (0.07, 0.07, 0.07))
-    # KitDims.truck: 9.45 m 10-wheeler, 2.5 m body (+ tarpaulin).
-    parts = [_cube("cab", (2.4, 2.0, 2.2), (0, -3.72, 1.8), body), _cube("deck", (2.5, 6.9, 1.6), (0, 1.27, 1.9), body),
-             _cube("chassis", (1.0, 9.2, 0.3), (0, 0.1, 0.75), dark), _cube("wind", (2.2, 0.05, 0.9), (0, -4.73, 2.3), dark),
-             _cube("tarp", (2.5, 6.9, 0.6), (0, 1.27, 3.0), dark)]
-    _wheels(parts, dark, [(-1.0, -3.3), (1.0, -3.3), (-1.0, 1.6), (1.0, 1.6), (-1.0, 2.9), (1.0, 2.9)], 0.5, 0.45)
-    _join("traffic_truck_tenwheel_body", parts)
+def _traffic_builder(name: str):
+    def build() -> None:
+        import traffic_vehicles  # type: ignore  # tools/blender is on sys.path
+        traffic_vehicles.BUILDERS[name]()
+    return build
 
 
 STAGE2_SAMPLES = {
@@ -612,11 +521,11 @@ STAGE2_SAMPLES = {
     "prop_crash_barrier": (build_crash_barrier, 5000, 2), "prop_toll_booth": (build_toll_booth, 5000, 2),
     "prop_fuel_canopy": (build_fuel_canopy, 5000, 2), "prop_sign_board": (build_sign_board, 5000, 2),
     "prop_sign_warning": (build_sign_warning, 5000, 2), "veg_neem_tree": (build_neem_tree, 15000, 2),
-    "veg_babul_shrub": (build_babul_shrub, 15000, 2), "traffic_car_hatch": (build_traffic_car, 25000, 2),
-    "traffic_auto_rickshaw": (build_traffic_auto, 25000, 2), "traffic_two_wheeler": (build_traffic_two_wheeler, 25000, 2),
-    "traffic_bus_state": (build_traffic_bus, 25000, 2), "traffic_bicycle": (build_traffic_bicycle, 25000, 2), "traffic_tractor_trolley": (build_traffic_tractor, 25000, 2),
-    "traffic_truck_tenwheel": (build_traffic_truck, 25000, 2),
+    "veg_babul_shrub": (build_babul_shrub, 15000, 2),
 }
+for _tname in ("traffic_car_hatch", "traffic_auto_rickshaw", "traffic_two_wheeler", "traffic_bus_state",
+               "traffic_bicycle", "traffic_tractor_trolley", "traffic_truck_tenwheel"):
+    STAGE2_SAMPLES[_tname] = (_traffic_builder(_tname), 25000, 2)
 
 
 # Stage 6 G: Tier-A yard buildings (yard_buildings.py; one palette material).
@@ -762,6 +671,7 @@ def main() -> int:
     ap.add_argument("--sample", choices=sorted(SAMPLES))
     ap.add_argument("--truck", help="catalog id, or 'all' (writes game/Assets/Trucks/truck_<id>/truck_<id>.glb)")
     ap.add_argument("--buildings", help="story landmark / roadside building name, or 'all' (story_buildings.py)")
+    ap.add_argument("--traffic", help="traffic vehicle name, or 'all' (traffic_vehicles.py)")
     ap.add_argument("--body", help="body id or 'all' (writes game/Assets/Bodies/body_<id>/body_<id>.glb)")
     ap.add_argument("--preview", default="", help="with --truck ID or --sample: also render a Cycles still to this PNG")
     ap.add_argument("--view", default="three_quarter", choices=["three_quarter", "cab"])
@@ -802,6 +712,28 @@ def main() -> int:
             if a.preview and len(names) == 1:
                 w = 40.0
                 render_preview(a.preview, "three_quarter", {"front_y": -w / 2, "rear_y": w / 2})
+        return rc
+    if a.traffic:
+        import traffic_vehicles  # type: ignore
+        names = sorted(traffic_vehicles.BUILDERS) if a.traffic == "all" else [a.traffic]
+        rc = 0
+        for name in names:
+            info = traffic_vehicles.BUILDERS[name]()
+            errors, report = validate(25000, 2)
+            print(json.dumps({"traffic": name, "tris": report["total_tris_visual"], "size": info["size"], "materials": report["materials"]}))
+            if errors:
+                for e in errors:
+                    print("ERROR", e)
+                rc = 1
+                continue
+            apply_transforms()
+            out = Path(__file__).resolve().parents[2] / "game" / "Assets" / "Traffic" / name / f"{name}.glb"
+            out.parent.mkdir(parents=True, exist_ok=True)
+            bpy.ops.export_scene.gltf(filepath=str(out), **PRESET)
+            print(f"EXPORTED {out}")
+            if a.preview and len(names) == 1:
+                L = info["size"][1]
+                render_preview(a.preview, "three_quarter", {"front_y": -L / 2, "rear_y": L / 2})
         return rc
     if a.body:
         import truck_bodies  # type: ignore

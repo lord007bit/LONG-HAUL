@@ -2544,3 +2544,36 @@ SET_ACTION_LOOK_RIGHT,Look right,दाएँ देखें,Settings > Control
 SET_ACTION_LOOK_UP,Look up,ऊपर देखें,Settings > Controls: action name in key rebinding,,neutral,32,,6d7049b8
 SET_ACTION_LOOK_DOWN,Look down,नीचे देखें,Settings > Controls: action name in key rebinding,,neutral,32,,0c40f3ca
 SET_ACTION_DISMISS_TOAST,Dismiss notification,सूचना हटाएँ,Settings > Controls: action name (closes the newest notification),,neutral,32,,dc83cd80
+SET_ACTION_TOGGLE_HELP,Controls help,कंट्रोल मदद,Settings > Controls: action name in key rebinding,,neutral,32,,14857bd2
+SET_ACTION_INDICATOR_LEFT,Left indicator,बायाँ इंडिकेटर,Settings > Controls: action name in key rebinding,,neutral,32,,381120e8
+SET_ACTION_INDICATOR_RIGHT,Right indicator,दायाँ इंडिकेटर,Settings > Controls: action name in key rebinding,,neutral,32,,41d9b4e5
+SET_ACTION_HAZARD_LIGHTS,Hazard lights,हैज़र्ड लाइट,Settings > Controls: action name in key rebinding,,neutral,32,,0882958f
+SET_ACTION_HEADLIGHT_MODE,Headlight mode,हेडलाइट मोड,Settings > Controls: action name in key rebinding,,neutral,32,,a4cd792d
+SET_ACTION_WIPERS,Wipers,वाइपर,Settings > Controls: action name in key rebinding,,neutral,32,,d0dd87a6
+SET_ACTION_CRUISE_TOGGLE,Cruise control,क्रूज़ कंट्रोल,Settings > Controls: action name in key rebinding,,neutral,32,,ce424ba5
+HUD_GEAR_SHIFT,{from}→{to},{from}→{to},Gear indicator while shifting between gears,,neutral,10,Keep {from} and {to} with the arrow between them.,9f4515b7
+HUD_UNIT_KMH,km/h,किमी/घं,Driving HUD,,neutral,8,,010f8633
+HUD_UNIT_RPM100,×100 rpm,×100 आरपीएम,Driving HUD,,neutral,12,,1cff9612
+HUD_FUEL_SHORT,Fuel,डीज़ल,Driving HUD,,neutral,10,,0b645d1b
+HUD_AIR_SHORT,Air,हवा,Driving HUD,,neutral,10,,ddd06810
+HUD_FATIGUE_SHORT,Fatigue,थकान,Driving HUD,,neutral,12,,849afde5
+HUD_CRUISE_BADGE,CC {kmh},क्रूज़ {kmh},Cruise control lamp with set speed in km/h,,neutral,12,,0786aa14
+HUD_CRUISE_SET,Cruise control: {kmh} km/h,क्रूज़ कंट्रोल: {kmh} किमी/घं,Toast when cruise control latches,,neutral,40,,6ffd1dab
+HUD_CRUISE_OFF,Cruise control off,क्रूज़ कंट्रोल बंद,Toast when cruise control disengages,,neutral,32,,61208570
+HUD_LIGHTS_AUTO,Lights: Auto,लाइट: ऑटो,Toast / lamp when headlights are automatic,,neutral,24,,5c78066d
+HUD_LIGHTS_ON,Lights: Dipped,लाइट: लो बीम,Toast / lamp when low-beam headlights are on,,neutral,24,,765372fe
+HUD_LIGHTS_HIGH,Lights: High beam,लाइट: हाई बीम,Toast / lamp when high-beam headlights are on,,neutral,24,,35ccaf41
+HUD_LIGHTS_OFF,Lights: Off,लाइट: बंद,Toast / lamp when headlights are switched off,,neutral,24,,7b47a7e8
+HUD_WIPERS_AUTO,Wipers: Auto,वाइपर: ऑटो,Toast when wipers are in automatic rain mode,,neutral,24,,322164ec
+HUD_WIPERS_ON,Wipers: On,वाइपर: चालू,Toast when wipers are forced on,,neutral,24,,c6c03114
+HUD_WIPERS_OFF,Wipers: Off,वाइपर: बंद,Toast when wipers are switched off,,neutral,24,,e9e3e058
+HUD_CONTRACT_HEAD,{cargo} · {to},{cargo} · {to},HUD active contract card header,,neutral,44,,35fac461
+HUD_CONTRACT_DEADLINE,{hours} h left,{hours} घं बाकी,HUD active contract remaining hours (decimal),,neutral,20,,5f316fb1
+HUD_CONTRACT_LATE,Overdue {hours} h,{hours} घं देरी,HUD active contract overdue hours (decimal),,neutral,24,,8057eaa8
+HUD_HELP_CHIP,{key} Controls,{key} कंट्रोल,Small caption telling the player which key toggles controls help,,neutral,20,,9c05eeab
+HUD_TUT_TITLE,First Load — Getting Started,पहला लोड — शुरुआत,Tutorial banner title during Pehla Load,,warm,40,,2a78704e
+HUD_TUT_CALL,Park and press {journal} to open the journal and hear Datta's hand-over.,गाड़ी रोककर डायरी खोलने और दत्ता की बात सुनने के लिए {journal} दबाएँ।,First-run tutorial step 1: answer Datta's waiting call,,friendly,96,,23ff24bd
+HUD_TUT_JOBS,Press {jobs} to open the job board and accept your first freight contract ({journal} journal).,जॉब बोर्ड खोलकर पहला भाड़ा लेने के लिए {jobs} दबाएँ ({journal} डायरी)।,First-run tutorial step 2: open the job board and take a contract,,friendly,110,,75e75f4d
+HUD_TUT_DRIVE,"Release parking brake ({park}), drive with {acc}/{brake} and {left}/{right}, or press {map} to plot a route.","पार्किंग ब्रेक ({park}) हटाएँ, {acc}/{brake} और {left}/{right} से चलाएँ, या नक्शे के लिए {map} दबाएँ।",First-run tutorial step 3: basic truck driving controls,,friendly,130,,b74244b8
+HUD_TUT_ROUTE,"Press {map} to open the map and set a GPS route to your contract town ({cam} camera, {help} all keys).","नक्शा खोलकर जीपीएस रास्ता चुनने के लिए {map} दबाएँ ({cam} कैमरा, {help} सभी कुंजियाँ)।",First-run tutorial step 4: plot a route on the map,,friendly,120,,ab33a481
+HUD_TUT_HAUL,"Follow the GPS route to load and deliver your cargo ({help} controls, {journal} journal).","लोड उठाने और पहुँचाने के लिए जीपीएस रास्ते पर चलें ({help} कंट्रोल, {journal} डायरी)।",First-run tutorial step 5: follow the GPS to complete Pehla Load,,friendly,110,,9db064e4

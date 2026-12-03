@@ -17,6 +17,8 @@ const SPAWN_RADIUS: float = 900.0
 const DESPAWN_RADIUS: float = 1150.0
 ## New agents appear outside this distance once the area is populated.
 const SPAWN_MIN_DIST: float = 450.0
+const AHEAD_MIN_DIST: float = 280.0
+const BEHIND_DESPAWN: float = 340.0
 const INITIAL_MIN_DIST: float = 40.0
 ## In towns and villages vehicles also join and leave the road at junctions
 ## closer to the player (side lanes), which keeps the local mix right.
@@ -42,6 +44,8 @@ var hour: int = 12
 var cane_season: bool = false
 var rain_by_region: Dictionary = {}
 var player: TrafficAgent = null
+var density_scale: float = 1.0
+var _player_fwd: Vector2 = Vector2.ZERO
 var stats_spawned: PackedInt32Array = []
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _next_id: int = 1
@@ -50,6 +54,12 @@ var _seg_region: Dictionary = {}
 var _populated: bool = false
 var _lengths: Dictionary = {}
 var _lengths_focus: Vector2 = Vector2(INF, INF)
+## Stage 8 E2: once the area is populated, the road lengths near a moved
+## focus are summed a few index cells per step (the full 1.8 km scan every
+## 50 m was the periodic 10 ms "Traffic max" in the owner's E1 benchmark).
+## {"focus", "cells": Array[Vector2i], "i", "seen", "out"} or empty.
+var _len_job: Dictionary = {}
+const LENGTH_CELLS_PER_STEP: int = 12
 var _spawn_timer: float = 0.0
 var _decide_timer: float = 0.0
 var _step_index: int = 0
@@ -85,6 +95,7 @@ func set_player(game_pos: Vector3, forward: Vector3, speed: float) -> void:
 	var near: Dictionary = network.nearest(Vector2(game_pos.x, game_pos.z), 25.0)
 	if near.is_empty():
 		player = null
+		_player_fwd = Vector2.ZERO
 		return
 	if player == null:
 		player = TrafficAgent.new()
@@ -93,8 +104,10 @@ func set_player(game_pos: Vector3, forward: Vector3, speed: float) -> void:
 		player.id = 0
 	var s: RoadSegment = network.segments[int(near["seg"])]
 	var t: Vector2 = s.tangent_at(float(near["s"]))
+	var fwd2: Vector2 = Vector2(forward.x, forward.z)
+	_player_fwd = fwd2.normalized() if fwd2.length_squared() > 1e-4 else t
 	player.seg = s.id
-	player.dir = 1 if Vector2(forward.x, forward.z).dot(t) >= 0.0 else -1
+	player.dir = 1 if fwd2.dot(t) >= 0.0 else -1
 	player.p = float(near["s"]) if player.dir > 0 else s.length - float(near["s"])
 	var left: Vector2 = Vector2(t.y, -t.x) * float(player.dir)
 	player.x = (Vector2(game_pos.x, game_pos.z) - (near["point"] as Vector2)).dot(left)
@@ -125,6 +138,7 @@ func step(dt: float) -> void:
 	for e: TrafficAgent in ended:
 		agents.erase(e)
 	_despawn()
+	_update_lengths()
 	_spawn_timer += dt
 	if _spawn_timer >= 0.5 or not _populated:
 		_spawn_timer = 0.0
@@ -519,9 +533,17 @@ func game_pos(a: TrafficAgent) -> Vector2:
 
 func _despawn() -> void:
 	var keep: Array[TrafficAgent] = []
+	var wake_cull: bool = player != null and player.v > 2.0 and _player_fwd.length_squared() > 0.5
 	for a: TrafficAgent in agents:
-		if a.fleet_truck != &"" or game_pos(a).distance_to(focus) <= DESPAWN_RADIUS:
+		if a.fleet_truck != &"":
 			keep.append(a)
+			continue
+		var gp: Vector2 = game_pos(a)
+		if gp.distance_to(focus) > DESPAWN_RADIUS:
+			continue
+		if wake_cull and (gp - focus).dot(_player_fwd) < -BEHIND_DESPAWN:
+			continue  # Stage 8 E3 V5: recycle town wake so slots respawn on the road ahead
+		keep.append(a)
 	agents = keep
 
 
@@ -570,13 +592,7 @@ func _turnover() -> void:
 func nearby_lengths() -> Dictionary:
 	var out: Dictionary = {}
 	for code: int in network.pieces_near(focus, SPAWN_RADIUS):
-		var sid: int = RoadNetwork.code_segment(code)
-		var i: int = RoadNetwork.code_piece(code)
-		var s: RoadSegment = network.segments[sid]
-		var mid: Vector2 = (s.points[i] + s.points[i + 1]) * 0.5
-		if mid.distance_to(focus) > SPAWN_RADIUS:
-			continue
-		out[sid] = float(out.get(sid, 0.0)) + s.cum[i + 1] - s.cum[i]
+		_add_piece_length(out, code, focus)
 	return out
 
 
@@ -585,7 +601,7 @@ func target_count(lengths: Dictionary) -> float:
 	for sid: Variant in lengths:
 		var s: RoadSegment = network.segments[int(sid)]
 		n += macro.density_per_km(s, hour, float(rain_by_region.get(region_of(s.id), 0.0)), region_of(s.id)) * float(lengths[sid]) / 1000.0
-	return minf(n, float(MAX_AGENTS))
+	return minf(n * density_scale, float(MAX_AGENTS))
 
 
 func present_by_context() -> Dictionary:
@@ -601,10 +617,51 @@ func present_by_context() -> Dictionary:
 	return out
 
 
+## Keeps _lengths current: synchronous until populated (and on a jump far
+## from the last sums), time-sliced while driving.
+func _update_lengths() -> void:
+	var moved: float = _lengths_focus.distance_to(focus)
+	if not _populated or _lengths.is_empty() or moved > SPAWN_RADIUS * 0.5:
+		if moved > 50.0:
+			_lengths = nearby_lengths()
+			_lengths_focus = focus
+			_len_job = {}
+		return
+	if _len_job.is_empty():
+		if moved <= 50.0:
+			return
+		_len_job = {"focus": focus, "cells": network.cells_near(focus, SPAWN_RADIUS), "i": 0, "seen": {}, "out": {}}
+	var cells: Array[Vector2i] = _len_job["cells"]
+	var i: int = int(_len_job["i"])
+	var stop: int = mini(i + LENGTH_CELLS_PER_STEP, cells.size())
+	var at: Vector2 = _len_job["focus"]
+	var seen: Dictionary = _len_job["seen"]
+	var out: Dictionary = _len_job["out"]
+	while i < stop:
+		for code: int in network.cell_pieces(cells[i]):
+			if seen.has(code):
+				continue
+			seen[code] = true
+			_add_piece_length(out, code, at)
+		i += 1
+	_len_job["i"] = i
+	if i >= cells.size():
+		_lengths = out
+		_lengths_focus = at
+		_len_job = {}
+
+
+func _add_piece_length(out: Dictionary, code: int, at: Vector2) -> void:
+	var sid: int = RoadNetwork.code_segment(code)
+	var k: int = RoadNetwork.code_piece(code)
+	var s: RoadSegment = network.segments[sid]
+	var mid: Vector2 = (s.points[k] + s.points[k + 1]) * 0.5
+	if mid.distance_to(at) > SPAWN_RADIUS:
+		return
+	out[sid] = float(out.get(sid, 0.0)) + s.cum[k + 1] - s.cum[k]
+
+
 func _spawn() -> void:
-	if _lengths_focus.distance_to(focus) > 50.0:
-		_lengths = nearby_lengths()
-		_lengths_focus = focus
 	var lengths: Dictionary = _lengths
 	if lengths.is_empty():
 		return
@@ -615,12 +672,21 @@ func _spawn() -> void:
 		return
 	var keys: Array = lengths.keys()
 	var weights: PackedFloat32Array = []
+	var ahead_node: int = -1
+	if player != null:
+		var ps: RoadSegment = network.segments[player.seg]
+		ahead_node = ps.b if player.dir > 0 else ps.a
 	for k: Variant in keys:
 		var s: RoadSegment = network.segments[int(k)]
-		weights.append(float(lengths[k]) * s.density_per_km)
+		var w: float = float(lengths[k]) * s.density_per_km
+		if player != null and (s.id == player.seg or s.a == ahead_node or s.b == ahead_node):
+			w *= 3.0  # Stage 8 E3 V5: keep the player's corridor populated past hub branches
+		weights.append(w)
 	var present: Dictionary = present_by_context()
 	var budget: int = missing if not _populated else mini(missing, SPAWN_PER_STEP)
-	var min_d: float = SPAWN_MIN_DIST if _populated else INITIAL_MIN_DIST
+	var base_min_d: float = SPAWN_MIN_DIST if _populated else INITIAL_MIN_DIST
+	var min_d: float = base_min_d
+	var moving: bool = player != null and player.v > 2.0 and _player_fwd.length_squared() > 0.5
 	var tries: int = 0
 	while budget > 0 and tries < budget * 8:
 		tries += 1
@@ -630,6 +696,15 @@ func _spawn() -> void:
 		var dir: int = 1 if _rng.randf() < 0.5 else -1
 		var pos: Vector2 = s.point_at(at)
 		var d: float = pos.distance_to(focus)
+		if _populated and moving:
+			var along: float = (pos - focus).dot(_player_fwd)
+			if along < -60.0:
+				continue
+			if along > AHEAD_MIN_DIST:
+				min_d = AHEAD_MIN_DIST
+				var tang: Vector2 = s.tangent_at(at)
+				var same_dir: int = 1 if tang.dot(_player_fwd) >= 0.0 else -1
+				dir = -same_dir if _rng.randf() < 0.6 else same_dir
 		if _populated and d < min_d and LOCAL_CONTEXTS.has(s.traffic_context):
 			# Join from the junction at the start of this segment instead.
 			at = 0.0 if dir > 0 else s.length
@@ -638,9 +713,9 @@ func _spawn() -> void:
 			if d >= JUNCTION_MIN_DIST and d <= SPAWN_RADIUS:
 				min_d = 0.0
 		if d > SPAWN_RADIUS or d < min_d:
-			min_d = SPAWN_MIN_DIST if _populated else INITIAL_MIN_DIST
+			min_d = base_min_d
 			continue
-		min_d = SPAWN_MIN_DIST if _populated else INITIAL_MIN_DIST
+		min_d = base_min_d
 		var p: float = at if dir > 0 else s.length - at
 		if not _spot_free(sid, dir, p, 18.0):
 			continue

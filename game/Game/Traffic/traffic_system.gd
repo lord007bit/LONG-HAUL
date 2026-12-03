@@ -22,6 +22,14 @@ const PHYSICAL_RADIUS: float = 140.0
 const NEW_BODY_MIN_DIST: float = 14.0
 const TELEPORT_DIST: float = 6.0
 const VIS_RANGE: float = 1100.0
+## Stage 8 E2 (owner's E1 benchmark: 10 ms "Traffic max" spikes): at most
+## this many sim steps per frame (a slow frame no longer runs a backlog of
+## steps, which made the next frame slower still), and at most one
+## company-truck model built per frame (an instantiated truck is the most
+## expensive thing traffic does; the agent is drawn from the MultiMesh
+## until its turn).
+const MAX_STEPS_PER_FRAME: int = 2
+const FLEET_BUILDS_PER_FRAME: int = 1
 ## Kit mesh per class; every mesh is built at real-world scale (KitDims), so
 ## instances are drawn unscaled and physics boxes use the same dimensions.
 const CLASS_MESH: Array[StringName] = [&"two_wheeler", &"car", &"auto", &"bus", &"truck", &"tractor", &"bicycle"]
@@ -39,6 +47,7 @@ var _body_agent: PackedInt32Array = []
 var _body_cls: PackedInt32Array = []
 ## Promoted company trucks: agent id -> FleetLivery visual (real model).
 var _fleet_visuals: Dictionary = {}
+var _fleet_builds_left: int = FLEET_BUILDS_PER_FRAME
 
 
 func setup(p_sim: TrafficSim, p_streamer: WorldStreamer, p_kit: WorldKit) -> void:
@@ -46,6 +55,8 @@ func setup(p_sim: TrafficSim, p_streamer: WorldStreamer, p_kit: WorldKit) -> voi
 	streamer = p_streamer
 	kit = p_kit
 	name = "Traffic"
+	if sim != null:
+		sim.density_scale = GraphicsProfile.traffic_density()
 	for c: int in TrafficMacro.CLASSES.size():
 		var mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
 		mmi.name = "Traffic_" + String(TrafficMacro.CLASSES[c])
@@ -56,7 +67,7 @@ func setup(p_sim: TrafficSim, p_streamer: WorldStreamer, p_kit: WorldKit) -> voi
 		mm.instance_count = TrafficSim.MAX_AGENTS
 		mm.visible_instance_count = 0
 		mmi.multimesh = mm
-		mmi.visibility_range_end = VIS_RANGE
+		mmi.visibility_range_end = vis_range()
 		add_child(mmi)
 		_mmis.append(mmi)
 	for i: int in MAX_PHYSICAL:
@@ -89,9 +100,21 @@ static func _tinted_mesh(src: Mesh) -> Mesh:
 	return m
 
 
+## Draw distance of the traffic MultiMeshes for the current graphics tier.
+static func vis_range() -> float:
+	return VIS_RANGE * GraphicsProfile.draw_scale()
+
+
+func rescale() -> void:
+	if sim != null:
+		sim.density_scale = GraphicsProfile.traffic_density()
+	for mmi: MultiMeshInstance3D in _mmis:
+		mmi.visibility_range_end = vis_range()
+
+
 func advance(delta: float, player_game_pos: Vector3, player_forward: Vector3, player_speed: float) -> void:
-	_acc += minf(delta, 0.25)
 	var h: float = 1.0 / STEP_HZ
+	_acc = minf(_acc + delta, h * MAX_STEPS_PER_FRAME)
 	if _acc >= h:
 		var t0: int = Time.get_ticks_usec()
 		sim.focus = Vector2(player_game_pos.x, player_game_pos.z)
@@ -108,6 +131,7 @@ func advance(delta: float, player_game_pos: Vector3, player_forward: Vector3, pl
 
 
 func _draw(alpha: float, player_game_pos: Vector3) -> void:
+	_fleet_builds_left = FLEET_BUILDS_PER_FRAME
 	var counts: PackedInt32Array = []
 	counts.resize(_mmis.size())
 	var near: Array = []  # [dist, agent id, cls, Transform3D]
@@ -149,7 +173,7 @@ func _draw(alpha: float, player_game_pos: Vector3) -> void:
 		var ag: TrafficAgent = e[1]
 		by_id[ag.id] = e
 		cands.append([ag.id, float(e[0])])
-	_body_agent = plan_assignment(_body_agent, cands, NEW_BODY_MIN_DIST)
+	_body_agent = plan_assignment(_body_agent, cands, NEW_BODY_MIN_DIST, GraphicsProfile.traffic_physical())
 	for i: int in _bodies.size():
 		var b: AnimatableBody3D = _bodies[i]
 		var id: int = _body_agent[i]
@@ -179,8 +203,9 @@ func _draw(alpha: float, player_game_pos: Vector3) -> void:
 func _fleet_visual(a: TrafficAgent) -> Node3D:
 	if _fleet_visuals.has(a.id):
 		return _fleet_visuals[a.id]
-	if a.fleet_model == &"":
+	if a.fleet_model == &"" or _fleet_builds_left <= 0:
 		return null
+	_fleet_builds_left -= 1
 	var v: Node3D = FleetLivery.build(a.fleet_model, a.fleet_body, a.color, a.driver_name)
 	if v == null:
 		return null
@@ -205,14 +230,15 @@ static func body_box_size(cls: int) -> Vector3:
 ## distance. A body keeps its agent while that agent is still a candidate;
 ## free bodies take the nearest unbound candidates, but never one closer than
 ## `min_new_dist` to the player (a box must not appear inside the truck).
-static func plan_assignment(prev: PackedInt32Array, cands: Array, min_new_dist: float) -> PackedInt32Array:
+static func plan_assignment(prev: PackedInt32Array, cands: Array, min_new_dist: float, max_active: int = -1) -> PackedInt32Array:
 	var out: PackedInt32Array = prev.duplicate()
+	var cap: int = out.size() if max_active < 0 else clampi(max_active, 0, out.size())
 	var live: Dictionary = {}
 	for c: Array in cands:
 		live[int(c[0])] = true
 	var bound: Dictionary = {}
 	for i: int in out.size():
-		if out[i] >= 0 and live.has(out[i]):
+		if i < cap and out[i] >= 0 and live.has(out[i]):
 			bound[out[i]] = true
 		else:
 			out[i] = -1
@@ -221,9 +247,9 @@ static func plan_assignment(prev: PackedInt32Array, cands: Array, min_new_dist: 
 		var id: int = int(c2[0])
 		if bound.has(id) or float(c2[1]) < min_new_dist:
 			continue
-		while slot < out.size() and out[slot] >= 0:
+		while slot < cap and out[slot] >= 0:
 			slot += 1
-		if slot >= out.size():
+		if slot >= cap:
 			break
 		out[slot] = id
 		bound[id] = true

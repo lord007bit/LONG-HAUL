@@ -40,6 +40,7 @@ var clutch_slip_energy_j: float = 0.0        # cumulative (wear)
 var auto_shift: bool = false
 var amt_mode: StringName = &"eco"            # eco | power
 var target_gear: int = 1
+var shift_from_gear: int = 1
 var shift_timer: float = 0.0
 var fuel_l: float = 0.0
 var fuel_used_l: float = 0.0
@@ -117,6 +118,7 @@ func request_shift(delta: int, clutch_pedal: float = 0.0, direct: int = -2) -> b
 			if to != 0:
 				events.append(&"grind")
 				return false
+	shift_from_gear = from
 	target_gear = to
 	gb.set_gear(to)
 	shift_timer = spec.shift_time_s if to != 0 else 0.0

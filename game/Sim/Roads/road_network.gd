@@ -75,6 +75,24 @@ func pieces_near(p: Vector2, radius: float) -> PackedInt64Array:
 	return out
 
 
+## Index cells covering the square around `p` (callers that walk the index
+## a few cells at a time, e.g. TrafficSim's time-sliced length sums).
+func cells_near(p: Vector2, radius: float) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	var c0: Vector2i = Vector2i(floori((p.x - radius) / INDEX_CELL), floori((p.y - radius) / INDEX_CELL))
+	var c1: Vector2i = Vector2i(floori((p.x + radius) / INDEX_CELL), floori((p.y + radius) / INDEX_CELL))
+	for cz: int in range(c0.y, c1.y + 1):
+		for cx: int in range(c0.x, c1.x + 1):
+			var k: Vector2i = Vector2i(cx, cz)
+			if _index.has(k):
+				out.append(k)
+	return out
+
+
+func cell_pieces(cell: Vector2i) -> PackedInt64Array:
+	return _index.get(cell, PackedInt64Array())
+
+
 ## Pieces intersecting a rectangle (tile queries).
 func pieces_in_rect(r: Rect2) -> PackedInt64Array:
 	var c: Vector2 = r.get_center()

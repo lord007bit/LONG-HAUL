@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://UI/Components/Hud/hud_mini_map.gd" id="1"]
+
+[node name="HudMiniMap" type="Control"]
+custom_minimum_size = Vector2(220, 96)
+clip_contents = true
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("1")

@@ -218,6 +218,10 @@ func set_graphics_tier(tier: String) -> bool:
 ## the tier for shadows/LOD when it loads. Values are (cal) until measured on
 ## user hardware (performance-strategy).
 func apply_graphics_tier(tier: String) -> void:
+	if not GRAPHICS_TIERS.has(tier):
+		return
+	GraphicsProfile.current = tier
+	GraphicsProfile.apply_global(tier)
 	if not is_inside_tree():
 		return
 	var vp: Viewport = get_tree().root

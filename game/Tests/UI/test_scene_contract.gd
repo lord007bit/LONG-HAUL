@@ -160,7 +160,7 @@ func test_perf_hud_frame_window() -> void:
 	var s: Dictionary = p.sample()
 	assert_almost_eq(float(s[&"PERF_FRAME_WORST_MS"]), 820.0, 0.01)
 	assert_almost_eq(float(s[&"PERF_FRAME_AVG_MS"]), 100.0, 0.01)
-	assert_gt(float(s[&"PERF_PHYSICS_STEPS"]), 0.0)
+	assert_true(float(s[&"PERF_PHYSICS_STEPS"]) <= float(Engine.max_physics_steps_per_frame) + 0.001, "counted steps never exceed the cap")
 
 
 ## Script defaults never run property setters, so a component instantiated

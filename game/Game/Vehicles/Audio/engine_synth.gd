@@ -12,7 +12,7 @@ extends RefCounted
 ## exhaust_brake 0..1, hiss 0..1, speed_ms, horn (bool).
 
 const HORN_HZ: Array[float] = [420.0, 525.0]   # major third, typical Indian twin-tone air horn
-const HARMONICS: Array[float] = [1.0, 0.55, 0.42, 0.22, 0.16, 0.09]
+const HARMONICS: Array[float] = [1.0, 0.66, 0.44, 0.24, 0.14, 0.08]
 
 var mix_rate: float
 var cylinders: int
@@ -23,9 +23,11 @@ var turbo: bool = true                  # trucks.json sound.turbo: whistle on bo
 ## hiss, road rumble and horn layers stay procedural.
 var engine_gain: float = 1.0
 var _phase: float = 0.0                 # firing-cycle phase (0..1)
+var _crank_phase: float = 0.0           # half-order crank cadence
 var _turbo_phase: float = 0.0
 var _horn_phase: Array[float] = [0.0, 0.0]
 var _noise_state: int = 0x2545F491
+var _knock_lp: float = 0.0
 var _hiss_lp: float = 0.0
 var _rumble_lp: float = 0.0
 var _rumble_lp2: float = 0.0
@@ -83,17 +85,20 @@ func fill(frames: int, p: Dictionary) -> PackedVector2Array:
 		if engine_amp > 0.0 and _rpm > 50.0:
 			var f: float = firing_hz(_rpm)
 			_phase = fmod(_phase + f * dt, 1.0)
-			var h_sum: float = 0.0
+			_crank_phase = fmod(_crank_phase + 0.5 * f * dt, 1.0)
+			var h_sum: float = 0.14 * sin(TAU * _crank_phase)
 			for h: int in HARMONICS.size():
 				var w: float = HARMONICS[h] * (1.0 if h == 0 else pow(bright, float(h) * 0.5))
 				h_sum += w * sin(TAU * _phase * float(h + 1))
-			# Diesel "clatter": a short noise burst right after each firing.
-			var knock: float = _noise() * maxf(0.0, 1.0 - _phase * 6.0) * (0.1 + 0.3 * growl + 0.35 * load)
-			s += engine_amp * engine_gain * (h_sum * 0.35 + knock)
+			# Diesel "clatter": low-passed DI burst right after each firing so
+			# procedural fallback has mechanical weight rather than nasal buzz.
+			_knock_lp += (_noise() - _knock_lp) * 0.34
+			var knock: float = _knock_lp * maxf(0.0, 1.0 - _phase * 5.2) * (0.09 + 0.28 * growl + 0.34 * load)
+			s += engine_amp * engine_gain * (h_sum * 0.38 + knock)
 			# Turbo whistle rises with boost.
 			if turbo and boost > 0.02:
 				_turbo_phase = fmod(_turbo_phase + (2200.0 + 3800.0 * boost) * dt, 1.0)
-				s += 0.035 * boost * sin(TAU * _turbo_phase)
+				s += 0.032 * boost * sin(TAU * _turbo_phase)
 		if hiss > 0.0:
 			_hiss_lp += (_noise() - _hiss_lp) * 0.6
 			s += 0.22 * hiss * _hiss_lp

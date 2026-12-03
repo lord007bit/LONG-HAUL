@@ -3,8 +3,9 @@
 [ext_resource type="Script" path="res://UI/Screens/world_hud.gd" id="1"]
 [ext_resource type="PackedScene" path="res://UI/Components/Data/key_value_row.tscn" id="2"]
 [ext_resource type="PackedScene" path="res://UI/Components/Base/loc_label.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://UI/Components/Hud/hud_mini_map.tscn" id="4"]
 
-[node name="WorldHud" type="Control" node_paths=PackedStringArray("info_panel", "time_row", "season_row", "weather_row", "road_row", "near_row", "route_row", "traffic_row", "hint", "loading_panel", "loading_label")]
+[node name="WorldHud" type="Control" node_paths=PackedStringArray("info_panel", "time_row", "season_row", "weather_row", "road_row", "near_row", "route_row", "traffic_row", "mini_map", "help_chip", "contract_panel", "contract_head", "contract_step", "contract_eta", "tutorial_panel", "tutorial_title", "tutorial_body", "help_panel", "hint", "loading_panel", "loading_label")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -13,65 +14,161 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("1")
-info_panel = NodePath("Margin/Info")
-time_row = NodePath("Margin/Info/Rows/Time")
-season_row = NodePath("Margin/Info/Rows/Season")
-weather_row = NodePath("Margin/Info/Rows/Weather")
-road_row = NodePath("Margin/Info/Rows/Road")
-near_row = NodePath("Margin/Info/Rows/Near")
-route_row = NodePath("Margin/Info/Rows/Route")
-traffic_row = NodePath("Margin/Info/Rows/Traffic")
-hint = NodePath("Margin/Info/Rows/Hint")
+info_panel = NodePath("LeftStack/Info")
+time_row = NodePath("LeftStack/Info/Rows/Time")
+season_row = NodePath("LeftStack/Info/Rows/Season")
+weather_row = NodePath("LeftStack/Info/Rows/Weather")
+road_row = NodePath("LeftStack/Info/Rows/Road")
+near_row = NodePath("LeftStack/Info/Rows/Near")
+route_row = NodePath("LeftStack/Info/Rows/Route")
+traffic_row = NodePath("LeftStack/Info/Rows/Traffic")
+mini_map = NodePath("LeftStack/Info/Rows/MiniMap")
+help_chip = NodePath("LeftStack/Info/Rows/HelpChip")
+contract_panel = NodePath("LeftStack/Contract")
+contract_head = NodePath("LeftStack/Contract/Rows/Head")
+contract_step = NodePath("LeftStack/Contract/Rows/Step")
+contract_eta = NodePath("LeftStack/Contract/Rows/Eta")
+tutorial_panel = NodePath("BottomLeft/Stack/Tutorial")
+tutorial_title = NodePath("BottomLeft/Stack/Tutorial/Rows/Title")
+tutorial_body = NodePath("BottomLeft/Stack/Tutorial/Rows/Body")
+help_panel = NodePath("BottomLeft/Stack/Help")
+hint = NodePath("BottomLeft/Stack/Help/Hint")
 loading_panel = NodePath("Center/Loading")
 loading_label = NodePath("Center/Loading/Label")
 
-[node name="Margin" type="MarginContainer" parent="."]
+[node name="LeftStack" type="VBoxContainer" parent="."]
 layout_mode = 1
-offset_right = 360.0
-offset_bottom = 240.0
+offset_left = 14.0
+offset_top = 14.0
+offset_right = 304.0
+offset_bottom = 350.0
 mouse_filter = 2
-theme_override_constants/margin_left = 16
-theme_override_constants/margin_top = 16
+theme_override_constants/separation = 6
 
-[node name="Info" type="PanelContainer" parent="Margin"]
+[node name="Info" type="PanelContainer" parent="LeftStack"]
+custom_minimum_size = Vector2(280, 0)
 layout_mode = 2
 theme_type_variation = &"PanelHud"
-custom_minimum_size = Vector2(340, 0)
 mouse_filter = 2
 
-[node name="Rows" type="VBoxContainer" parent="Margin/Info"]
+[node name="Rows" type="VBoxContainer" parent="LeftStack/Info"]
 layout_mode = 2
+mouse_filter = 2
 theme_override_constants/separation = 2
 
-[node name="Time" parent="Margin/Info/Rows" instance=ExtResource("2")]
+[node name="MiniMap" parent="LeftStack/Info/Rows" instance=ExtResource("4")]
+visible = false
+layout_mode = 2
+
+[node name="Time" parent="LeftStack/Info/Rows" instance=ExtResource("2")]
 layout_mode = 2
 label_key = &"HUD_WORLD_TIME"
 
-[node name="Season" parent="Margin/Info/Rows" instance=ExtResource("2")]
-layout_mode = 2
-label_key = &"HUD_WORLD_SEASON"
-
-[node name="Weather" parent="Margin/Info/Rows" instance=ExtResource("2")]
+[node name="Weather" parent="LeftStack/Info/Rows" instance=ExtResource("2")]
 layout_mode = 2
 label_key = &"HUD_WORLD_WEATHER"
 
-[node name="Road" parent="Margin/Info/Rows" instance=ExtResource("2")]
+[node name="Season" parent="LeftStack/Info/Rows" instance=ExtResource("2")]
+visible = false
+layout_mode = 2
+label_key = &"HUD_WORLD_SEASON"
+
+[node name="Road" parent="LeftStack/Info/Rows" instance=ExtResource("2")]
 layout_mode = 2
 label_key = &"HUD_WORLD_ROAD"
 
-[node name="Near" parent="Margin/Info/Rows" instance=ExtResource("2")]
+[node name="Near" parent="LeftStack/Info/Rows" instance=ExtResource("2")]
 layout_mode = 2
 label_key = &"HUD_WORLD_NEAR"
 
-[node name="Route" parent="Margin/Info/Rows" instance=ExtResource("2")]
+[node name="Route" parent="LeftStack/Info/Rows" instance=ExtResource("2")]
 layout_mode = 2
 label_key = &"HUD_WORLD_ROUTE"
 
-[node name="Traffic" parent="Margin/Info/Rows" instance=ExtResource("2")]
+[node name="Traffic" parent="LeftStack/Info/Rows" instance=ExtResource("2")]
+visible = false
 layout_mode = 2
 label_key = &"HUD_WORLD_TRAFFIC"
 
-[node name="Hint" parent="Margin/Info/Rows" instance=ExtResource("3")]
+[node name="HelpChip" parent="LeftStack/Info/Rows" instance=ExtResource("3")]
+layout_mode = 2
+theme_type_variation = &"LabelCaption"
+autowrap_mode = 0
+
+[node name="Contract" type="PanelContainer" parent="LeftStack"]
+visible = false
+custom_minimum_size = Vector2(280, 0)
+layout_mode = 2
+theme_type_variation = &"PanelHud"
+mouse_filter = 2
+
+[node name="Rows" type="VBoxContainer" parent="LeftStack/Contract"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 2
+
+[node name="Head" parent="LeftStack/Contract/Rows" instance=ExtResource("3")]
+layout_mode = 2
+autowrap_mode = 3
+
+[node name="Step" parent="LeftStack/Contract/Rows" instance=ExtResource("3")]
+layout_mode = 2
+theme_type_variation = &"LabelCaption"
+autowrap_mode = 3
+
+[node name="Eta" parent="LeftStack/Contract/Rows" instance=ExtResource("3")]
+layout_mode = 2
+theme_type_variation = &"LabelCaption"
+autowrap_mode = 0
+
+[node name="BottomLeft" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_top = -170.0
+offset_right = 430.0
+grow_vertical = 0
+mouse_filter = 2
+theme_override_constants/margin_left = 14
+theme_override_constants/margin_bottom = 14
+
+[node name="Stack" type="VBoxContainer" parent="BottomLeft"]
+layout_mode = 2
+mouse_filter = 2
+alignment = 2
+theme_override_constants/separation = 6
+
+[node name="Tutorial" type="PanelContainer" parent="BottomLeft/Stack"]
+visible = false
+custom_minimum_size = Vector2(340, 0)
+layout_mode = 2
+theme_type_variation = &"PanelHud"
+mouse_filter = 2
+
+[node name="Rows" type="VBoxContainer" parent="BottomLeft/Stack/Tutorial"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 2
+
+[node name="Title" parent="BottomLeft/Stack/Tutorial/Rows" instance=ExtResource("3")]
+layout_mode = 2
+autowrap_mode = 0
+key = &"HUD_TUT_TITLE"
+
+[node name="Body" parent="BottomLeft/Stack/Tutorial/Rows" instance=ExtResource("3")]
+layout_mode = 2
+theme_type_variation = &"LabelCaption"
+autowrap_mode = 3
+
+[node name="Help" type="PanelContainer" parent="BottomLeft/Stack"]
+visible = false
+custom_minimum_size = Vector2(340, 0)
+layout_mode = 2
+theme_type_variation = &"PanelHud"
+mouse_filter = 2
+
+[node name="Hint" parent="BottomLeft/Stack/Help" instance=ExtResource("3")]
 layout_mode = 2
 theme_type_variation = &"LabelCaption"
 autowrap_mode = 3
@@ -92,5 +189,8 @@ theme_type_variation = &"PanelHud"
 mouse_filter = 2
 
 [node name="Label" parent="Center/Loading" instance=ExtResource("3")]
+custom_minimum_size = Vector2(360, 0)
 layout_mode = 2
+autowrap_mode = 0
+horizontal_alignment = 1
 key = &"UI_WORLD_LOADING"
