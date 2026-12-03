@@ -200,8 +200,13 @@ On Windows, `godot` means the full path of the Godot `.exe` you unzipped, such a
 | Parking brake | P | D-pad down |
 | Retarder − / + | , / . | D-pad left / right |
 | Horn | H | Left stick click |
-| Camera (cab / chase / …) | C | Y |
+| Camera (chase / cab / far chase / yard top) | C | Y |
 | Look around | Mouse (or hold right mouse button, see **Settings → Controls**); numpad 4 / 6 / 8 / 2 | Right stick |
+| Indicators (left / right, self-cancelling) | [ / ] | |
+| Hazard lights | 0 | |
+| Headlight mode (Auto / dipped / high beam / off) | B | |
+| Wipers (Auto / on / off) | X | |
+| Cruise control (latch ≥ 18 km/h, brake cancels) | = | |
 | Engine on/off | I | |
 | Couple trailer | T | D-pad up |
 | Diff lock / lift axle | L / U | |
@@ -211,6 +216,7 @@ On Windows, `godot` means the full path of the Godot `.exe` you unzipped, such a
 | Rest at a stop | Z | |
 | Roadside fix | F | |
 | Next radio station | V | |
+| Controls help overlay | F1 | |
 | Pause menu (save, settings, quit) | Esc | Start |
 | Photo mode / take photo | F2 / Enter | |
 | Performance overlay | F3 | |

@@ -55,6 +55,8 @@ func setup(p_sim: TrafficSim, p_streamer: WorldStreamer, p_kit: WorldKit) -> voi
 	streamer = p_streamer
 	kit = p_kit
 	name = "Traffic"
+	if sim != null:
+		sim.density_scale = GraphicsProfile.traffic_density()
 	for c: int in TrafficMacro.CLASSES.size():
 		var mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
 		mmi.name = "Traffic_" + String(TrafficMacro.CLASSES[c])
@@ -104,6 +106,8 @@ static func vis_range() -> float:
 
 
 func rescale() -> void:
+	if sim != null:
+		sim.density_scale = GraphicsProfile.traffic_density()
 	for mmi: MultiMeshInstance3D in _mmis:
 		mmi.visibility_range_end = vis_range()
 
@@ -169,7 +173,7 @@ func _draw(alpha: float, player_game_pos: Vector3) -> void:
 		var ag: TrafficAgent = e[1]
 		by_id[ag.id] = e
 		cands.append([ag.id, float(e[0])])
-	_body_agent = plan_assignment(_body_agent, cands, NEW_BODY_MIN_DIST)
+	_body_agent = plan_assignment(_body_agent, cands, NEW_BODY_MIN_DIST, GraphicsProfile.traffic_physical())
 	for i: int in _bodies.size():
 		var b: AnimatableBody3D = _bodies[i]
 		var id: int = _body_agent[i]
@@ -226,14 +230,15 @@ static func body_box_size(cls: int) -> Vector3:
 ## distance. A body keeps its agent while that agent is still a candidate;
 ## free bodies take the nearest unbound candidates, but never one closer than
 ## `min_new_dist` to the player (a box must not appear inside the truck).
-static func plan_assignment(prev: PackedInt32Array, cands: Array, min_new_dist: float) -> PackedInt32Array:
+static func plan_assignment(prev: PackedInt32Array, cands: Array, min_new_dist: float, max_active: int = -1) -> PackedInt32Array:
 	var out: PackedInt32Array = prev.duplicate()
+	var cap: int = out.size() if max_active < 0 else clampi(max_active, 0, out.size())
 	var live: Dictionary = {}
 	for c: Array in cands:
 		live[int(c[0])] = true
 	var bound: Dictionary = {}
 	for i: int in out.size():
-		if out[i] >= 0 and live.has(out[i]):
+		if i < cap and out[i] >= 0 and live.has(out[i]):
 			bound[out[i]] = true
 		else:
 			out[i] = -1
@@ -242,9 +247,9 @@ static func plan_assignment(prev: PackedInt32Array, cands: Array, min_new_dist: 
 		var id: int = int(c2[0])
 		if bound.has(id) or float(c2[1]) < min_new_dist:
 			continue
-		while slot < out.size() and out[slot] >= 0:
+		while slot < cap and out[slot] >= 0:
 			slot += 1
-		if slot >= out.size():
+		if slot >= cap:
 			break
 		out[slot] = id
 		bound[id] = true

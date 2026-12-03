@@ -1,0 +1,169 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://UI/Components/Hud/hud_gauge_cluster.gd" id="1"]
+[ext_resource type="PackedScene" path="res://UI/Components/Base/loc_label.tscn" id="2"]
+
+[node name="HudGaugeCluster" type="Control" node_paths=PackedStringArray("left_turn_lamp", "hazard_lamp", "lights_label", "wipers_label", "cruise_label", "right_turn_lamp", "speed_value", "speed_unit", "gear_value", "rpm_value", "rpm_unit", "fuel_label", "air_label", "fatigue_label")]
+custom_minimum_size = Vector2(268, 132)
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("1")
+left_turn_lamp = NodePath("Lamps/LeftTurn")
+hazard_lamp = NodePath("Lamps/Hazard")
+lights_label = NodePath("Lamps/Lights")
+wipers_label = NodePath("Lamps/Wipers")
+cruise_label = NodePath("Lamps/Cruise")
+right_turn_lamp = NodePath("Lamps/RightTurn")
+speed_value = NodePath("Readouts/LeftDial/SpeedVal")
+speed_unit = NodePath("Readouts/LeftDial/SpeedUnit")
+gear_value = NodePath("Readouts/CenterGear/GearVal")
+rpm_value = NodePath("Readouts/RightDial/RpmVal")
+rpm_unit = NodePath("Readouts/RightDial/RpmUnit")
+fuel_label = NodePath("Bars/Fuel")
+air_label = NodePath("Bars/Air")
+fatigue_label = NodePath("Bars/Fatigue")
+
+[node name="Lamps" type="HBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 6.0
+offset_top = 2.0
+offset_right = -6.0
+offset_bottom = 22.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="LeftTurn" type="Label" parent="Lamps"]
+layout_mode = 2
+text = "◄"
+
+[node name="Hazard" type="Label" parent="Lamps"]
+layout_mode = 2
+text = "▲"
+
+[node name="Lights" parent="Lamps" instance=ExtResource("2")]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"LabelCaption"
+autowrap_mode = 0
+key = &"HUD_LIGHTS_AUTO"
+
+[node name="Wipers" parent="Lamps" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelCaption"
+autowrap_mode = 0
+key = &"HUD_WIPERS_AUTO"
+
+[node name="Cruise" parent="Lamps" instance=ExtResource("2")]
+visible = false
+layout_mode = 2
+theme_type_variation = &"LabelCaption"
+autowrap_mode = 0
+key = &"HUD_CRUISE_OFF"
+
+[node name="RightTurn" type="Label" parent="Lamps"]
+layout_mode = 2
+text = "►"
+
+[node name="Readouts" type="HBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 8.0
+offset_top = 38.0
+offset_right = -8.0
+offset_bottom = 98.0
+grow_horizontal = 2
+mouse_filter = 2
+
+[node name="LeftDial" type="VBoxContainer" parent="Readouts"]
+custom_minimum_size = Vector2(92, 0)
+layout_mode = 2
+mouse_filter = 2
+alignment = 1
+theme_override_constants/separation = 0
+
+[node name="SpeedVal" parent="Readouts/LeftDial" instance=ExtResource("2")]
+layout_mode = 2
+autowrap_mode = 0
+horizontal_alignment = 1
+key = &"HUD_GEAR_NEUTRAL"
+
+[node name="SpeedUnit" parent="Readouts/LeftDial" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelCaption"
+autowrap_mode = 0
+horizontal_alignment = 1
+key = &"HUD_UNIT_KMH"
+
+[node name="CenterGear" type="VBoxContainer" parent="Readouts"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+alignment = 1
+
+[node name="GearVal" parent="Readouts/CenterGear" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelHeading"
+autowrap_mode = 0
+horizontal_alignment = 1
+key = &"HUD_GEAR_NEUTRAL"
+
+[node name="RightDial" type="VBoxContainer" parent="Readouts"]
+custom_minimum_size = Vector2(92, 0)
+layout_mode = 2
+mouse_filter = 2
+alignment = 1
+theme_override_constants/separation = 0
+
+[node name="RpmVal" parent="Readouts/RightDial" instance=ExtResource("2")]
+layout_mode = 2
+autowrap_mode = 0
+horizontal_alignment = 1
+key = &"HUD_GEAR_NEUTRAL"
+
+[node name="RpmUnit" parent="Readouts/RightDial" instance=ExtResource("2")]
+layout_mode = 2
+theme_type_variation = &"LabelCaption"
+autowrap_mode = 0
+horizontal_alignment = 1
+key = &"HUD_UNIT_RPM100"
+
+[node name="Bars" type="HBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 8.0
+offset_top = -28.0
+offset_right = -8.0
+offset_bottom = -9.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="Fuel" parent="Bars" instance=ExtResource("2")]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"LabelCaption"
+autowrap_mode = 0
+key = &"HUD_FUEL_SHORT"
+
+[node name="Air" parent="Bars" instance=ExtResource("2")]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"LabelCaption"
+autowrap_mode = 0
+key = &"HUD_AIR_SHORT"
+
+[node name="Fatigue" parent="Bars" instance=ExtResource("2")]
+visible = false
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"LabelCaption"
+autowrap_mode = 0
+key = &"HUD_FATIGUE_SHORT"

@@ -155,3 +155,23 @@ func test_next_track_follows_with_an_rj_line_and_score_loops() -> void:
 func test_radio_key_is_bound_and_named() -> void:
 	assert_true(InputMap.has_action(&"radio_next"))
 	assert_ne(tr(&"SET_ACTION_RADIO_NEXT"), "SET_ACTION_RADIO_NEXT")
+
+
+func test_radio_speaker_eq_and_engine_load_ducking() -> void:
+	var m: MusicDirector = _director()
+	m.play_score()
+	assert_false(m.is_radio_eq_active(), "menu score plays full-range without cab speaker EQ")
+	m.set_engine_load(1.0, 1.0)
+	m._process(0.5)
+	assert_almost_eq(m.player.volume_db, 0.0, 0.001, "menu score ignores engine load")
+	m.start_radio(&"sur_sangam")
+	assert_true(m.is_radio_eq_active(), "cab radio enables dashboard speaker EQ on Music bus")
+	m.set_engine_load(1.0, 1.0)
+	m._process(0.5)
+	assert_lt(m.player.volume_db, -3.0, "heavy engine load ducks the cab radio")
+	m.set_engine_load(0.0, 0.3)
+	m._process(1.0)
+	assert_almost_eq(m.player.volume_db, 0.0, 0.01, "coasting restores cab radio level")
+	m.tune(MusicDirector.OFF, false)
+	assert_false(m.is_radio_eq_active(), "radio off bypasses cab speaker EQ")
+

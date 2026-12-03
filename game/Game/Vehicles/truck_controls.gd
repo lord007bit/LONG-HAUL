@@ -17,6 +17,12 @@ var diff_lock_toggle_requested: bool = false
 var lift_axle_toggle_requested: bool = false
 var couple_toggle_requested: bool = false
 var engine_toggle_requested: bool = false
+var indicator_left_requested: bool = false
+var indicator_right_requested: bool = false
+var hazard_toggle_requested: bool = false
+var headlight_cycle_requested: bool = false
+var wipers_cycle_requested: bool = false
+var cruise_toggle_requested: bool = false
 ## Accessibility (GDD §7 hold / toggle): a tap latches the handbrake / clutch
 ## instead of holding the key. Set by SettingsService.
 static var toggle_handbrake: bool = false
@@ -52,3 +58,10 @@ func read_player_input() -> void:
 	lift_axle_toggle_requested = lift_axle_toggle_requested or Input.is_action_just_pressed(&"lift_axle")
 	couple_toggle_requested = couple_toggle_requested or Input.is_action_just_pressed(&"trailer_couple")
 	engine_toggle_requested = engine_toggle_requested or Input.is_action_just_pressed(&"engine_toggle")
+	if InputMap.has_action(&"indicator_left"):
+		indicator_left_requested = indicator_left_requested or Input.is_action_just_pressed(&"indicator_left")
+		indicator_right_requested = indicator_right_requested or Input.is_action_just_pressed(&"indicator_right")
+		hazard_toggle_requested = hazard_toggle_requested or Input.is_action_just_pressed(&"hazard_lights")
+		headlight_cycle_requested = headlight_cycle_requested or Input.is_action_just_pressed(&"headlight_mode")
+		wipers_cycle_requested = wipers_cycle_requested or Input.is_action_just_pressed(&"wipers")
+		cruise_toggle_requested = cruise_toggle_requested or Input.is_action_just_pressed(&"cruise_toggle")

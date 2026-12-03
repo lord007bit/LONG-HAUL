@@ -115,17 +115,27 @@ def render_loop(eng: dict, sound: dict, rpm_target: float, layer: str, rng: np.r
     exc = np.zeros(length)
     gate = np.zeros(length)                       # firing envelope for the clatter
     if load > 0.0:
-        tau = max(0.0006 * SR, min(0.09 * fire_gap, 0.0025 * SR))
-        n_p = int(tau * 10)
-        pulse = lambda t: np.where(t > 0, (t / tau) * np.exp(1.0 - t / tau), 0.0)  # noqa: E731
+        # Two-stage diesel combustion pulse: a broad expansion stroke (deep
+        # 50-180 Hz chest thump) plus a compact direct-injection premixed rise
+        # so the engine pulls with heavy torque rather than a thin 0.6 ms buzz.
+        tau = max(0.0022 * SR, min(0.18 * fire_gap, 0.0048 * SR))
+        tau_di = max(0.0011 * SR, 0.42 * tau)
+        di_w = 0.26 * (0.45 + 0.55 * growl) * (1.10 - 0.35 * r)
+        n_p = int(tau * 9)
+        pulse = lambda t: np.where(  # noqa: E731
+            t > 0,
+            (t / tau) * np.exp(1.0 - t / tau) - 0.24 * (t / (2.4 * tau)) * np.exp(1.0 - t / (2.4 * tau))
+            + di_w * (t / tau_di) * np.exp(1.0 - t / tau_di),
+            0.0,
+        )
         amp_base = (IDLE_LEVEL if at_idle else 1.0) * k_disp * rpm_gain
     else:
-        tau = min(0.25 * fire_gap, 0.006 * SR)     # soft, symmetric pumping (capped: a 2-cylinder's
+        tau = min(0.26 * fire_gap, 0.0062 * SR)    # soft, symmetric pumping (capped: a 2-cylinder's
         #                                            wide pulses would fall under the high-pass)
         n_p = int(tau * 6)
         pulse = lambda t: np.exp(-0.5 * ((t - 3 * tau) / tau) ** 2)  # noqa: E731
         amp_base = OFF_LEVEL * k_disp * rpm_gain
-    gtau = 0.004 * SR
+    gtau = 0.0036 * SR
     n_g = int(gtau * 8)
     gshape = lambda t: np.where(t > 0, np.exp(-t / gtau), 0.0)  # noqa: E731
     for k in range(n_cycles):
@@ -136,41 +146,43 @@ def render_loop(eng: dict, sound: dict, rpm_target: float, layer: str, rng: np.r
             _place(gate, gshape, t0 + rng.normal(0.0, 0.002 * SR), n_g, imb[c] * (1.0 + rng.normal(0.0, 0.15)))
 
     f = np.fft.rfftfreq(length, 1.0 / SR)
-    # --- exhaust: pipe resonances, muffler, growl
-    c_gas, pipe = 500.0, 3.0 + 0.25 * disp
+    # --- exhaust: low Helmholtz/tailpipe warmth, baffled muffler rolloff, and
+    # cab-firewall midrange absorption (eliminates stationary 500-650 Hz comb buzz).
+    c_gas, pipe = 480.0, 3.1 + 0.26 * disp
     f0 = c_gas / (4.0 * pipe)
-    res = np.full_like(f, 0.35)
-    for n in range(1, 9):
+    res = np.full_like(f, 0.55)
+    for n in (1, 2):
         fn = (2 * n - 1) * f0
-        bw = 0.22 * fn
-        res += (1.1 / math.sqrt(n)) / (1.0 + ((f - fn) / bw) ** 2)
-    fc = 950.0 * (4.0 / disp) ** 0.35 * (1.0 + 0.25 * r)
+        bw = 0.48 * fn
+        res += (0.85 / math.sqrt(n)) / (1.0 + ((f - fn) / bw) ** 2)
+    fc = 355.0 * (4.0 / disp) ** 0.22 * (1.0 + 0.75 * r)
     muffler = 1.0 / np.sqrt(1.0 + (f / fc) ** 4)
-    low = 1.0 + growl * 1.4 / (1.0 + (f / 140.0) ** 2)
-    hp = _band(f, 22.0, 20000.0, 2)
-    exhaust = _circ_filter(exc, res * muffler * low * hp)
+    firewall = 1.0 - 0.48 * np.exp(-((f - 585.0) / 165.0) ** 2)
+    low = 1.0 + (0.9 + 1.45 * growl) / (1.0 + (f / 155.0) ** 2)
+    hp = _band(f, 24.0, 20000.0, 2)
+    exhaust = _circ_filter(exc, res * muffler * firewall * low * hp)
 
-    # --- engine bay: clatter, ticks, intake/flow
+    # --- engine bay: DI clatter, valve train ticks, low intake/manifold breath
     noise = rng.normal(0.0, 1.0, length)
-    knock = (1.15 - 0.55 * r) * load + 0.12          # diesel knock: low rpm, high load
-    clatter = _circ_filter(noise, _band(f, 900.0, 3600.0, 2)) * gate * knock
+    knock = (1.05 - 0.45 * r) * load + 0.08          # diesel knock: low rpm, high load
+    clatter = _circ_filter(noise, _band(f, 1050.0, 2900.0, 2)) * gate * knock
     ticks = np.zeros(length)
-    tick = lambda t: np.where(t > 0, np.exp(-t / (0.0004 * SR)), 0.0)  # noqa: E731
+    tick = lambda t: np.where(t > 0, np.exp(-t / (0.0005 * SR)), 0.0)  # noqa: E731
     for k in range(n_cycles):
         for c, a in enumerate(angles):
             for off in (0.15, 0.55):
-                _place(ticks, tick, (k + (a + off * 720.0 / cyl) / 720.0) * cyc, int(0.004 * SR), 0.25 * imb[c])
-    ticks = _circ_filter(ticks * _circ_filter(rng.normal(0, 1, length), _band(f, 2500, 7000, 1)), _band(f, 2500.0, 8000.0, 1))
-    flow_lvl = (0.15 + 0.85 * r) * (0.35 + 0.65 * load)
-    flow = _circ_filter(noise[::-1].copy(), _band(f, 180.0, 900.0, 2)) * flow_lvl * (0.75 + 0.25 * gate / (gate.max() + 1e-9))
+                _place(ticks, tick, (k + (a + off * 720.0 / cyl) / 720.0) * cyc, int(0.004 * SR), 0.22 * imb[c])
+    ticks = _circ_filter(ticks * _circ_filter(rng.normal(0, 1, length), _band(f, 2200, 5600, 1)), _band(f, 2200.0, 6000.0, 1))
+    flow_lvl = (0.18 + 0.82 * r) * (0.35 + 0.65 * load)
+    flow = _circ_filter(noise[::-1].copy(), _band(f, 85.0, 360.0, 2)) * flow_lvl * (0.72 + 0.28 * gate / (gate.max() + 1e-9))
 
     def rms(x: np.ndarray) -> float:
         return float(np.sqrt(np.mean(x * x))) + 1e-12
 
     # Fixed physical-ish weights (never normalised per loop: loudness must
     # rise with rpm and load on its own).
-    bay = 0.055 * clatter + 0.03 * ticks + 0.035 * flow
-    y = 0.70 * exhaust + 0.30 * bay * (rms(exhaust) / max(rms(exhaust), 1e-9))
+    bay = 0.042 * clatter + 0.018 * ticks + 0.048 * flow
+    y = 0.76 * exhaust + 0.24 * bay * (rms(exhaust) / max(rms(exhaust), 1e-9))
     return y.astype(np.float64), rpm
 
 

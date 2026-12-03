@@ -47,6 +47,16 @@ static func glb_path(id: StringName) -> String:
 ## Driver's eye in the visual's frame (cab camera), set by _interior().
 var cab_eye: Vector3 = Vector3(-0.55, 1.0, 2.2)
 var steering_wheel: MeshInstance3D = null
+var speedo_needle: Node3D = null
+var rpm_needle: Node3D = null
+var fuel_needle: Node3D = null
+var mirror_right: MeshInstance3D = null
+var mirror_left: MeshInstance3D = null
+const GAUGE_MIN_RAD: float = deg_to_rad(125.0)
+const GAUGE_MAX_RAD: float = deg_to_rad(-125.0)
+static var _cluster_mat: StandardMaterial3D = null
+static var _needle_mat: StandardMaterial3D = null
+static var _default_mirror_mat: StandardMaterial3D = null
 const STEERING_RATIO: float = 20.0      # hand-wheel turns per road-wheel angle (typical HCV)
 ## Steering wheel ahead of the seat point, but never closer than this to the
 ## front bumper (the N1 mini truck seats its driver right at the front).
@@ -485,15 +495,19 @@ static func wheel_position(spec: TruckSpec, s: Vector3, front_z: float) -> Vecto
 
 func _interior(spec: TruckSpec, front_z: float, g: float) -> void:
 	# Right-hand drive: the driver sits right of centre (-X).
-	var s: Vector3 = Vector3(-spec.seat_offset.x, g + spec.seat_offset.y, front_z - spec.seat_offset.z)
+	var off: Vector3 = spec.seat_offset if spec.seat_offset != Vector3.ZERO else Vector3(0.55, 1.85, 0.85)
+	var s: Vector3 = Vector3(-off.x, g + off.y, front_z - off.z)
+	var w_pos: Vector3 = wheel_position(spec, s, front_z)
 	cab_eye = s + Vector3(0, 0.12, 0.05)
 	if not has_model:
 		_box(&"Seat", Vector3(0.5, 0.12, 0.5), s + Vector3(0, -0.45, -0.1), DARK)
 		_box(&"SeatBack", Vector3(0.5, 0.6, 0.1), s + Vector3(0, -0.1, -0.38), DARK)
 		_box(&"Dashboard", Vector3(spec.width_m * 0.85, 0.3, 0.35), Vector3(0, s.y - 0.25, front_z - 0.35), DARK)
+	_build_cluster(w_pos)
+	_build_mirrors(spec, off, front_z, g)
 	if steering_wheel != null:
 		# The interior model's wheel (_add_interior), placed on the column.
-		steering_wheel.position = wheel_position(spec, s, front_z)
+		steering_wheel.position = w_pos
 		steering_wheel.rotation = Vector3(_steer_tilt, 0, 0)
 		add_child(steering_wheel)
 		return
@@ -503,11 +517,174 @@ func _interior(spec: TruckSpec, front_z: float, g: float) -> void:
 	torus.outer_radius = 0.24
 	wheel.mesh = torus
 	wheel.material_override = mat(DARK)
-	wheel.position = wheel_position(spec, s, front_z)
+	wheel.position = w_pos
 	wheel.rotation = Vector3(_steer_tilt, 0, 0)
 	wheel.name = &"SteeringWheel"
 	add_child(wheel)
 	steering_wheel = wheel
+
+
+func _build_cluster(w_pos: Vector3) -> void:
+	var pod: Node3D = Node3D.new()
+	pod.name = &"InstrumentCluster"
+	pod.position = Vector3(w_pos.x, w_pos.y + 0.025, w_pos.z + 0.22)
+	pod.basis = Basis(Vector3.UP, PI) * Basis(Vector3.RIGHT, -deg_to_rad(22.0))
+	var hood: MeshInstance3D = MeshInstance3D.new()
+	hood.name = &"ClusterHood"
+	var hbox: BoxMesh = BoxMesh.new()
+	hbox.size = Vector3(0.34, 0.115, 0.065)
+	hood.mesh = hbox
+	hood.material_override = mat(DARK)
+	hood.position = Vector3(0.0, 0.0, -0.034)
+	pod.add_child(hood)
+	var face: MeshInstance3D = MeshInstance3D.new()
+	face.name = &"ClusterFace"
+	var quad: QuadMesh = QuadMesh.new()
+	quad.size = Vector2(0.31, 0.096)
+	face.mesh = quad
+	face.material_override = _cluster_face_material()
+	pod.add_child(face)
+	rpm_needle = _make_needle(&"RpmNeedle", Vector3(-0.098, -0.006, 0.0025), 0.032)
+	speedo_needle = _make_needle(&"SpeedoNeedle", Vector3(0.0, -0.008, 0.0025), 0.038)
+	fuel_needle = _make_needle(&"FuelNeedle", Vector3(0.098, -0.006, 0.0025), 0.027)
+	pod.add_child(rpm_needle)
+	pod.add_child(speedo_needle)
+	pod.add_child(fuel_needle)
+	add_child(pod)
+	update_gauges(0.0, 0.0, 2600.0, 1.0)
+
+
+func _make_needle(n_name: StringName, pos: Vector3, length_m: float) -> Node3D:
+	var pivot: Node3D = Node3D.new()
+	pivot.name = n_name
+	pivot.position = pos
+	var ptr: MeshInstance3D = MeshInstance3D.new()
+	var b: BoxMesh = BoxMesh.new()
+	b.size = Vector3(0.0032, length_m, 0.0018)
+	ptr.mesh = b
+	ptr.position = Vector3(0.0, length_m * 0.42, 0.0)
+	ptr.material_override = _needle_material()
+	pivot.add_child(ptr)
+	return pivot
+
+
+static func _needle_material() -> StandardMaterial3D:
+	if _needle_mat == null:
+		_needle_mat = StandardMaterial3D.new()
+		_needle_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_needle_mat.albedo_color = Color(1.0, 0.30, 0.12)
+	return _needle_mat
+
+
+static func _cluster_face_material() -> StandardMaterial3D:
+	if _cluster_mat != null:
+		return _cluster_mat
+	var w: int = 256
+	var h: int = 80
+	var img: Image = Image.create_empty(w, h, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0.05, 0.06, 0.08, 1.0))
+	var dials: Array[Dictionary] = [
+		{"cx": 48.0, "cy": 45.0, "r": 29.0, "kind": 0},
+		{"cx": 128.0, "cy": 46.0, "r": 33.0, "kind": 1},
+		{"cx": 208.0, "cy": 45.0, "r": 25.0, "kind": 2},
+	]
+	for y: int in h:
+		for x: int in w:
+			for d: Dictionary in dials:
+				var dx: float = float(x) + 0.5 - float(d["cx"])
+				var dy: float = float(y) + 0.5 - float(d["cy"])
+				var dist: float = sqrt(dx * dx + dy * dy)
+				var r: float = float(d["r"])
+				if dist > r + 2.0:
+					continue
+				if dist >= r:
+					img.set_pixel(x, y, Color(0.26, 0.29, 0.34, 1.0))
+					continue
+				img.set_pixel(x, y, Color(0.08, 0.10, 0.13, 1.0))
+				if dist < 3.2:
+					img.set_pixel(x, y, Color(0.22, 0.24, 0.28, 1.0))
+					continue
+				# Angle measured clockwise from 12 o'clock (-PI..PI), active sweep [-125°, +125°].
+				var ang_deg: float = rad_to_deg(atan2(dx, -dy))
+				if absf(ang_deg) > 127.0:
+					continue
+				var frac: float = (ang_deg + 125.0) / 250.0
+				var kind: int = int(d["kind"])
+				if dist >= r - 4.5 and dist <= r - 2.2:
+					if kind == 0 and frac >= 0.40 and frac <= 0.64:
+						img.set_pixel(x, y, Color(0.18, 0.72, 0.34, 1.0))
+					elif kind == 0 and frac >= 0.82:
+						img.set_pixel(x, y, Color(0.92, 0.20, 0.16, 1.0))
+					elif kind == 2 and frac <= 0.16:
+						img.set_pixel(x, y, Color(0.95, 0.58, 0.12, 1.0))
+				if dist >= r - 7.5 and dist <= r - 1.5:
+					var steps: float = 6.0 if kind == 1 else (5.0 if kind == 0 else 4.0)
+					var pos_s: float = frac * steps
+					var near_major: float = absf(pos_s - roundf(pos_s))
+					var near_minor: float = absf(pos_s * 2.0 - roundf(pos_s * 2.0))
+					if near_major < 0.045:
+						img.set_pixel(x, y, Color(0.92, 0.95, 0.98, 1.0))
+					elif dist >= r - 4.8 and near_minor < 0.055:
+						img.set_pixel(x, y, Color(0.58, 0.64, 0.70, 1.0))
+	var tex: ImageTexture = ImageTexture.create_from_image(img)
+	var m: StandardMaterial3D = StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.albedo_texture = tex
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR
+	_cluster_mat = m
+	return _cluster_mat
+
+
+func _build_mirrors(spec: TruckSpec, off: Vector3, front_z: float, g: float) -> void:
+	if _default_mirror_mat == null:
+		_default_mirror_mat = StandardMaterial3D.new()
+		_default_mirror_mat.albedo_color = Color(0.46, 0.54, 0.62)
+		_default_mirror_mat.metallic = 0.82
+		_default_mirror_mat.roughness = 0.08
+	var mini_cab: bool = spec.gvw_kg <= 2500.0
+	var heavy_cab: bool = spec.gvw_kg >= 16000.0
+	var mh: float = 0.18 if mini_cab else (0.38 if heavy_cab else 0.30)
+	var mw: float = 0.13 if mini_cab else 0.19
+	var reach: float = 0.12 if mini_cab else 0.20
+	var bump_d: float = 0.06 if mini_cab else 0.18
+	var hw: float = maxf(spec.width_m, 1.5) * 0.5
+	var my: float = g + (off.y - 0.30) + 0.08 + mh * 0.5
+	var mz: float = front_z - bump_d - 0.04
+	for s: int in [-1, 1]:
+		var head: Node3D = Node3D.new()
+		head.name = &"MirrorHeadR" if s < 0 else &"MirrorHeadL"
+		head.position = Vector3(float(s) * (hw + reach), my, mz)
+		head.basis = Basis(Vector3.UP, PI + float(s) * deg_to_rad(22.0))
+		var shell: MeshInstance3D = MeshInstance3D.new()
+		var sb: BoxMesh = BoxMesh.new()
+		sb.size = Vector3(mw + 0.024, mh + 0.024, 0.045)
+		shell.mesh = sb
+		shell.position = Vector3(0.0, 0.0, -0.024)
+		shell.material_override = mat(DARK)
+		head.add_child(shell)
+		var glass: MeshInstance3D = MeshInstance3D.new()
+		glass.name = &"MirrorGlassR" if s < 0 else &"MirrorGlassL"
+		var q: QuadMesh = QuadMesh.new()
+		q.size = Vector2(mw, mh)
+		glass.mesh = q
+		glass.position = Vector3(0.0, 0.0, 0.002)
+		glass.material_override = _default_mirror_mat
+		head.add_child(glass)
+		add_child(head)
+		if s < 0:
+			mirror_right = glass
+		else:
+			mirror_left = glass
+
+
+## Updates the 3D cockpit gauges from live truck telemetry.
+func update_gauges(speed_kmh: float, rpm: float, max_rpm: float, fuel_frac: float) -> void:
+	if speedo_needle != null:
+		speedo_needle.rotation.z = lerpf(GAUGE_MIN_RAD, GAUGE_MAX_RAD, clampf(absf(speed_kmh) / 120.0, 0.0, 1.0))
+	if rpm_needle != null:
+		rpm_needle.rotation.z = lerpf(GAUGE_MIN_RAD, GAUGE_MAX_RAD, clampf(rpm / maxf(max_rpm, 1000.0), 0.0, 1.0))
+	if fuel_needle != null:
+		fuel_needle.rotation.z = lerpf(GAUGE_MIN_RAD, GAUGE_MAX_RAD, clampf(fuel_frac, 0.0, 1.0))
 
 
 func _load_body(bd: Dictionary, length: float, width: float, deck_y: float, center_z: float, paint: Color) -> void:

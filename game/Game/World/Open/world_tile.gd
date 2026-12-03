@@ -144,7 +144,7 @@ func setup(p_data: Dictionary, kit: WorldKit) -> void:
 	# Stage 8 E2: each step is one mesh, one collider, one sign or one POI;
 	# the group steps below only queue their parts (WorldStreamer runs as
 	# many steps per frame as its time budget allows).
-	_steps = [_terrain_mesh, _terrain_collider, _build_roads, _build_vegetation, _build_buildings, _build_signs, _build_pois, _build_yards]
+	_steps = [_terrain_mesh, _terrain_collider, _build_roads, _build_vegetation, _build_buildings, _build_dressing, _build_signs, _build_pois, _build_poi_aprons, _build_yards]
 
 
 ## Runs the next build step; returns true when the tile is complete.
@@ -237,8 +237,12 @@ static func set_range(g: GeometryInstance3D, range_end: float) -> void:
 ## Re-applies the current tier's draw scale to everything this tile drew.
 func rescale() -> void:
 	for c: Node in find_children("*", "GeometryInstance3D", true, false):
-		if c.has_meta(&"base_range"):
-			set_range(c as GeometryInstance3D, float(c.get_meta(&"base_range")))
+		var g: GeometryInstance3D = c as GeometryInstance3D
+		if g.has_meta(&"base_range"):
+			set_range(g, float(g.get_meta(&"base_range")))
+		if g.name == &"Trees":
+			g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if GraphicsProfile.tree_shadows() \
+				else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 func _instance(mesh: Mesh, range_end: float, shadows: bool = true) -> MeshInstance3D:
@@ -330,15 +334,20 @@ func _road_collider(surface: StringName) -> void:
 	_collider(data["roads"]["collision"][surface], surface, "Road_" + String(surface))
 
 
-func _multimesh(mesh: Mesh, xforms: Array[Transform3D], range_end: float, node_name: String, shadows: bool = true) -> void:
+func _multimesh(mesh: Mesh, xforms: Array[Transform3D], range_end: float, node_name: String, shadows: bool = true,
+		colors: PackedColorArray = PackedColorArray()) -> void:
 	if mesh == null or xforms.is_empty():
 		return
 	var mm: MultiMesh = MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
+	var use_col: bool = colors.size() == xforms.size()
+	mm.use_colors = use_col
 	mm.mesh = mesh
 	mm.instance_count = xforms.size()
 	for i: int in xforms.size():
 		mm.set_instance_transform(i, xforms[i])
+		if use_col:
+			mm.set_instance_color(i, colors[i])
 	var mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
 	mmi.name = node_name
 	mmi.multimesh = mm
@@ -354,11 +363,15 @@ func _build_vegetation() -> void:
 
 
 func _veg_trees() -> void:
-	_multimesh(_kit.meshes.get(&"neem", null), data["vegetation"]["trees"], VIS_TREE, "Trees")
+	var v: Dictionary = data["vegetation"]
+	_multimesh(_kit.meshes.get(&"neem", null), v["trees"], VIS_TREE, "Trees",
+		GraphicsProfile.tree_shadows(), v.get("tree_tints", PackedColorArray()))
 
 
 func _veg_shrubs() -> void:
-	_multimesh(_kit.meshes.get(&"babul", null), data["vegetation"]["shrubs"], VIS_SHRUB, "Shrubs", false)
+	var v: Dictionary = data["vegetation"]
+	_multimesh(_kit.meshes.get(&"babul", null), v["shrubs"], VIS_SHRUB, "Shrubs",
+		false, v.get("shrub_tints", PackedColorArray()))
 
 
 func _veg_trunks() -> void:
@@ -527,6 +540,51 @@ static func toll_island_offsets(half_width: float, median_w: float) -> PackedFlo
 
 
 ## Stage 6 C: yard aprons (concrete, drivable) and bay markings.
+## Stage 8 E3 (V6): roadside km stones, utility poles and W-beam guardrails.
+func _build_dressing() -> void:
+	var d: Dictionary = data.get("dressing", {})
+	if d.is_empty():
+		return
+	_queue_parts([_dress_milestones, _dress_poles, _dress_guardrails])
+
+
+func _dress_milestones() -> void:
+	var d: Dictionary = data["dressing"]
+	_multimesh(_kit.meshes.get(&"km_stone", null), d["km_stones"], VIS_SHRUB, "Milestones", false, d["km_colors"])
+
+
+func _dress_poles() -> void:
+	var d: Dictionary = data["dressing"]
+	_multimesh(_kit.meshes.get(&"utility_pole", null), d["poles"], VIS_PROP, "UtilityPoles", false)
+
+
+func _dress_guardrails() -> void:
+	var d: Dictionary = data["dressing"]
+	_multimesh(_kit.meshes.get(&"barrier", null), d["guardrails"], VIS_PROP, "Guardrails", false)
+
+
+## Stage 8 E3 (V6): flared paved aprons and driveways for roadside POIs.
+func _build_poi_aprons() -> void:
+	var pa: Dictionary = data.get("poi_aprons", {})
+	if int(pa.get("count", 0)) == 0:
+		return
+	_queue_parts([_poi_apron_meshes, _poi_apron_collider])
+
+
+func _poi_apron_meshes() -> void:
+	var pa: Dictionary = data["poi_aprons"]
+	var m: ArrayMesh = _mesh_from(pa["apron"], _kit.materials[&"asphalt"])
+	if m != null:
+		_instance(m, VIS_ROAD, false).name = "Poi_apron"
+	var m2: ArrayMesh = _mesh_from(pa["paint"], _kit.materials[&"paint_white"])
+	if m2 != null:
+		_instance(m2, VIS_MARKING, false).name = "Poi_lines"
+
+
+func _poi_apron_collider() -> void:
+	_collider(data["poi_aprons"]["collision"], &"asphalt_dry", "Poi_asphalt")
+
+
 func _build_yards() -> void:
 	var y: Dictionary = data.get("yards", {})
 	if int(y.get("count", 0)) == 0:

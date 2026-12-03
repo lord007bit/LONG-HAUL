@@ -1,11 +1,15 @@
 class_name DrivingHud
 extends MarginContainer
-## Driving HUD for the verification area. Scene: driving_hud.tscn (layout and
-## row captions); this script only writes telemetry values.
+## Driving HUD (Stage 8 E5, item-e-audit G2, G6, G7): speedometer + RPM dial
+## cluster, fuel / air / fatigue gauges, cab telltale lamps, and "4→5" gear
+## transition display. Keeps the telemetry rows inside `dev_box` for the F3
+## developer overlay and the verification area.
 
 const SCENE: String = "res://UI/Screens/driving_hud.tscn"
 
 @export var panel: PanelContainer
+@export var cluster: HudGaugeCluster
+@export var dev_box: VBoxContainer
 @export var speed_row: KeyValueRow
 @export var rpm_row: KeyValueRow
 @export var gear_row: KeyValueRow
@@ -22,21 +26,51 @@ static func create() -> DrivingHud:
 	return Kit.instantiate(SCENE) as DrivingHud
 
 
-func show_telemetry(t: Dictionary, model_key: StringName) -> void:
-	speed_row.set_value(&"FMT_KMH_VALUE", {"kmh": int(round(absf(float(t["speed_kmh"]))))})
-	rpm_row.set_value(&"UI_COMMON_INT_VALUE", {"value": int(t["rpm"])})
-	var g: int = int(t["gear"])
-	gear_row.set_value(&"HUD_GEAR_NEUTRAL" if g == 0 else (&"HUD_GEAR_REVERSE" if g < 0 else &"UI_COMMON_INT_VALUE"), {"value": g})
-	surface_row.set_value(StringName("HUD_SURFACE_" + String(t["surface"]).to_upper()))
-	brake_row.set_value(&"FMT_CELSIUS_VALUE", {"celsius": int(t["brake_temp_c"])})
+static func _gear_token(g: int) -> String:
+	if g == 0:
+		return TranslationServer.translate(&"HUD_GEAR_NEUTRAL")
+	if g < 0:
+		return TranslationServer.translate(&"HUD_GEAR_REVERSE")
+	return str(g)
+
+
+## Stage 8 E5 (G7): while a shift is in progress, show "4→5" (from -> target)
+## instead of "N".
+static func gear_view_model(t: Dictionary) -> Dictionary:
+	var g: int = int(t.get("gear", 0))
+	var tgt: int = int(t.get("target_gear", g))
+	var shifting: bool = bool(t.get("shifting", false)) or (g == 0 and tgt != 0)
+	if shifting and tgt != 0:
+		var from_g: int = int(t.get("shift_from", 0))
+		if from_g == tgt:
+			from_g = 0
+		return {"key": &"HUD_GEAR_SHIFT", "args": {"from": _gear_token(from_g), "to": _gear_token(tgt)}}
+	if g == 0:
+		return {"key": &"HUD_GEAR_NEUTRAL", "args": {}}
+	if g < 0:
+		return {"key": &"HUD_GEAR_REVERSE", "args": {}}
+	return {"key": &"UI_COMMON_INT_VALUE", "args": {"value": g}}
+
+
+func show_telemetry(t: Dictionary, model_key: StringName, fatigue_pct: float = -1.0) -> void:
+	speed_row.set_value(&"FMT_KMH_VALUE", {"kmh": int(round(absf(float(t.get("speed_kmh", 0.0)))))})
+	rpm_row.set_value(&"UI_COMMON_INT_VALUE", {"value": int(t.get("rpm", 0.0))})
+	var gvm: Dictionary = gear_view_model(t)
+	gear_row.set_value(StringName(gvm["key"]), gvm["args"] as Dictionary)
+	surface_row.set_value(StringName("HUD_SURFACE_" + String(t.get("surface", &"asphalt_dry")).to_upper()))
+	brake_row.set_value(&"FMT_CELSIUS_VALUE", {"celsius": int(t.get("brake_temp_c", 20.0))})
 	model_row.set_value(model_key)
+	if cluster != null:
+		cluster.update_cluster(t, gvm, fatigue_pct)
 
 
-## Developer readouts (physics model, surface): the open world shows them
-## only together with the F3 overlay (Stage 8 E1, item-e-audit G2).
+## Developer readouts (physics model, surface, raw table): the open world shows
+## them only together with the F3 overlay (Stage 8 E1/E5, item-e-audit G2).
 func set_dev_rows(on: bool) -> void:
 	model_row.visible = on
 	surface_row.visible = on
+	if dev_box != null:
+		dev_box.visible = on
 
 
 ## Shows DriveAids.readouts(): rebuilds the badges only when the set of

@@ -18,17 +18,20 @@ const FLAT_MARGIN: float = 6.0
 const BLEND: float = 40.0
 const SEA_FLOOR: float = -6.0
 const SKIRT: float = 0.8
-const PAINT_LIFT: float = 0.02
+const PAINT_LIFT: float = 0.032
 const LINE_W: float = 0.15
 const DASH: float = 3.0
 const GAP: float = 4.5
-## No markings this close to a junction node (the junction pad is plain).
+## No markings this close to a major junction node (the junction pad is plain).
 const MARK_CLEAR: float = 14.0
 const BARRIER_W: float = 0.5
 const BARRIER_H: float = 0.8
-const VEG_TREES: int = 70
-const VEG_SHRUBS: int = 140
+const VEG_TREES: int = 72
+const VEG_SHRUBS: int = 165
 const BUILDING_STEP: float = 26.0
+const KM_STONE_STEP: float = 200.0
+const POLE_STEP: float = 55.0
+const GUARDRAIL_STEP: float = 4.0
 ## Stage 6 C yards: apron grid step and lift above the terrain mesh.
 const YARD_STEP: float = 4.0
 const YARD_LIFT: float = 0.12
@@ -41,9 +44,10 @@ var tx: int
 var tz: int
 var origin: Vector2
 var _hs: PackedFloat32Array = []
-## Yards whose apron may reach into this tile (kept clear of trees and
-## frontage buildings).
+## Yards and roadside POIs whose aprons may reach into this tile (kept clear
+## of trees, poles and frontage buildings).
 var _near_yards: Array[Dictionary] = []
+var _near_pois: Array[RoadPoi] = []
 var _noise: FastNoiseLite
 var _salt: int = 0
 
@@ -78,14 +82,18 @@ static func is_relevant(network: RoadNetwork, macro_relief: MacroRelief, tile: V
 
 func build() -> Dictionary:
 	var pieces: Dictionary = _pieces_by_segment()
-	_near_yards = _yards_near(Rect2(origin, Vector2(TILE, TILE)).grow(80.0))
+	var search_rect: Rect2 = Rect2(origin, Vector2(TILE, TILE)).grow(80.0)
+	_near_yards = _yards_near(search_rect)
+	_near_pois = _pois_near(search_rect)
 	var out: Dictionary = {"tile": Vector2i(tx, tz)}
-	out["terrain"] = _terrain()
+	out["terrain"] = _terrain(pieces)
 	out["roads"] = _roads(pieces)
-	out["vegetation"] = _vegetation()
+	out["vegetation"] = _vegetation(pieces)
 	out["buildings"] = _buildings(pieces)
+	out["dressing"] = _dressing(pieces)
 	out["signs"] = _signs(pieces)
 	out["pois"] = _pois()
+	out["poi_aprons"] = _poi_aprons()
 	out["yards"] = _yards()
 	out["region"] = relief.region_at(origin + Vector2(TILE * 0.5, TILE * 0.5))
 	return out
@@ -126,13 +134,38 @@ func ground_height(p: Vector2) -> float:
 	return lerpf(base, best_h, best_w)
 
 
-func _terrain() -> Dictionary:
+func _road_shoulder_mask(pieces: Dictionary) -> PackedByteArray:
+	var n: int = TERRAIN_N
+	var mask: PackedByteArray = PackedByteArray()
+	mask.resize(n * n)
+	for k: Variant in pieces.keys():
+		var s: RoadSegment = net.segments[int(k)]
+		var pad: float = s.half_width() + 14.0
+		var pad2: float = pad * pad
+		var list: PackedInt32Array = pieces[k]
+		for pi: int in list:
+			var a: Vector2 = s.points[pi] - origin
+			var b: Vector2 = s.points[pi + 1] - origin
+			var i0: int = clampi(int(floorf((minf(a.x, b.x) - pad) / TERRAIN_STEP)), 0, n - 1)
+			var i1: int = clampi(int(ceilf((maxf(a.x, b.x) + pad) / TERRAIN_STEP)), 0, n - 1)
+			var j0: int = clampi(int(floorf((minf(a.y, b.y) - pad) / TERRAIN_STEP)), 0, n - 1)
+			var j1: int = clampi(int(ceilf((maxf(a.y, b.y) + pad) / TERRAIN_STEP)), 0, n - 1)
+			for j: int in range(j0, j1 + 1):
+				for i: int in range(i0, i1 + 1):
+					var p: Vector2 = Vector2(i * TERRAIN_STEP, j * TERRAIN_STEP)
+					if Geometry2D.get_closest_point_to_segment(p, a, b).distance_squared_to(p) <= pad2:
+						mask[j * n + i] = 1
+	return mask
+
+
+func _terrain(pieces: Dictionary = {}) -> Dictionary:
 	var n: int = TERRAIN_N
 	var hs: PackedFloat32Array = []
 	hs.resize(n * n)
 	for j: int in n:
 		for i: int in n:
 			hs[j * n + i] = ground_height(origin + Vector2(i * TERRAIN_STEP, j * TERRAIN_STEP))
+	var verge_mask: PackedByteArray = _road_shoulder_mask(pieces)
 	var verts: PackedVector3Array = []
 	var normals: PackedVector3Array = []
 	var colors: PackedColorArray = []
@@ -141,24 +174,53 @@ func _terrain() -> Dictionary:
 	colors.resize(n * n)
 	var region: StringName = relief.region_at(origin + Vector2(TILE * 0.5, TILE * 0.5))
 	var soil: Color = soil_color(region)
+	var green_crop: Color = _crop_green_color(region)
+	var dry_stubble: Color = _stubble_color(region)
+	var fallow_soil: Color = soil.darkened(0.22) if region == &"marathwada" or region == &"vidarbha" else soil.darkened(0.14)
+	var green_share: float = 0.56 if region == &"konkan" else (0.24 if region == &"gujarat" else 0.38)
 	for j: int in n:
 		for i: int in n:
-			var h: float = hs[j * n + i]
-			verts[j * n + i] = Vector3(i * TERRAIN_STEP, h, j * TERRAIN_STEP)
+			var idx_v: int = j * n + i
+			var h: float = hs[idx_v]
+			verts[idx_v] = Vector3(i * TERRAIN_STEP, h, j * TERRAIN_STEP)
 			var hl: float = hs[j * n + maxi(i - 1, 0)]
 			var hr: float = hs[j * n + mini(i + 1, n - 1)]
 			var hu: float = hs[maxi(j - 1, 0) * n + i]
 			var hd: float = hs[mini(j + 1, n - 1) * n + i]
 			var nrm: Vector3 = Vector3(hl - hr, 2.0 * TERRAIN_STEP, hu - hd).normalized()
-			normals[j * n + i] = nrm
+			normals[idx_v] = nrm
 			var slope: float = 1.0 - nrm.y
+			var wx: float = origin.x + i * TERRAIN_STEP
+			var wz: float = origin.y + j * TERRAIN_STEP
 			var c: Color = soil
 			if h <= 0.5:
 				c = Color("c9b98f")  # beach / mud flat
 			elif slope > 0.08:
 				c = soil.darkened(0.25).lerp(Color("6f6a5e"), clampf((slope - 0.08) * 6.0, 0.0, 1.0))
-			var nz: float = _noise.get_noise_2d(origin.x + i * TERRAIN_STEP * 3.1, origin.y + j * TERRAIN_STEP * 3.1)
-			colors[j * n + i] = c.lightened(clampf(nz * 0.12, 0.0, 0.2)).darkened(clampf(-nz * 0.12, 0.0, 0.2))
+			elif verge_mask[idx_v] == 0:
+				# Stage 8 E3 (V2): deterministic survey-scale field patches,
+				# post-monsoon green crops, dry jowar/wheat stubble and bunds.
+				var fwx: float = wx + _noise.get_noise_2d(wx * 0.22, wz * 0.22) * 26.0
+				var fwz: float = wz + _noise.get_noise_2d(wx * 0.22 + 317.0, wz * 0.22 - 193.0) * 26.0
+				var cell_w: float = 95.0
+				var cell_d: float = 115.0
+				var cx: int = floori(fwx / cell_w)
+				var cz: int = floori(fwz / cell_d)
+				var u_f: float = fposmod(fwx, cell_w)
+				var v_f: float = fposmod(fwz, cell_d)
+				var bund_d: float = minf(minf(u_f, cell_w - u_f), minf(v_f, cell_d - v_f))
+				var plot_r: float = (RoadNetworkBuilder.noise1(((cx * 73856093) ^ (cz * 19349663)) ^ _salt, 5) + 1.0) * 0.5
+				var plot_tint: float = RoadNetworkBuilder.noise1(((cx * 83492791) ^ (cz * 297121507)) ^ _salt, 11) * 0.08
+				if bund_d < 7.0:
+					c = soil.darkened(0.24).lerp(Color("4c5b34"), 0.42)
+				elif plot_r < green_share:
+					c = soil.lerp(green_crop, 0.72).lightened(maxf(plot_tint, 0.0)).darkened(maxf(-plot_tint, 0.0))
+				elif plot_r < green_share + 0.34:
+					c = soil.lerp(dry_stubble, 0.68).lightened(maxf(plot_tint, 0.0)).darkened(maxf(-plot_tint, 0.0))
+				else:
+					c = fallow_soil.lightened(maxf(plot_tint, 0.0)).darkened(maxf(-plot_tint, 0.0))
+			var nz: float = _noise.get_noise_2d(wx * 3.1, wz * 3.1)
+			colors[idx_v] = c.lightened(clampf(nz * 0.11, 0.0, 0.18)).darkened(clampf(-nz * 0.11, 0.0, 0.18))
 	var idx: PackedInt32Array = []
 	for j: int in n - 1:
 		for i: int in n - 1:
@@ -201,14 +263,34 @@ static func soil_color(region: StringName) -> Color:
 		&"konkan":
 			return Color("6f7d45")  # laterite + paddy green
 		&"marathwada":
-			return Color("6b5a45")  # black cotton soil, dry fields
+			return Color("57493a")  # black cotton regur soil
 		&"vidarbha":
-			return Color("7a6a4c")
+			return Color("665740")
 		&"gujarat":
 			return Color("a89870")  # pale alluvium / saline flats
 		&"southern":
 			return Color("8a6448")  # red soil
-	return Color("857252")  # Deccan plateau (Desh)
+	return Color("786649")  # Deccan plateau (Desh)
+
+
+static func _crop_green_color(region: StringName) -> Color:
+	match region:
+		&"konkan":
+			return Color("456f2e")
+		&"gujarat":
+			return Color("627842")
+		&"southern":
+			return Color("4e7334")
+	return Color("4c6d36")
+
+
+static func _stubble_color(region: StringName) -> Color:
+	match region:
+		&"konkan":
+			return Color("8b824a")
+		&"gujarat":
+			return Color("b5a26d")
+	return Color("98824f")
 
 
 # -------------------------------------------------------------------- roads
@@ -273,6 +355,21 @@ static func _surface() -> Dictionary:
 	return {"verts": PackedVector3Array(), "uvs": PackedVector2Array(), "normals": PackedVector3Array()}
 
 
+static func _road_lift(s: RoadSegment, sid: int) -> float:
+	if s.cls == &"village":
+		return 0.0
+	if s.cls == &"sh2" or s.cls == &"nh2":
+		return 0.006 + 0.002 * float(sid % 3)
+	return 0.014 + 0.002 * float(sid % 3)
+
+
+## Stage 8 E3 (V7): minor village side-links, ghat crest waypoints and dead-end
+## street stubs must NOT clear the through-highway's lane paint or median.
+static func _clears_markings(nd: RoadNode) -> bool:
+	return nd.kind != &"village_link" and nd.kind != &"waypoint" \
+		and nd.kind != &"street_end" and nd.kind != &"village_proc"
+
+
 func _roads(pieces: Dictionary) -> Dictionary:
 	var asphalt: Dictionary = _surface()
 	var concrete: Dictionary = _surface()
@@ -286,7 +383,6 @@ func _roads(pieces: Dictionary) -> Dictionary:
 		var sid: int = int(k)
 		var s: RoadSegment = net.segments[sid]
 		var list: PackedInt32Array = pieces[k]
-		# Group into consecutive runs.
 		var run: PackedInt32Array = []
 		var runs: Array[PackedInt32Array] = []
 		for i: int in list:
@@ -297,7 +393,7 @@ func _roads(pieces: Dictionary) -> Dictionary:
 		if not run.is_empty():
 			runs.append(run)
 		var deck: Dictionary = concrete if s.surface == &"concrete_dry" else asphalt
-		var lift: float = 0.004 * float(sid % 5)  # stable order where ribbons overlap at junctions
+		var lift: float = _road_lift(s, sid)
 		for r: PackedInt32Array in runs:
 			_ribbon(s, r, lift, deck, paint_w, paint_y, barrier, collision)
 	return {"asphalt": asphalt, "concrete": concrete, "paint_white": paint_w, "paint_yellow": paint_y,
@@ -322,8 +418,10 @@ func _ribbon(s: RoadSegment, run: PackedInt32Array, lift: float, deck: Dictionar
 	var k0: int = run[0]
 	var k1: int = run[run.size() - 1] + 1
 	var up: Vector3 = Vector3.UP
-	var na: Vector2 = net.nodes[s.a].pos
-	var nb: Vector2 = net.nodes[s.b].pos
+	var node_a: RoadNode = net.nodes[s.a]
+	var node_b: RoadNode = net.nodes[s.b]
+	var clear_a: bool = _clears_markings(node_a)
+	var clear_b: bool = _clears_markings(node_b)
 	for k: int in range(k0, k1):
 		var p0: Vector2 = s.points[k]
 		var p1: Vector2 = s.points[k + 1]
@@ -345,13 +443,18 @@ func _ribbon(s: RoadSegment, run: PackedInt32Array, lift: float, deck: Dictionar
 		var out_r: Vector3 = Vector3(l0.x, 0, l0.y)
 		_quad(deck, b, b + down, c + down, c, out_r, uv)
 		_quad(deck, a, a + down, d + down, d, -out_r, uv)
-		# Markings, kept clear of junction nodes.
+		# Markings, kept clear of major junction nodes only.
 		var mid: Vector2 = (p0 + p1) * 0.5
-		if mid.distance_to(na) < MARK_CLEAR + hw or mid.distance_to(nb) < MARK_CLEAR + hw:
+		if (clear_a and mid.distance_to(node_a.pos) < MARK_CLEAR + hw) \
+				or (clear_b and mid.distance_to(node_b.pos) < MARK_CLEAR + hw):
 			continue
 		_markings(s, k, p0, p1, l0, l1, h0 + PAINT_LIFT, h1 + PAINT_LIFT, paint_w, paint_y)
 		if s.median_w > 0.0:
-			_barrier_piece(p0, p1, l0, l1, h0, h1, barrier, collision)
+			# Leave a short median break right at a village side-link so rural traffic can turn.
+			var vlink_gap: bool = (node_a.kind == &"village_link" and mid.distance_to(node_a.pos) < 8.0) \
+				or (node_b.kind == &"village_link" and mid.distance_to(node_b.pos) < 8.0)
+			if not vlink_gap:
+				_barrier_piece(p0, p1, l0, l1, h0, h1, barrier, collision)
 
 
 static func _quad_faces(a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> PackedVector3Array:
@@ -368,7 +471,6 @@ static func _quad_faces(a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> Packe
 
 
 func _strip(dst: Dictionary, p0: Vector2, p1: Vector2, l0: Vector2, l1: Vector2, h0: float, h1: float, off: float, w: float, t0: float, t1: float) -> void:
-	# Lateral band [off - w/2, off + w/2] between fractions t0..t1 of the piece.
 	var q0: Vector2 = p0.lerp(p1, t0)
 	var q1: Vector2 = p0.lerp(p1, t1)
 	var m0: Vector2 = l0.lerp(l1, t0).normalized()
@@ -399,14 +501,12 @@ func _markings(s: RoadSegment, k: int, p0: Vector2, p1: Vector2, l0: Vector2, l1
 	var lanes_w: float = float(s.lanes_per_dir) * s.lane_w
 	var inner: float = s.median_w * 0.5
 	if s.median_w <= 0.0:
-		# Undivided: centre line (solid yellow on ghats = no overtaking).
 		if s.ghat != &"":
 			_strip(paint_y, p0, p1, l0, l1, h0, h1, -0.12, LINE_W, 0.0, 1.0)
 			_strip(paint_y, p0, p1, l0, l1, h0, h1, 0.12, LINE_W, 0.0, 1.0)
 		else:
 			_dashed(paint_w, s, k, p0, p1, l0, l1, h0, h1, 0.0)
 	for side: float in [-1.0, 1.0]:
-		# Outer edge line, then lane lines between lanes of this direction.
 		_strip(paint_w, p0, p1, l0, l1, h0, h1, side * (inner + lanes_w - 0.1), LINE_W, 0.0, 1.0)
 		if s.median_w > 0.0:
 			_strip(paint_y, p0, p1, l0, l1, h0, h1, side * (inner + 0.15), LINE_W, 0.0, 1.0)
@@ -426,8 +526,6 @@ func _barrier_piece(p0: Vector2, p1: Vector2, l0: Vector2, l1: Vector2, h0: floa
 	_quad(dst, b0, b0 + up, b1 + up, b1, lv, uv)
 	_quad(dst, a0, a0 + up, a1 + up, a1, -lv, uv)
 	_quad(dst, a0 + up, b0 + up, b1 + up, a1 + up, Vector3.UP, uv)
-	# Collision: the two side walls (both windings so the wall is solid from
-	# either carriageway).
 	_add_faces(collision, &"concrete_dry", PackedVector3Array([b0, b0 + up, b1 + up, b0, b1 + up, b1,
 		a0, a1 + up, a0 + up, a0, a1, a1 + up]))
 
@@ -443,6 +541,9 @@ func _clear_of_roads(p: Vector2, margin: float) -> bool:
 		var l: Vector2 = YardRules.to_yard(y, p)
 		if absf(l.x) < YardRules.APRON_HALF_W + margin and l.y > YardRules.APRON_NEAR - margin and l.y < YardRules.BAY_BACK + margin:
 			return false
+	for poi: RoadPoi in _near_pois:
+		if p.distance_to(poi.pos) < 22.0 + margin:
+			return false
 	for code: int in net.pieces_near(p, margin + 15.0):
 		var s: RoadSegment = net.segments[RoadNetwork.code_segment(code)]
 		var i: int = RoadNetwork.code_piece(code)
@@ -451,91 +552,183 @@ func _clear_of_roads(p: Vector2, margin: float) -> bool:
 	return true
 
 
-func _near_settlement(p: Vector2) -> float:
-	var best: float = INF
+func _near_settlement_info(p: Vector2) -> Array:
+	var best_d: float = INF
+	var best_kind: StringName = &"town"
 	for id: StringName in data.place_order:
 		if not data.is_settlement(id):
 			continue
-		best = minf(best, (data.places[id]["pos"] as Vector2).distance_to(p))
-	return best
+		var pl: Dictionary = data.places[id]
+		var d: float = (pl["pos"] as Vector2).distance_to(p)
+		if d < best_d:
+			best_d = d
+			best_kind = StringName(str(pl.get("kind", "town")))
+	return [best_d, best_kind]
 
 
-func _vegetation() -> Dictionary:
+func _near_settlement(p: Vector2) -> float:
+	return float(_near_settlement_info(p)[0])
+
+
+static func _foliage_tint(r0: float, r1: float, is_shrub: bool) -> Color:
+	# Multiplies the base leaf colour: varies between lush monsoon green,
+	# dusty olive and dry sun-warmed ochre-sage.
+	var lush: Color = Color(0.84, 1.06, 0.82) if not is_shrub else Color(0.86, 1.08, 0.80)
+	var olive: Color = Color(1.04, 0.98, 0.82)
+	var dry: Color = Color(1.18, 1.02, 0.74) if not is_shrub else Color(1.22, 1.04, 0.72)
+	var base: Color = lush.lerp(olive, clampf(r0 * 1.4, 0.0, 1.0)) if r0 < 0.65 else olive.lerp(dry, (r0 - 0.65) / 0.35)
+	var v: float = 0.88 + 0.24 * r1
+	return Color(clampf(base.r * v, 0.0, 1.5), clampf(base.g * v, 0.0, 1.5), clampf(base.b * v, 0.0, 1.5), 1.0)
+
+
+func _vegetation(pieces: Dictionary = {}) -> Dictionary:
 	var trees: Array[Transform3D] = []
 	var shrubs: Array[Transform3D] = []
+	var tree_tints: PackedColorArray = PackedColorArray()
+	var shrub_tints: PackedColorArray = PackedColorArray()
+	var rect: Rect2 = Rect2(origin, Vector2(TILE, TILE))
 	var region: StringName = relief.region_at(origin + Vector2(TILE * 0.5, TILE * 0.5))
-	var density: float = 1.4 if region == &"konkan" else (0.6 if region == &"gujarat" else 1.0)
+	var density: float = 1.4 if region == &"konkan" else (0.65 if region == &"gujarat" else 1.0)
+	# 1. Regional scatter across fields and hills.
 	for kind: int in 2:
 		var count: int = int((VEG_TREES if kind == 0 else VEG_SHRUBS) * density)
 		for i: int in count:
 			var p: Vector2 = origin + Vector2(_hash(i, 11 + kind * 7) * TILE, _hash(i, 13 + kind * 7) * TILE)
-			if not relief.is_land(p) or not _clear_of_roads(p, 8.0):
+			if not relief.is_land(p) or not _clear_of_roads(p, 8.0 if kind == 0 else 4.0):
 				continue
 			var h: float = ground_height(p)
 			if h < 1.0:
 				continue
-			var sc: float = 0.7 + 0.6 * _hash(i, 17 + kind)
-			var basis: Basis = Basis(Vector3.UP, _hash(i, 19 + kind) * TAU).scaled(Vector3(sc, sc, sc))
-			var xf: Transform3D = Transform3D(basis, _local(p, h - 0.1))
 			if kind == 0:
-				trees.append(xf)
+				var sc: float = 0.58 + 0.88 * _hash(i, 17)
+				var basis: Basis = Basis(Vector3.UP, _hash(i, 19) * TAU).scaled(Vector3(sc, sc, sc))
+				trees.append(Transform3D(basis, _local(p, h - 0.1)))
+				tree_tints.append(_foliage_tint(_hash(i, 23), _hash(i, 29), false))
 			else:
-				shrubs.append(xf)
-	return {"trees": trees, "shrubs": shrubs}
-
-
-# ---------------------------------------------------------------- buildings
-
-## Town frontage along urban/town streets and near settlement centres:
-## shop rows close to the centre, houses farther out (Tier B blocking).
-func _buildings(pieces: Dictionary) -> Dictionary:
-	var houses: Array[Transform3D] = []
-	var shops: Array[Transform3D] = []
-	var boxes: Array = []  # [Transform3D, Vector3 size]: main masses (collision + occluders)
-	var details: Array = []  # [Transform3D, Vector3 size]: stairs, awnings (collision only)
+				var sx: float = 0.55 + 1.10 * _hash(i, 24)
+				var sy: float = sx * (0.72 + 0.52 * _hash(i, 26))
+				var basis_s: Basis = Basis(Vector3.UP, _hash(i, 20) * TAU).scaled(Vector3(sx, sy, sx))
+				shrubs.append(Transform3D(basis_s, _local(p, h - 0.08)))
+				shrub_tints.append(_foliage_tint(_hash(i, 27), _hash(i, 33), true))
+	# 2. Stage 8 E3 (V6): roadside avenue trees and verge bush clusters.
 	var keys: Array = pieces.keys()
 	keys.sort()
 	for k: Variant in keys:
 		var s: RoadSegment = net.segments[int(k)]
-		if not s.is_local or s.cls == &"village":
+		if s.bridge or s.cls == &"expressway":
 			continue
+		var list: PackedInt32Array = pieces[k]
+		for pi: int in list:
+			var c0: float = s.cum[pi]
+			var c1: float = s.cum[pi + 1]
+			# Avenue neem trees every ~48 m along rural corridors.
+			if not s.is_local:
+				var t_step: float = 48.0
+				var at_t: float = ceilf(c0 / t_step) * t_step
+				while at_t < c1:
+					for side: float in [-1.0, 1.0]:
+						var seed_i: int = int(at_t / t_step) * 2 + (1 if side > 0.0 else 0) + s.id * 4099
+						if _hash(seed_i, 41) < 0.42:
+							continue
+						var p_t: Vector2 = s.point_at(at_t) + s.left_at(at_t) * side * (s.half_width() + 6.5 + 2.5 * _hash(seed_i, 43))
+						if not rect.has_point(p_t) or not relief.is_land(p_t) or not _clear_of_roads(p_t, 5.5):
+							continue
+						var h_t: float = ground_height(p_t)
+						if h_t < 1.0:
+							continue
+						var sc_t: float = 0.68 + 0.72 * _hash(seed_i, 47)
+						var b_t: Basis = Basis(Vector3.UP, _hash(seed_i, 53) * TAU).scaled(Vector3(sc_t, sc_t, sc_t))
+						trees.append(Transform3D(b_t, _local(p_t, h_t - 0.1)))
+						tree_tints.append(_foliage_tint(_hash(seed_i, 59), _hash(seed_i, 61), false))
+					at_t += t_step
+			# Verge bushes every ~22 m along shoulders.
+			var b_step: float = 22.0
+			var at_b: float = ceilf(c0 / b_step) * b_step
+			while at_b < c1:
+				for side_b: float in [-1.0, 1.0]:
+					var b_i: int = int(at_b / b_step) * 2 + (1 if side_b > 0.0 else 0) + s.id * 6151
+					if _hash(b_i, 67) < 0.48:
+						continue
+					var p_b: Vector2 = s.point_at(at_b) + s.left_at(at_b) * side_b * (s.half_width() + 3.4 + 4.2 * _hash(b_i, 71))
+					if not rect.has_point(p_b) or not relief.is_land(p_b) or not _clear_of_roads(p_b, 2.4):
+						continue
+					var h_b: float = ground_height(p_b)
+					if h_b < 1.0:
+						continue
+					var sbx: float = 0.48 + 0.95 * _hash(b_i, 73)
+					var sby: float = sbx * (0.68 + 0.48 * _hash(b_i, 79))
+					var b_s: Basis = Basis(Vector3.UP, _hash(b_i, 83) * TAU).scaled(Vector3(sbx, sby, sbx))
+					shrubs.append(Transform3D(b_s, _local(p_b, h_b - 0.08)))
+					shrub_tints.append(_foliage_tint(_hash(b_i, 89), _hash(b_i, 97), true))
+				at_b += b_step
+	return {"trees": trees, "shrubs": shrubs, "tree_tints": tree_tints, "shrub_tints": shrub_tints}
+
+
+# ---------------------------------------------------------------- buildings
+
+## Stage 8 E3 (V6): town frontage along urban/town streets, highway ribbon
+## frontage entering/leaving settlements (such as Dharashiv on NH52), and
+## small house clusters at roadside villages.
+func _buildings(pieces: Dictionary) -> Dictionary:
+	var houses: Array[Transform3D] = []
+	var shops: Array[Transform3D] = []
+	var boxes: Array = []    # [Transform3D, Vector3 size]: main masses (collision + occluders)
+	var details: Array = []  # [Transform3D, Vector3 size]: stairs, awnings (collision only)
+	var rect: Rect2 = Rect2(origin, Vector2(TILE, TILE))
+	var keys: Array = pieces.keys()
+	keys.sort()
+	for k: Variant in keys:
+		var s: RoadSegment = net.segments[int(k)]
+		if s.bridge or s.cls == &"expressway":
+			continue
+		var is_village: bool = s.cls == &"village"
+		var is_corridor: bool = not s.is_local
 		var list: PackedInt32Array = pieces[k]
 		for i: int in list:
 			var c0: float = s.cum[i]
 			var c1: float = s.cum[i + 1]
-			var first: float = ceilf(c0 / BUILDING_STEP) * BUILDING_STEP
+			var step_m: float = 30.0 if is_corridor else BUILDING_STEP
+			var first: float = ceilf(c0 / step_m) * step_m
 			var at: float = first
 			while at < c1:
+				var p: Vector2 = s.point_at(at)
+				var info: Array = _near_settlement_info(p)
+				var dist_c: float = float(info[0])
+				var s_kind: StringName = info[1]
+				var max_corridor_r: float = 1050.0 if (s_kind == &"metro" or s_kind == &"city" or s_kind == &"port") else 680.0
+				if is_corridor and dist_c > max_corridor_r:
+					at += step_m
+					continue
+				if is_village and p.distance_to(net.nodes[s.b].pos) > 190.0:
+					at += step_m
+					continue
 				for side: float in [-1.0, 1.0]:
-					var idx: int = int(at / BUILDING_STEP) * 2 + (1 if side > 0.0 else 0) + s.id * 7919
-					if _hash(idx, 31) < 0.25:
-						continue  # gaps, lanes, open plots
-					var p: Vector2 = s.point_at(at)
-					var left: Vector2 = s.left_at(at)
-					var dist_c: float = _near_settlement(p)
-					var shop: bool = dist_c < 900.0 and _hash(idx, 37) < 0.7
-					var depth: float = 8.0 if shop else 10.0
-					var setback: float = s.half_width() + 4.0 + depth * 0.5
-					var q: Vector2 = p + left * side * setback
-					if not relief.is_land(q) or not _clear_of_roads(q, depth * 0.5 + 1.0):
+					var idx: int = int(at / step_m) * 2 + (1 if side > 0.0 else 0) + s.id * 7919
+					var skip_prob: float = 0.52 if is_village else (0.38 if is_corridor else 0.25)
+					if _hash(idx, 31) < skip_prob:
 						continue
-					var face: Vector2 = -left * side  # building front (+Z) faces the road
+					var left: Vector2 = s.left_at(at)
+					var shop: bool = (not is_village) and dist_c < (420.0 if is_corridor else 900.0) and _hash(idx, 37) < 0.68
+					var depth: float = 8.0 if shop else 10.0
+					var extra_gap: float = 6.5 if is_corridor else 4.0
+					var setback: float = s.half_width() + extra_gap + depth * 0.5
+					var q: Vector2 = p + left * side * setback
+					if not rect.has_point(q) or not relief.is_land(q) or not _clear_of_roads(q, depth * 0.5 + 1.2):
+						continue
+					var face: Vector2 = -left * side
 					var basis: Basis = Basis.looking_at(Vector3(-face.x, 0, -face.y), Vector3.UP)
 					var h: float = ground_height(q)
 					var xf: Transform3D = Transform3D(basis, _local(q, h - 0.2))
 					(shops if shop else houses).append(xf)
-					# Colliders match the kit mesh at real scale (KitDims).
 					var cols: Array = KitDims.BUILDING_COLLIDERS[&"shop" if shop else &"house"]
 					for ci: int in cols.size():
 						var e: Array = cols[ci]
 						(boxes if ci == 0 else details).append([xf.translated_local(e[0]), e[1]])
-				at += BUILDING_STEP
+				at += step_m
 	return {"houses": houses, "shops": shops, "boxes": boxes, "details": details, "occluder": box_occluder(boxes)}
 
 
-## Occluder geometry for building boxes ([Transform3D centre, Vector3 size]):
-## each box shrunk to 90 % so an occluder never pokes out of its mesh
-## (occluders hide whatever is behind them, so they must be conservative).
+## Occluder geometry for building boxes ([Transform3D centre, Vector3 size]).
 static func box_occluder(boxes: Array) -> Dictionary:
 	const FACES: Array[int] = [0, 1, 2, 0, 2, 3, 4, 6, 5, 4, 7, 6, 0, 4, 5, 0, 5, 1, 1, 5, 6, 1, 6, 2, 2, 6, 7, 2, 7, 3, 3, 7, 4, 3, 4, 0]
 	var verts: PackedVector3Array = []
@@ -554,11 +747,103 @@ static func box_occluder(boxes: Array) -> Dictionary:
 	return {"verts": verts, "indices": idx}
 
 
+# --------------------------------------------------------- roadside dressing
+
+## Stage 8 E3 (V6): deterministic km stones (1 km and 200 m), utility-pole
+## lines, and W-beam guardrails on embankments, ghats and bridges.
+func _dressing(pieces: Dictionary) -> Dictionary:
+	var km_stones: Array[Transform3D] = []
+	var km_colors: PackedColorArray = PackedColorArray()
+	var poles: Array[Transform3D] = []
+	var guardrails: Array[Transform3D] = []
+	var rect: Rect2 = Rect2(origin, Vector2(TILE, TILE))
+	var keys: Array = pieces.keys()
+	keys.sort()
+	for k: Variant in keys:
+		var s: RoadSegment = net.segments[int(k)]
+		var list: PackedInt32Array = pieces[k]
+		var hw: float = s.half_width()
+		var node_a: RoadNode = net.nodes[s.a]
+		var node_b: RoadNode = net.nodes[s.b]
+		for pi: int in list:
+			var c0: float = s.cum[pi]
+			var c1: float = s.cum[pi + 1]
+			# 1. 1 km and 200 m stones on non-local corridors (left verge).
+			if not s.is_local and not s.bridge:
+				var at_m: float = ceilf(c0 / KM_STONE_STEP) * KM_STONE_STEP
+				while at_m < c1:
+					if at_m > 30.0 and at_m < s.length - 30.0:
+						var pm: Vector2 = s.point_at(at_m)
+						var left_m: Vector2 = s.left_at(at_m)
+						var fwd_m: Vector2 = s.tangent_at(at_m)
+						var qm: Vector2 = pm + left_m * (hw + 1.45)
+						if rect.has_point(qm) and relief.is_land(qm) and _clear_of_roads(qm, 0.6):
+							var is_major: bool = posmod(int(roundf(at_m / KM_STONE_STEP)), 5) == 0
+							var sc_m: float = 1.12 if is_major else 0.62
+							var b_m: Basis = Basis.looking_at(Vector3(fwd_m.x, 0, fwd_m.y), Vector3.UP).scaled(Vector3(sc_m, sc_m, sc_m))
+							km_stones.append(Transform3D(b_m, _local(qm, ground_height(qm) - 0.04)))
+							if not is_major:
+								km_colors.append(Color("dfddd4"))
+							elif s.cls == &"expressway":
+								km_colors.append(Color("1f5fbf"))
+							elif s.cls == &"sh2":
+								km_colors.append(Color("1a7a42"))
+							else:
+								km_colors.append(Color("f0b818"))
+					at_m += KM_STONE_STEP
+			# 2. Utility-pole lines along corridors and town roads (right verge).
+			if not s.bridge and s.cls != &"expressway" and s.cls != &"village":
+				var at_p: float = ceilf(c0 / POLE_STEP) * POLE_STEP
+				while at_p < c1:
+					var pp: Vector2 = s.point_at(at_p)
+					if pp.distance_to(node_a.pos) > 22.0 and pp.distance_to(node_b.pos) > 22.0:
+						var left_p: Vector2 = s.left_at(at_p)
+						var fwd_p: Vector2 = s.tangent_at(at_p)
+						var qp: Vector2 = pp - left_p * (hw + 4.2)
+						if rect.has_point(qp) and relief.is_land(qp) and _clear_of_roads(qp, 2.0):
+							var b_p: Basis = Basis.looking_at(Vector3(fwd_p.x, 0, fwd_p.y), Vector3.UP)
+							poles.append(Transform3D(b_p, _local(qp, ground_height(qp) - 0.25)))
+					at_p += POLE_STEP
+			# 3. W-beam guardrails on bridges, ghat hairpins and raised embankments.
+			if s.cls != &"village":
+				var at_g: float = ceilf(c0 / GUARDRAIL_STEP) * GUARDRAIL_STEP
+				while at_g + 0.5 < c1:
+					var pg: Vector2 = s.point_at(at_g)
+					if (_clears_markings(node_a) and pg.distance_to(node_a.pos) < MARK_CLEAR + hw) \
+							or (_clears_markings(node_b) and pg.distance_to(node_b.pos) < MARK_CLEAR + hw):
+						at_g += GUARDRAIL_STEP
+						continue
+					var rh_g: float = s.height_at_s(at_g)
+					var left_g: Vector2 = s.left_at(at_g)
+					var fwd_g: Vector2 = s.tangent_at(at_g)
+					for side_g: float in [-1.0, 1.0]:
+						var out_probe: Vector2 = pg + left_g * side_g * (hw + 9.0)
+						var drop: float = rh_g - relief.height_at(out_probe)
+						if not s.bridge and s.ghat == &"" and drop < 2.2:
+							continue
+						var qg: Vector2 = pg + left_g * side_g * (hw - 0.15)
+						if not rect.has_point(qg) or _near_poi_driveway(qg):
+							continue
+						# prop_crash_barrier length is along local Z (4 m) and post/beam face inward.
+						var b_g: Basis = Basis.looking_at(Vector3(fwd_g.x * side_g, 0, fwd_g.y * side_g), Vector3.UP)
+						guardrails.append(Transform3D(b_g, _local(qg, rh_g)))
+					at_g += GUARDRAIL_STEP
+	return {"km_stones": km_stones, "km_colors": km_colors, "poles": poles, "guardrails": guardrails}
+
+
+func _near_poi_driveway(p: Vector2) -> bool:
+	for y: Dictionary in _near_yards:
+		var l: Vector2 = YardRules.to_yard(y, p)
+		if absf(l.x) < YardRules.APRON_HALF_W + 4.0 and l.y > YardRules.APRON_NEAR - 4.0 and l.y < YardRules.BAY_BACK + 4.0:
+			return true
+	for poi: RoadPoi in _near_pois:
+		if p.distance_to(poi.pos) < 26.0:
+			return true
+	return false
+
+
 # -------------------------------------------------------------------- signs
 
-## Direction signs ~120 m after the start of every corridor segment (both
-## directions) and ghat warnings at both ends of ghat legs. Text is resolved
-## on the main thread (tr) from the keys returned here.
 func _signs(pieces: Dictionary) -> Array:
 	var out: Array = []
 	var rect: Rect2 = Rect2(origin, Vector2(TILE, TILE))
@@ -575,10 +860,9 @@ func _signs(pieces: Dictionary) -> Array:
 				continue
 			var fwd: Vector2 = s.tangent_at(at) * float(dir)
 			var left: Vector2 = Vector2(fwd.y, -fwd.x)
-			# Left-hand traffic: signs stand on the left verge.
 			var q: Vector2 = p + left * (s.half_width() + 2.0)
 			var dest: Array = _next_place(s, dir)
-			var basis: Basis = Basis.looking_at(Vector3(fwd.x, 0, fwd.y), Vector3.UP)  # board faces oncoming traffic
+			var basis: Basis = Basis.looking_at(Vector3(fwd.x, 0, fwd.y), Vector3.UP)
 			var xf: Transform3D = Transform3D(basis, _local(q, s.height_at_s(at)))
 			if s.ghat != &"":
 				out.append({"kind": &"warning", "xform": xf, "text_key": &"WORLD_SIGN_GHAT_SECTION_AHEAD", "args": {}})
@@ -588,8 +872,6 @@ func _signs(pieces: Dictionary) -> Array:
 	return out
 
 
-## Next named place along a segment chain in direction `dir` and its real-km
-## distance from the sign: [name_key, km] or [].
 func _next_place(s: RoadSegment, dir: int) -> Array:
 	var km: float = s.real_km * (1.0 - 120.0 / maxf(s.length, 1.0))
 	var seg: RoadSegment = s
@@ -600,7 +882,6 @@ func _next_place(s: RoadSegment, dir: int) -> Array:
 			var key: StringName = StringName((data.places[n.place_id] as Dictionary).get("name_key", &""))
 			if key != &"":
 				return [key, km]
-		# Continue along the same corridor proto.
 		var next: RoadSegment = null
 		for sid: int in n.segments:
 			var o: RoadSegment = net.segments[sid]
@@ -635,15 +916,77 @@ func _pois() -> Array:
 	return out
 
 
+func _pois_near(r: Rect2) -> Array[RoadPoi]:
+	var out: Array[RoadPoi] = []
+	for poi: RoadPoi in net.pois:
+		if r.has_point(poi.pos) and poi.side != 0 and YardRules.yard(net, poi).is_empty():
+			out.append(poi)
+	return out
+
+
+## Stage 8 E3 (V6): flared paved apron and shoulder driveway for every
+## non-yard roadside POI (fuel pumps, dhabas, rest stops, landmarks, weighbridges).
+func _poi_aprons() -> Dictionary:
+	var apron: Dictionary = _surface()
+	var paint: Dictionary = _surface()
+	var rect: Rect2 = Rect2(origin, Vector2(TILE, TILE))
+	var count: int = 0
+	for poi: RoadPoi in net.pois:
+		if not rect.has_point(poi.pos):
+			continue
+		if not YardRules.yard(net, poi).is_empty():
+			continue
+		if poi.kind == &"toll":
+			continue
+		var s: RoadSegment = net.segments[poi.segment]
+		var side_sign: float = float(poi.side) if poi.side != 0 else 1.0
+		var outward: Vector2 = s.left_at(poi.s) * side_sign
+		var along: Vector2 = s.tangent_at(poi.s)
+		var center_road: Vector2 = s.point_at(poi.s)
+		var d_near: float = maxf(s.half_width() - 0.35, 1.5)
+		var d_far: float = s.half_width() + (12.0 if poi.kind == &"weighbridge" else 28.0)
+		var w_near: float = 19.0 if poi.kind == &"weighbridge" else 22.0
+		var w_far: float = 10.0 if poi.kind == &"weighbridge" else 15.0
+		var nx: int = 8
+		var nd: int = 6
+		var road_h: float = s.height_at_s(poi.s)
+		var grid: Array[Vector3] = []
+		for jd: int in nd + 1:
+			var vf: float = float(jd) / float(nd)
+			var dist_out: float = lerpf(d_near, d_far, vf)
+			var half_span: float = lerpf(w_near, w_far, vf)
+			for ix: int in nx + 1:
+				var uf: float = float(ix) / float(nx)
+				var lat: float = lerpf(-half_span, half_span, uf)
+				var g: Vector2 = center_road + along * lat + outward * dist_out
+				var gh: float = maxf(terrain_mesh_height(g), ground_height(g)) + YARD_LIFT
+				var h_pt: float = lerpf(road_h + 0.01, gh, smoothstep(0.0, 0.45, vf))
+				grid.append(_local(g, h_pt))
+		for jd2: int in nd:
+			for ix2: int in nx:
+				var k: int = jd2 * (nx + 1) + ix2
+				var uv: Array[Vector2] = [Vector2(ix2, jd2) * 0.5, Vector2(ix2 + 1, jd2) * 0.5, Vector2(ix2 + 1, jd2 + 1) * 0.5, Vector2(ix2, jd2 + 1) * 0.5]
+				_quad(apron, grid[k], grid[k + 1], grid[k + nx + 2], grid[k + nx + 1], Vector3.UP, uv)
+		# White edge tapers guiding the driver off and back onto the shoulder.
+		for edge_ix: int in [0, nx]:
+			for jd3: int in nd:
+				var p_a: Vector3 = grid[jd3 * (nx + 1) + edge_ix] + Vector3(0, PAINT_LIFT, 0)
+				var p_b: Vector3 = grid[(jd3 + 1) * (nx + 1) + edge_ix] + Vector3(0, PAINT_LIFT, 0)
+				var in_dir: Vector3 = (grid[jd3 * (nx + 1) + nx / 2] - p_a)
+				in_dir.y = 0.0
+				in_dir = in_dir.normalized() * 0.16
+				var uv_l: Array[Vector2] = [Vector2.ZERO, Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]
+				_quad(paint, p_a, p_a + in_dir, p_b + in_dir, p_b, Vector3.UP, uv_l)
+		count += 1
+	var col: PackedVector3Array = apron["verts"]
+	return {"count": count, "apron": apron, "paint": paint, "collision": col.duplicate()}
+
+
 # -------------------------------------------------------------------- yards
 
-## Stage 6 C: concrete aprons with a painted bay at workshop, dealer, depot
-## and freight yards whose POI lies in this tile (YardRules geometry). The
-## apron follows the terrain mesh (YARD_LIFT above it, sampled every
-## YARD_STEP) and is drivable (concrete collider).
 func _yards() -> Dictionary:
-	var apron: Dictionary = {"verts": PackedVector3Array(), "normals": PackedVector3Array(), "uvs": PackedVector2Array()}
-	var paint: Dictionary = {"verts": PackedVector3Array(), "normals": PackedVector3Array(), "uvs": PackedVector2Array()}
+	var apron: Dictionary = _surface()
+	var paint: Dictionary = _surface()
 	var rect: Rect2 = Rect2(origin, Vector2(TILE, TILE))
 	var count: int = 0
 	for poi: RoadPoi in net.pois:
@@ -666,7 +1009,6 @@ func _yards() -> Dictionary:
 				var k: int = jd2 * (nx + 1) + ix2
 				var uv: Array[Vector2] = [Vector2(ix2, jd2) * 0.25, Vector2(ix2 + 1, jd2) * 0.25, Vector2(ix2 + 1, jd2 + 1) * 0.25, Vector2(ix2, jd2 + 1) * 0.25]
 				_quad(apron, grid[k], grid[k + 1], grid[k + nx + 2], grid[k + nx + 1], Vector3.UP, uv)
-		# Bay outline: two side lines and the dock-face line, painted.
 		var b0: float = YardRules.BAY_BACK - YardRules.BAY_LEN
 		var b1: float = YardRules.BAY_BACK - 0.3
 		var hw: float = YardRules.BAY_HALF_W
@@ -676,11 +1018,8 @@ func _yards() -> Dictionary:
 	return {"count": count, "apron": apron, "paint": paint, "collision": col.duplicate()}
 
 
-## Lift above the ground at yard depth `ld`: flush with the carriageway on
-## the flattened shoulder (ground there is ROAD_SINK below the road), then a
-## driveway ramp down to YARD_LIFT over 8 m.
 static func _yard_lift(ld: float) -> float:
-	var e: float = ld + RoadsidePlanner.SETBACK_M   # metres from the road edge
+	var e: float = ld + RoadsidePlanner.SETBACK_M
 	return lerpf(ROAD_SINK + 0.02, YARD_LIFT, clampf((e - FLAT_MARGIN) / 8.0, 0.0, 1.0))
 
 
@@ -699,7 +1038,6 @@ func _yard_point(y: Dictionary, local: Vector2, lift: float) -> Vector3:
 	return _local(g, maxf(terrain_mesh_height(g), ground_height(g)) + lift)
 
 
-## A painted line on the apron, split every YARD_STEP so it follows it.
 func _yard_line(dst: Dictionary, y: Dictionary, a: Vector2, b: Vector2) -> void:
 	var dir: Vector2 = (b - a).normalized()
 	var side: Vector2 = Vector2(-dir.y, dir.x) * BAY_LINE_W * 0.5

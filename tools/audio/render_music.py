@@ -82,33 +82,40 @@ def _t(seconds: float) -> np.ndarray:
 
 def pluck(f0: float, dur: float, rng, bright: float = 1.0, jawari: float = 0.6, decay: float = 1.6) -> np.ndarray:
     """Sitar / tanpura string: decaying partials; the jawari bridge makes the
-    upper partials bloom a few tens of ms after the pluck."""
+    upper partials bloom gently without a sharp 550-650 Hz step resonance."""
     t = _t(dur)
     out = np.zeros_like(t)
-    n_part = int(min(28, 6000 / f0))
+    n_part = int(min(24, 5200 / f0))
     for k in range(1, n_part + 1):
-        fk = f0 * k * (1 + 0.0004 * k * k)          # slight stiffness
-        a = bright / k ** 0.9
-        d = (1.0 + 0.22 * k) / decay
+        fk = f0 * k * (1 + 0.00035 * k * k)         # slight stiffness
+        # Gentle dip across 520-680 Hz keeps continuous tanpura drones from
+        # sitting as a stationary nasal buzz behind the diesel engine.
+        anti_buzz = 1.0 - 0.38 * math.exp(-((fk - 595.0) / 110.0) ** 2)
+        a = (bright / k ** 1.12) * anti_buzz
+        d = (1.0 + 0.26 * k) / decay
         env = np.exp(-d * t)
-        if k >= 5:
-            bloom = 1.0 - np.exp(-t / (0.035 + 0.004 * k))
-            env = env * (1 - jawari + jawari * 2.2 * bloom)
+        if k >= 3:
+            shimmer = min(1.0, (k - 2) / 4.0) * jawari
+            bloom = 1.0 - np.exp(-t / (0.040 + 0.004 * k))
+            env = env * (1.0 - 0.55 * shimmer + 1.20 * shimmer * bloom)
         out += a * env * np.sin(2 * np.pi * fk * t + rng.uniform(0, 2 * np.pi))
-    att = np.minimum(t / 0.003, 1.0)
+    att = np.minimum(t / 0.004, 1.0)
     return out * att * 0.22
 
 
 def harmonium(f0: float, dur: float, rng) -> np.ndarray:
     t = _t(dur + 0.12)
     out = np.zeros_like(t)
-    trem = 1.0 + 0.06 * np.sin(2 * np.pi * 5.2 * t + rng.uniform(0, 6.28))
-    for detune in (0.0, 3.5):                      # two reeds, cents apart
+    trem = 1.0 + 0.05 * np.sin(2 * np.pi * 5.0 * t + rng.uniform(0, 6.28))
+    for detune in (0.0, 3.2):                      # two reeds, cents apart
         f = f0 * 2 ** (detune / 1200)
-        for k in range(1, int(min(16, 7000 / f0)) + 1):
-            form = 1.0 + 1.6 * math.exp(-((f * k - 1400) / 700) ** 2)
-            out += (form / k) * np.sin(2 * np.pi * f * k * t + rng.uniform(0, 6.28))
-    env = np.minimum(t / 0.05, 1.0) * np.where(t < dur, 1.0, np.exp(-(t - dur) / 0.05))
+        for k in range(1, int(min(14, 6200 / f0)) + 1):
+            fk = f * k
+            form = (1.0 + 1.15 * math.exp(-((fk - 1250) / 680) ** 2)) * (
+                1.0 - 0.32 * math.exp(-((fk - 590) / 115) ** 2)
+            )
+            out += (form / (k ** 1.08)) * np.sin(2 * np.pi * fk * t + rng.uniform(0, 6.28))
+    env = np.minimum(t / 0.055, 1.0) * np.where(t < dur, 1.0, np.exp(-(t - dur) / 0.06))
     return out * env * trem * 0.05
 
 
@@ -131,7 +138,8 @@ def tasha_hit(dur: float, rng) -> np.ndarray:
     spec = np.fft.rfft(n)
     f = np.fft.rfftfreq(len(t), 1 / SR)
     spec *= np.exp(-((f - 3200) / 1600) ** 2)
-    return np.fft.irfft(spec, n=len(t)) * np.exp(-t / 0.03) * 1.6 + np.sin(2 * np.pi * 520 * t) * np.exp(-t / 0.05) * 0.3
+    f_shell = float(rng.uniform(430.0, 495.0))
+    return np.fft.irfft(spec, n=len(t)) * np.exp(-t / 0.03) * 1.6 + np.sin(2 * np.pi * f_shell * t) * np.exp(-t / 0.035) * 0.12
 
 
 def bass(f0: float, dur: float) -> np.ndarray:
@@ -243,14 +251,14 @@ def render(track_id: str) -> np.ndarray:
     total_beats = seconds / beat
     intro = 8.0 if style != "score" else 24.0
     outro_at = total_beats - 10.0
-    # Drone: tanpura cycle Pa Sa' Sa' Sa through the whole track.
+    # Drone: tanpura cycle Pa Sa' Sa' Sa through the whole track (warm bed, not a dominant buzz).
     tb = 0.0
     tan = [7 - 12, 0, 0, -12]
     i = 0
-    drone_gain = 0.55 if style in ("score", "hindustani") else 0.3
+    drone_gain = 0.28 if style in ("score", "hindustani") else 0.16
     while tb < total_beats - 2:
         f = hz(sa, tan[i % 4])
-        tr.add(pluck(f, 3.2, rng, bright=0.8, jawari=0.85, decay=2.6), tb * beat, pan=-0.35 + 0.2 * (i % 2), gain=drone_gain)
+        tr.add(pluck(f, 2.8, rng, bright=0.68, jawari=0.55, decay=1.9), tb * beat, pan=-0.35 + 0.2 * (i % 2), gain=drone_gain)
         tb += max(1.0, 1.2 * bpm / 80.0) * (2.0 if i % 4 == 3 else 1.0)
         i += 1
     # Percussion: from the end of the intro to the outro, with fills every 4th cycle.

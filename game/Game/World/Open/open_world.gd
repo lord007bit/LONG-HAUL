@@ -77,7 +77,11 @@ var _promote_count: int = 0
 var _aid_ctx: Dictionary = {}
 ## Career bridge (cargo, diesel, tolls, weighbridges, contract steps).
 var career: CareerDrive = null
+var mirror_rig: CabMirrorRig = null
 var _headlights: Array[SpotLight3D] = []
+var _night_env: bool = false
+var _has_driven: bool = false
+var _minimap_timer: float = 0.0
 
 
 func _init(p_start_place: StringName = START_PLACE) -> void:
@@ -141,11 +145,13 @@ func _on_setting_changed(section: String, key: String, _value: Variant) -> void:
 	if section != "graphics" or key != "tier":
 		return
 	if sky != null:
-		GraphicsProfile.apply_sun(sky.sun)
+		sky.apply_tier()
 	if streamer != null:
 		streamer.rescale_tiles()
 	if traffic != null:
 		traffic.rescale()
+	if mirror_rig != null:
+		mirror_rig.apply_tier()
 
 
 func _exit_tree() -> void:
@@ -247,7 +253,7 @@ func _start_playing() -> void:
 		career = CareerDrive.new(_driven_truck)
 		career.set_network(network)
 		career.apply_to_body(SimHost.world, truck)
-		truck.vehicle_event.connect(_on_vehicle_event)
+	truck.vehicle_event.connect(_on_vehicle_event)
 	TruckAudio.attach(truck)
 	_add_headlights()
 	camera = ChaseCamera.new()
@@ -255,6 +261,7 @@ func _start_playing() -> void:
 	camera.current = true
 	add_child(camera)
 	camera.global_position = truck.global_position - truck.global_transform.basis.z * 14.0 + Vector3.UP * 5.0
+	mirror_rig = CabMirrorRig.attach(truck, camera)
 	sky.camera = camera
 	# Agent RNG is presentation-only: seeded from the clock, never from the
 	# Sim's RNG streams (that would change the deterministic sim state).
@@ -264,6 +271,7 @@ func _start_playing() -> void:
 	traffic.setup(sim, streamer, kit)
 	add_child(traffic)
 	hud.visible = true
+	world_hud.set_dev_rows(false)
 	map_panel = WorldMapPanel.create()
 	map_panel.visible = false
 	_add_ui(map_panel)
@@ -274,6 +282,9 @@ func _start_playing() -> void:
 		route_place = &"")
 	streamer.max_frame_build_usec = 0
 	phase = Phase.PLAYING
+	var gp0: Vector3 = player_game_position()
+	var fwd0: Vector3 = truck.global_transform.basis.z
+	world_hud.update_minimap(network, Vector2(gp0.x, gp0.z), atan2(fwd0.x, -fwd0.z), route)
 	_refresh_environment()
 	# A new career's Chapter 1 opening (chapter card, the waiting call)
 	# shows now that the road is on screen (item-e-audit G1).
@@ -295,6 +306,17 @@ func _add_headlights() -> void:
 		_headlights.append(l)
 
 
+func _apply_headlights() -> void:
+	var mode: StringName = truck.headlight_mode if truck != null else &"auto"
+	var on: bool = _night_env if mode == &"auto" else (mode != &"off")
+	var high: bool = mode == &"high"
+	for l: SpotLight3D in _headlights:
+		l.visible = on
+		l.spot_range = 105.0 if high else 60.0
+		l.spot_angle = 32.0 if high else 28.0
+		l.light_energy = 5.0 if high else 3.0
+
+
 func player_game_position() -> Vector3:
 	return truck.global_position + streamer.origin_offset
 
@@ -310,11 +332,19 @@ func _play(delta: float) -> void:
 	traffic.advance(delta, gp, fwd, truck.linear_velocity.dot(fwd))
 	var t2: int = Time.get_ticks_usec()
 	var t: Dictionary = truck.telemetry()
+	var spd: float = absf(truck.speed_ms())
+	if spd > 1.8:
+		_has_driven = true
 	if career != null:
-		career.accumulate(delta, absf(truck.speed_ms()))
-	hud.show_telemetry(t, &"HUD_MODEL_CUSTOM_RIGID")
+		career.accumulate(delta, spd)
+	var fat: float = SimHost.world.profile.fatigue if SimHost.has_world() else -1.0
+	hud.show_telemetry(t, &"HUD_MODEL_CUSTOM_RIGID", fat)
 	if SimHost.has_world():
 		hud.show_aids(DriveAids.readouts(SimHost.world.profile, t, _aid_ctx))
+	_minimap_timer += delta
+	if _minimap_timer >= 0.16:
+		_minimap_timer = 0.0
+		world_hud.update_minimap(network, Vector2(gp.x, gp.z), atan2(fwd.x, -fwd.z), route)
 	_env_timer += delta
 	var env: bool = _env_timer >= ENV_REFRESH
 	if env:
@@ -344,10 +374,9 @@ func _refresh_environment() -> void:
 		_promote_count += 1
 		if _promote_count % PROMOTE_EVERY == 0:
 			traffic.sim.sync_fleet(FleetSim.promotion_candidates(w, g2))
-		var night: bool = SkyController.is_night(sky.hour_f) or sky.visibility_m < 600.0
-		for l: SpotLight3D in _headlights:
-			l.visible = night
-		_aid_ctx = aid_context(w, region, night)
+		_night_env = SkyController.is_night(sky.hour_f) or sky.visibility_m < 600.0
+		_apply_headlights()
+		_aid_ctx = aid_context(w, region, _night_env)
 	world_hud.show_world(world_view_model(g2, w))
 	_check_arrival(g2)
 	_check_yard(g2)
@@ -364,13 +393,48 @@ func aid_context(w: SimWorld, p_region: StringName, night: bool) -> Dictionary:
 		"odc_dims": truck.cargo.odc_dims if truck.cargo != null else Vector3.ZERO}
 
 
+## Stage 8 E5 (G1): contextual tutorial banner during Chapter 1's Pehla Load.
+static func tutorial_view_model(w: SimWorld, has_route: bool, has_driven: bool) -> Dictionary:
+	if w == null or w.story.quest_state(&"ch1_pehla_load") != StoryState.ACTIVE:
+		return {}
+	var k_journal: String = OS.get_keycode_string(InputSetup.key_for(&"open_journal"))
+	var k_jobs: String = OS.get_keycode_string(InputSetup.key_for(&"open_jobs"))
+	var k_map: String = OS.get_keycode_string(InputSetup.key_for(&"open_map"))
+	var k_cam: String = OS.get_keycode_string(InputSetup.key_for(&"camera_next"))
+	var k_help: String = OS.get_keycode_string(InputSetup.key_for(&"toggle_help"))
+	if not w.story.current_node().is_empty() or not w.story.queue.is_empty():
+		return {"key": &"HUD_TUT_CALL", "args": {"journal": k_journal}}
+	if w.contracts.active_list().is_empty():
+		return {"key": &"HUD_TUT_JOBS", "args": {"jobs": k_jobs, "journal": k_journal}}
+	if not has_driven:
+		return {"key": &"HUD_TUT_DRIVE", "args": {
+			"park": OS.get_keycode_string(InputSetup.key_for(&"parking_brake")),
+			"acc": OS.get_keycode_string(InputSetup.key_for(&"accelerate")),
+			"brake": OS.get_keycode_string(InputSetup.key_for(&"brake")),
+			"left": OS.get_keycode_string(InputSetup.key_for(&"steer_left")),
+			"right": OS.get_keycode_string(InputSetup.key_for(&"steer_right")),
+			"map": k_map,
+		}}
+	if not has_route:
+		return {"key": &"HUD_TUT_ROUTE", "args": {"map": k_map, "cam": k_cam, "help": k_help}}
+	return {"key": &"HUD_TUT_HAUL", "args": {"help": k_help, "journal": k_journal}}
+
+
 ## HUD view-model for a game-space position.
 func world_view_model(g2: Vector2, w: SimWorld) -> Dictionary:
-	var vm: Dictionary = {"traffic": traffic.agent_count() if traffic != null else 0}
+	var vm: Dictionary = {"traffic": traffic.agent_count() if traffic != null else 0,
+		"help_key": OS.get_keycode_string(InputSetup.key_for(&"toggle_help"))}
 	if w != null:
 		vm["game_seconds"] = w.clock.game_seconds
 		vm["season"] = w.clock.season()
 		vm["weather"] = w.weather.condition_id(region)
+		var active: Array[Dictionary] = ContractViews.active(w)
+		if not active.is_empty():
+			var ac: Dictionary = active[0]
+			var card: Dictionary = ac["card"] as Dictionary
+			vm["contract"] = {"cargo_key": card["cargo_key"], "to_key": card["to_key"],
+				"step_key": ac["step_key"], "step_args": ac["step_args"], "hours_left": ac["hours_left"]}
+		vm["tutorial"] = tutorial_view_model(w, route != null, _has_driven)
 	var near: Dictionary = network.nearest(g2, 30.0)
 	if not near.is_empty():
 		var s: RoadSegment = network.segments[int(near["seg"])]
@@ -462,8 +526,12 @@ func _check_arrival(g2: Vector2) -> void:
 ## contract steps waiting there, with `docked` when reversed into the bay.
 func _check_yard(g2: Vector2) -> void:
 	if career == null or _driven_truck == &"" or not SimHost.has_world():
+		if camera != null:
+			camera.parking_allowed = false
 		return
 	var y: Dictionary = YardRules.yard_at(career.yards(), g2)
+	if camera != null:
+		camera.parking_allowed = not y.is_empty()
 	if y.is_empty():
 		yard_here = {}
 		return
@@ -537,6 +605,19 @@ func _check_town(g2: Vector2) -> void:
 ## Roadside events: a failure on the road is reported to the Sim at once
 ## and the HUD says what to do (CareerDrive.on_failure).
 func _on_vehicle_event(id: StringName) -> void:
+	if String(id).begins_with("lights_"):
+		_apply_headlights()
+		notify.emit(StringName("HUD_" + String(id).to_upper()), {})
+		return
+	if String(id).begins_with("wipers_"):
+		notify.emit(StringName("HUD_" + String(id).to_upper()), {})
+		return
+	if id == &"cruise_set":
+		notify.emit(&"HUD_CRUISE_SET", {"kmh": int(round(truck.cruise_kmh))})
+		return
+	if id == &"cruise_off":
+		notify.emit(&"HUD_CRUISE_OFF", {})
+		return
 	if career == null or not String(id).begins_with("failure_") or not SimHost.has_world():
 		return
 	record_truck_use()
@@ -767,11 +848,14 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed(&"camera_next"):
 		camera.cycle_mode()
+	elif event.is_action_pressed(&"toggle_help"):
+		world_hud.toggle_help()
 	elif event.is_action_pressed(&"reset_vehicle"):
 		reset_to_road()
 	elif event.is_action_pressed(&"toggle_perf_hud"):
 		perf.visible = not perf.visible
 		hud.set_dev_rows(perf.visible)
+		world_hud.set_dev_rows(perf.visible)
 	elif event.is_action_pressed(&"photo_mode"):
 		open_photo_mode()
 		get_viewport().set_input_as_handled()

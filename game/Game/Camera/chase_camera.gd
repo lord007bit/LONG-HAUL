@@ -12,14 +12,24 @@ extends Camera3D
 ## the view eases back to straight ahead after RECENTER_DELAY_S without look
 ## input while the truck is moving. The top view does not look around.
 
-enum Mode { CHASE, CAB, TOP }
+enum Mode { CHASE, CAB, FAR_CHASE, TOP }
 enum LookMode { ALWAYS, HOLD }
 
+const CAB_FOV: float = 69.0
+const CHASE_FOV: float = 75.0
+const PARKING_MAX_SPEED_MS: float = 3.5
+
 var target: Node3D
-var mode: Mode = Mode.CHASE
+var mode: Mode = Mode.CHASE:
+	set(value):
+		mode = value
+		fov = CAB_FOV if mode == Mode.CAB else CHASE_FOV
 var distance: float = 14.0
 var height: float = 5.0
+var far_distance: float = 24.0
+var far_height: float = 9.5
 var smoothing: float = 6.0
+var parking_allowed: bool = false
 ## Accessibility "reduce motion" (GDD §7; set by SettingsService): the chase
 ## camera follows the heading only (no pitch / roll from the suspension) and
 ## more softly; the cab view keeps a level horizon and filters the seat's
@@ -61,8 +71,21 @@ var input_enabled: bool = false
 
 
 func cycle_mode() -> void:
-	mode = ((mode + 1) % Mode.size()) as Mode
+	if mode == Mode.FAR_CHASE and not is_parking_speed():
+		mode = Mode.CHASE
+	else:
+		mode = ((mode + 1) % Mode.size()) as Mode
 	reset_look()
+
+
+func is_parking_speed() -> bool:
+	if parking_allowed:
+		return true
+	if target is TruckBody:
+		var tb: TruckBody = target as TruckBody
+		if tb.powertrain != null and tb.powertrain.gear() < 0:
+			return true
+	return _target_speed() <= PARKING_MAX_SPEED_MS
 
 
 func reset_look() -> void:
@@ -170,6 +193,8 @@ func _sync_cab_view() -> void:
 func _physics_process(delta: float) -> void:
 	if target == null:
 		return
+	if mode == Mode.TOP and not is_parking_speed() and _target_speed() > 5.0:
+		mode = Mode.FAR_CHASE
 	_sync_cab_view()
 	_axis_look(delta)
 	_recenter(delta)
@@ -188,6 +213,12 @@ func _physics_process(delta: float) -> void:
 			# Looking around the truck: aim at the cab instead of ahead of it.
 			var around: float = clampf(maxf(absf(look_yaw), absf(look_pitch)) / 0.5, 0.0, 1.0)
 			look = look.lerp(tp + Vector3.UP * 1.5, around)
+		Mode.FAR_CHASE:
+			var back_far: Vector3 = -flat if reduce_motion else -tb.z
+			look = tp + (flat if reduce_motion else tb.z) * 11.0
+			desired = tp + orbit_offset(back_far * far_distance + Vector3.UP * far_height, look_yaw, look_pitch)
+			var around_far: float = clampf(maxf(absf(look_yaw), absf(look_pitch)) / 0.5, 0.0, 1.0)
+			look = look.lerp(tp + Vector3.UP * 2.0, around_far)
 		Mode.CAB:
 			# Right-hand-drive cab: the driver's eye from the truck's own seat
 			# position (TruckSpec.seat_offset via the visual), looking ahead
@@ -213,7 +244,7 @@ func _physics_process(delta: float) -> void:
 ## Cab view direction in the truck's local frame (+Z ahead, +X left): the
 ## default "ahead and slightly down" ray turned by yaw, then pitched.
 static func cab_look_dir(yaw: float, pitch: float) -> Vector3:
-	var base: Vector3 = Vector3(0, -1.2, 30.0)
+	var base: Vector3 = Vector3(0, -3.5, 30.0)
 	var b: Basis = Basis(Vector3.UP, yaw)
 	var right: Vector3 = b * Vector3.LEFT   # local -X is the driver's right
 	return Basis(right, pitch) * (b * base)

@@ -165,7 +165,7 @@ func test_reduce_motion_levels_the_cab_view() -> void:
 	ChaseCamera.reduce_motion = true
 	cam._physics_process(1.0 / 60.0)
 	var fwd: Vector3 = -cam.global_transform.basis.z
-	assert_almost_eq(fwd.y, -1.2 / Vector3(fwd.x * 30.0, -1.2, fwd.z * 30.0).length(), 0.02, "fixed, level look-down")
+	assert_almost_eq(fwd.y, ChaseCamera.cab_look_dir(0.0, 0.0).normalized().y, 0.02, "fixed, level look-down")
 	assert_ne(snappedf(pitch_normal, 0.001), snappedf(fwd.y, 0.001), "the body's pitch no longer tilts the view")
 	assert_almost_eq(cam.global_transform.basis.x.y, 0.0, 0.001, "no roll")
 	ChaseCamera.reduce_motion = false
